@@ -15,3 +15,7 @@ class NNScaler:
 
         self.reconstruct_size = 3
 
+
+    def get_padding(self):
+        return (self.layer_1_size // 2) + (self.layer_2_size // 2) + (self.reconstruct_size // 2)
+
