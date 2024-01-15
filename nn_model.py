@@ -27,3 +27,11 @@ class NNScaler:
             padding = self.get_padding()
             self.input_padded = tf.pad(input_image, [[0, 0], [padding, padding], [padding, padding], [0, 0]])
 
+
+            # Layer 1
+            self.W_conv1_1 = tf.get_variable("W_conv1_1", [self.layer_1_size, 1, 3, self.layer_1_depth], initializer=tf.truncated_normal_initializer(stddev=0.01))
+            self.W_conv1_2 = tf.get_variable("W_conv1_2", [1, self.layer_1_size, self.layer_1_depth, self.layer_1_depth], initializer=tf.truncated_normal_initializer(stddev=0.01))
+            self.b_conv1 = tf.get_variable("b_conv1", [self.layer_1_depth], initializer=tf.zeros_initializer)
+            self.conv1_1 = tf.nn.conv2d(self.input_padded, self.W_conv1_1, strides=[1, 1, 1, 1], padding="VALID")
+            self.conv1 = tf.nn.relu(tf.nn.conv2d(self.conv1_1, self.W_conv1_2, strides=[1, 1, 1, 1], padding="VALID") + self.b_conv1)
+
