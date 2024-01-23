@@ -41,3 +41,7 @@ class NNScaler:
             self.W_conv2_2 = tf.get_variable("W_conv2_2", [1, self.layer_2_size, self.layer_2_depth, self.layer_2_depth], initializer=tf.truncated_normal_initializer(stddev=0.01))
             self.b_conv2 = tf.get_variable("b_conv2", [self.layer_2_depth], initializer=tf.zeros_initializer)
 
+
+            self.conv2_1 = tf.nn.conv2d(self.conv1, self.W_conv2_1, strides=[1, 1, 1, 1], padding="VALID")
+            self.conv2 = tf.nn.relu(tf.nn.conv2d(self.conv2_1, self.W_conv2_2, strides=[1, 1, 1, 1], padding="VALID") + self.b_conv2)
+
