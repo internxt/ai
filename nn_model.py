@@ -51,3 +51,18 @@ class NNScaler:
             self.W_reconstruct = tf.get_variable("W_reconstruct", [self.reconstruct_size, self.reconstruct_size, self.layer_2_depth, reconstruct_depth])
             self.b_reconstruct = tf.get_variable("b_convR", [3 * self.scale_factor * self.scale_factor], initializer=tf.truncated_normal_initializer(stddev=0.01))
 
+
+    def dump_weights(self):
+        scale_vars = {
+            "W_conv1_1": self.W_conv1_1.eval().tolist(),
+            "W_conv1_2": self.W_conv1_2.eval().tolist(),
+            "b_conv1": self.b_conv1.eval().tolist(),
+            "W_conv2_1": self.W_conv2_1.eval().tolist(),
+            "W_conv2_2": self.W_conv2_2.eval().tolist(),
+            "b_conv2": self.b_conv2.eval().tolist(),
+            "W_reconstruct": self.W_reconstruct.eval().tolist(),
+            "b_reconstruct": self.b_reconstruct.eval().tolist()
+        }
+
+        print(json.dumps(scale_vars, indent=2, sort_keys=True))
+
