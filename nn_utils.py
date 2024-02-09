@@ -10,3 +10,11 @@ def load_png(filename, height, width):
     decoded_png = tf.image.decode_png(raw_png, channels=3)
     scaled_png = tf.image.resize_images(decoded_png, [height, width], method=tf.image.ResizeMethod.BILINEAR, align_corners=True)
     return scaled_png
+
+# Load 2 pngs, one reference and one scaled
+def load_pngs(h, w, scale_factor, reference_name, scaled_name, low_res_name):
+    reference_img = load_png(reference_name, h, w)
+    scaled_img = load_png(scaled_name, h, w)
+    low_res_img = load_png(low_res_name, h // scale_factor, w // scale_factor)
+
+    return reference_img, scaled_img, low_res_img, reference_name, scaled_name, low_res_name
