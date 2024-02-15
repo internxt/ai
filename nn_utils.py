@@ -18,3 +18,10 @@ def load_pngs(h, w, scale_factor, reference_name, scaled_name, low_res_name):
     low_res_img = load_png(low_res_name, h // scale_factor, w // scale_factor)
 
     return reference_img, scaled_img, low_res_img, reference_name, scaled_name, low_res_name
+
+def load_filenames(ref_dirname, scaled_dirname, low_res_dirname):
+    filenames = []
+    for name in os.listdir(ref_dirname):
+        filenames.append((os.path.join(ref_dirname, name), os.path.join(scaled_dirname, name), os.path.join(low_res_dirname, name)))
+
+    return filenames
