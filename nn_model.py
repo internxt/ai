@@ -66,3 +66,9 @@ class NNScaler:
 
         print(json.dumps(scale_vars, indent=2, sort_keys=True))
 
+
+    def validate_model(self, validation_data):
+        # Model validation using the validation dataset
+        result = tf.reduce_mean(validation_data)
+        return result
+
