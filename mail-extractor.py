@@ -22,14 +22,23 @@ class EmailNERDataset(Dataset):
         encoding = self.tokenizer(
             sentence.split(),
             is_split_into_words=True,
+            return_offsets_mapping=True,
             max_length=self.max_len,
             padding='max_length',
-            truncation=True
+            truncation=True,
+            return_tensors="pt"
         )
+        offsets = encoding.pop("offset_mapping")
+
+        labels = [-100] * self.max_len
+        for i, offset in enumerate(offsets[0]):
+            if offset[0] == 0 and offset[1] != 0:
+                labels[i] = self.tag2id.get(tags[i], -100)
 
         return {
-            'input_ids': torch.tensor(encoding['input_ids']),
-            'attention_mask': torch.tensor(encoding['attention_mask'])
+            'input_ids': encoding['input_ids'].squeeze(),
+            'attention_mask': encoding['attention_mask'].squeeze(),
+            'labels': torch.tensor(labels, dtype=torch.long)
         }
 
 data = [
@@ -48,6 +57,8 @@ train_data, val_data = train_test_split(data, test_size=0.2, random_state=42)
 # Parameters
 MAX_LEN = 128
 BATCH_SIZE = 16
+DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
+
 tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')
 
 train_dataset = EmailNERDataset(
@@ -58,4 +69,13 @@ train_dataset = EmailNERDataset(
     tag2id
 )
 
+val_dataset = EmailNERDataset(
+    [d["text"] for d in val_data],
+    [d["tags"] for d in val_data],
+    tokenizer,
+    MAX_LEN,
+    tag2id
+)
+
 train_dataloader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
+val_dataloader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False)
