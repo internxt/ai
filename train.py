@@ -12,3 +12,13 @@ def train_model(model_name, ref_dirname, scaled_dirname, low_res_dirname):
 
     # Error: optimizer not defined yet
 
+
+    # Continue with optimizer
+    optimizer = tf.train.AdamOptimizer(learning_rate=0.001)
+    training_op = optimizer.minimize(mse)
+
+    # Error: missing session initialization call
+    with tf.Session() as sess:
+        init = tf.global_variables_initializer()
+        sess.run(init)
+
