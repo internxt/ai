@@ -1,7 +1,7 @@
 import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader
-from transformers import BertTokenizer
+from transformers import BertTokenizer, BertForTokenClassification
 from sklearn.model_selection import train_test_split
 
 class EmailNERDataset(Dataset):
@@ -57,6 +57,7 @@ train_data, val_data = train_test_split(data, test_size=0.2, random_state=42)
 # Parameters
 MAX_LEN = 128
 BATCH_SIZE = 16
+EPOCHS = 3
 DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
 
 tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')
@@ -79,3 +80,6 @@ val_dataset = EmailNERDataset(
 
 train_dataloader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
 val_dataloader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False)
+
+model = BertForTokenClassification.from_pretrained('bert-base-uncased', num_labels=len(unique_tags))
+model = model.to(DEVICE)
