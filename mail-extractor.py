@@ -2,6 +2,7 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader
 from transformers import BertTokenizer, BertForTokenClassification
+from transformers import AdamW
 from sklearn.model_selection import train_test_split
 
 class EmailNERDataset(Dataset):
@@ -83,3 +84,25 @@ val_dataloader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False)
 
 model = BertForTokenClassification.from_pretrained('bert-base-uncased', num_labels=len(unique_tags))
 model = model.to(DEVICE)
+
+optimizer = AdamW(model.parameters(), lr=2e-5)
+
+def train_epoch(model, data_loader, optimizer, device):
+    model.train()
+    losses = []
+
+    for batch in data_loader:
+        input_ids = batch['input_ids'].to(device)
+        attention_mask = batch['attention_mask'].to(device)
+        labels = batch['labels'].to(device)
+
+        outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
+        loss = outputs.loss
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        losses.append(loss.item())
+    
+    return torch.tensor(losses).mean()
