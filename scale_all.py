@@ -14,3 +14,24 @@ def load_pngs(height, width, scale_factor, scaled_name, low_res_name, output_nam
     low_res_img = nn_utils.load_png(low_res_name, height // scale_factor, width // scale_factor)
 
     return scaled_img, low_res_img, output_name
+
+if __name__ == '__main__':
+    model_name = sys.argv[1]
+    scaled_dir = sys.argv[2]
+    low_res_dir = sys.argv[3]
+    output_dir = sys.argv[4]
+
+    filenames = nn_utils.load_filenames(scaled_dir, scaled_dir, low_res_dir)
+    filenames.sort()
+
+    dataset_names = []
+    for name in filenames:
+        dataset_names.append((os.path.join(scaled_dir, name), os.path.join(low_res_dir, name), os.path.join(output_dir, name)))
+
+    dataset = tf.data.Dataset.from_tensor_slices(dataset_names)
+    dataset = dataset.batch(1)
+
+    iterator = dataset.make_one_shot_iterator()
+    scaled_img, low_res_img, output_name = iterator.get_next()
+
+    nn_model.NNScaler(scale_factor).scaler_conv_net(low_res_img, scaled_img, False)
