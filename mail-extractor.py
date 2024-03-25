@@ -3,6 +3,7 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from transformers import BertTokenizer, BertForTokenClassification
 from transformers import AdamW
+from seqeval.metrics import classification_report
 from sklearn.model_selection import train_test_split
 
 class EmailNERDataset(Dataset):
@@ -90,6 +91,7 @@ optimizer = AdamW(model.parameters(), lr=2e-5)
 def train_epoch(model, data_loader, optimizer, device):
     model.train()
     losses = []
+    all_preds, all_labels = [], []
 
     for batch in data_loader:
         input_ids = batch['input_ids'].to(device)
@@ -98,6 +100,7 @@ def train_epoch(model, data_loader, optimizer, device):
 
         outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
         loss = outputs.loss
+        logits = outputs.logits
 
         optimizer.zero_grad()
         loss.backward()
@@ -106,3 +109,33 @@ def train_epoch(model, data_loader, optimizer, device):
         losses.append(loss.item())
     
     return torch.tensor(losses).mean()
+
+def eval_model(model, data_loader, device, id2tag):
+    model.eval()
+    all_preds, all_labels = [], []
+
+    with torch.no_grad():
+        for batch in data_loader:
+            input_ids = batch['input_ids'].to(device)
+            attention_mask = batch['attention_mask'].to(device)
+            labels = batch['labels'].to(device)
+
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+            logits = outputs.logits
+
+            predictions = torch.argmax(logits, dim=2)
+
+            for pred, label in zip(predictions, labels):
+                pred = [id2tag[p.item()] for p in pred if p != -100]
+                label = [id2tag[l.item()] for l in label if l != -100]
+
+                all_preds.append(pred)
+                all_labels.append(label)
+
+    print(classification_report(all_labels, all_preds))
+
+for epoch in range(EPOCHS):
+    train_loss = train_epoch(model, train_dataloader, optimizer, DEVICE)
+    print(f"Epoch {epoch + 1}, Train Loss: {train_loss}")
+
+eval_model(model, val_dataloader, DEVICE, id2tag)
