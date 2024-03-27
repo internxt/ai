@@ -74,7 +74,6 @@ class NNScaler:
 
 
     def optimize_model(self, loss_function, learning_rate):
-        # Error: missing optimizer definition and wrong loss function
         optimizer = tf.train.AdamOptimizer(learning_rate)
         train_step = optimizer.minimize(loss_function)
         return train_step
