@@ -45,7 +45,8 @@ class EmailNERDataset(Dataset):
 
 data = [
     {"text": "Meeting with John at 3 PM in room 101", "tags": ["O", "O", "B-PER", "O", "O", "B-TIME", "O", "O", "B-LOC"]},
-    {"text": "Send report to Alice by Friday", "tags": ["O", "O", "O", "B-PER", "O", "B-DATE"]}
+    {"text": "Send report to Alice by Friday", "tags": ["O", "O", "O", "B-PER", "O", "B-DATE"]},
+    {"text": "Conference call with David next week", "tags": ["O", "O", "O", "B-PER", "O", "B-DATE"]}
 ]
 
 df = pd.DataFrame(data)
@@ -132,6 +133,7 @@ def eval_model(model, data_loader, device, id2tag):
                 all_preds.append(pred)
                 all_labels.append(label)
 
+    print("Detailed Classification Report:")
     print(classification_report(all_labels, all_preds))
 
 for epoch in range(EPOCHS):
