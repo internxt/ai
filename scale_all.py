@@ -34,4 +34,5 @@ if __name__ == '__main__':
     iterator = dataset.make_one_shot_iterator()
     scaled_img, low_res_img, output_name = iterator.get_next()
 
+    output_name = os.path.join(output_dir, 'scaled_' + os.path.basename(scaled_name))
     nn_model.NNScaler(scale_factor).scaler_conv_net(low_res_img, scaled_img, False)
