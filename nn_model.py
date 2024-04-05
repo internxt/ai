@@ -78,3 +78,8 @@ class NNScaler:
         train_step = optimizer.minimize(loss_function)
         return train_step
 
+
+    def evaluate_model(self, input_data):
+        evaluation = tf.reduce_mean(input_data)
+        return evaluation
+
