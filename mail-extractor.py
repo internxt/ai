@@ -91,25 +91,21 @@ optimizer = AdamW(model.parameters(), lr=2e-5)
 
 def train_epoch(model, data_loader, optimizer, device):
     model.train()
-    losses = []
-    all_preds, all_labels = [], []
-
+    total_loss = 0
     for batch in data_loader:
         input_ids = batch['input_ids'].to(device)
         attention_mask = batch['attention_mask'].to(device)
         labels = batch['labels'].to(device)
 
+        optimizer.zero_grad()
         outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
         loss = outputs.loss
-        logits = outputs.logits
-
-        optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
-        losses.append(loss.item())
+        total_loss += loss.item()
     
-    return torch.tensor(losses).mean()
+    return total_loss / len(data_loader)
 
 def eval_model(model, data_loader, device, id2tag):
     model.eval()
@@ -133,9 +129,10 @@ def eval_model(model, data_loader, device, id2tag):
                 all_preds.append(pred)
                 all_labels.append(label)
 
-    print("Detailed Classification Report:")
+    print("Evaluation Metrics:")
     print(classification_report(all_labels, all_preds))
 
+# Training loop
 for epoch in range(EPOCHS):
     train_loss = train_epoch(model, train_dataloader, optimizer, DEVICE)
     print(f"Epoch {epoch + 1}, Train Loss: {train_loss}")
