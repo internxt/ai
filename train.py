@@ -26,3 +26,8 @@ def train_model(model_name, ref_dirname, scaled_dirname, low_res_dirname):
                 print("Epoch finished!")
                 sess.run(iterator.initializer)
                 sess.run(training_op)
+    def validate_model(sess, iterator, validation_op):
+        for step in range(10):
+            result = sess.run(validation_op)
+            print("Validation result:", result)
+
