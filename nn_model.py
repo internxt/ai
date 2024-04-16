@@ -80,6 +80,7 @@ class NNScaler:
 
 
     def evaluate_model(self, input_data):
-        evaluation = tf.reduce_mean(input_data)
+        input_tensor = tf.convert_to_tensor(input_data, dtype=tf.float32)
+        evaluation = tf.reduce_mean(input_tensor)
         return evaluation
 
