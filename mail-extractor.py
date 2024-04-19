@@ -5,6 +5,7 @@ from transformers import BertTokenizer, BertForTokenClassification
 from transformers import AdamW
 from seqeval.metrics import classification_report
 from sklearn.model_selection import train_test_split
+from transformers import get_linear_schedule_with_warmup
 
 class EmailNERDataset(Dataset):
     def __init__(self, sentences, labels, tokenizer, max_len, tag2id):
@@ -89,7 +90,14 @@ model = model.to(DEVICE)
 
 optimizer = AdamW(model.parameters(), lr=2e-5)
 
-def train_epoch(model, data_loader, optimizer, device):
+num_training_steps = len(train_dataloader) * EPOCHS
+lr_scheduler = get_linear_schedule_with_warmup(
+    optimizer, 
+    num_warmup_steps=int(0.1 * num_training_steps),
+    num_training_steps=num_training_steps
+)
+
+def train_epoch(model, data_loader, optimizer, lr_scheduler, device):
     model.train()
     total_loss = 0
     for batch in data_loader:
@@ -102,10 +110,12 @@ def train_epoch(model, data_loader, optimizer, device):
         loss = outputs.loss
         loss.backward()
         optimizer.step()
+        lr_scheduler.step()  # Add scheduler step
 
         total_loss += loss.item()
     
     return total_loss / len(data_loader)
+
 
 def eval_model(model, data_loader, device, id2tag):
     model.eval()
@@ -134,7 +144,7 @@ def eval_model(model, data_loader, device, id2tag):
 
 # Training loop
 for epoch in range(EPOCHS):
-    train_loss = train_epoch(model, train_dataloader, optimizer, DEVICE)
+    train_loss = train_epoch(model, train_dataloader, optimizer, lr_scheduler, DEVICE)
     print(f"Epoch {epoch + 1}, Train Loss: {train_loss}")
 
 eval_model(model, val_dataloader, DEVICE, id2tag)
