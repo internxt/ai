@@ -26,8 +26,13 @@ def train_model(model_name, ref_dirname, scaled_dirname, low_res_dirname):
                 print("Epoch finished!")
                 sess.run(iterator.initializer)
                 sess.run(training_op)
-    def validate_model(sess, iterator, validation_op):
+
+
+def validate_model(sess, iterator, validation_op):
         for step in range(10):
+            sess.run(iterator.initializer)
             result = sess.run(validation_op)
-            print("Validation result:", result)
+
+            clipped_result = tf.clip_by_value(result, 0.0, 1.0)
+            print("Validation result (clipped SSIM):", clipped_result)
 
