@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+
+import tensorflow as tf
+import nn_utils
+
 
 def train_model(model_name, ref_dirname, scaled_dirname, low_res_dirname):
     # Prepare dataset
