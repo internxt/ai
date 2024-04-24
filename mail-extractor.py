@@ -6,6 +6,8 @@ from transformers import AdamW
 from seqeval.metrics import classification_report
 from sklearn.model_selection import train_test_split
 from transformers import get_linear_schedule_with_warmup
+import logging
+import sys
 
 class EmailNERDataset(Dataset):
     def __init__(self, sentences, labels, tokenizer, max_len, tag2id):
@@ -97,22 +99,25 @@ lr_scheduler = get_linear_schedule_with_warmup(
     num_training_steps=num_training_steps
 )
 
-def train_epoch(model, data_loader, optimizer, lr_scheduler, device):
+def train_epoch(model, data_loader, optimizer, device):
     model.train()
     total_loss = 0
-    for batch in data_loader:
-        input_ids = batch['input_ids'].to(device)
-        attention_mask = batch['attention_mask'].to(device)
-        labels = batch['labels'].to(device)
+    try:
+        for batch in data_loader:
+            input_ids = batch['input_ids'].to(device)
+            attention_mask = batch['attention_mask'].to(device)
+            labels = batch['labels'].to(device)
 
-        optimizer.zero_grad()
-        outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
-        loss = outputs.loss
-        loss.backward()
-        optimizer.step()
-        lr_scheduler.step()  # Add scheduler step
+            optimizer.zero_grad()
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
+            loss = outputs.loss
+            loss.backward()
+            optimizer.step()
 
-        total_loss += loss.item()
+            total_loss += loss.item()
+    except Exception as e:
+        logger.error(f"Error during training epoch: {e}")
+        raise
     
     return total_loss / len(data_loader)
 
@@ -142,9 +147,46 @@ def eval_model(model, data_loader, device, id2tag):
     print("Evaluation Metrics:")
     print(classification_report(all_labels, all_preds))
 
-# Training loop
-for epoch in range(EPOCHS):
-    train_loss = train_epoch(model, train_dataloader, optimizer, lr_scheduler, DEVICE)
-    print(f"Epoch {epoch + 1}, Train Loss: {train_loss}")
+
+# Setup logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('ner_model.log'),
+        logging.StreamHandler(sys.stdout)
+    ]
+)
+logger = logging.getLogger(__name__)
+
+def train_epoch(model, data_loader, optimizer, device):
+    model.train()
+    total_loss = 0
+    try:
+        for batch in data_loader:
+            input_ids = batch['input_ids'].to(device)
+            attention_mask = batch['attention_mask'].to(device)
+            labels = batch['labels'].to(device)
+
+            optimizer.zero_grad()
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
+            loss = outputs.loss
+            loss.backward()
+            optimizer.step()
+
+            total_loss += loss.item()
+    except Exception as e:
+        logger.error(f"Error during training epoch: {e}")
+        raise
+    
+    return total_loss / len(data_loader)
+
+# Add error handling in main training loop
+try:
+    for epoch in range(EPOCHS):
+        train_loss = train_epoch(model, train_dataloader, optimizer, DEVICE)
+        logger.info(f"Epoch {epoch + 1}, Train Loss: {train_loss}")
+except Exception as e:
+    logger.error(f"Training failed: {e}")
 
 eval_model(model, val_dataloader, DEVICE, id2tag)
