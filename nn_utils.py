@@ -26,6 +26,12 @@ def load_filenames(ref_dirname, scaled_dirname, low_res_dirname):
 
     return filenames
 
+def load_validation(ref_dirname):
+    names = os.listdir(ref_dirname)
+    print(names)
+
+    return []
+
 def create_dataset(filenames, h=1080, w=1920, scale_factor=3):
     dataset = tf.data.Dataset.from_tensor_slices(filenames)
     dataset = dataset.shuffle(10000)
