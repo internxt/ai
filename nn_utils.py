@@ -28,9 +28,10 @@ def load_filenames(ref_dirname, scaled_dirname, low_res_dirname):
 
 def load_validation(ref_dirname, scaled_dirname, low_res_dirname):
     names = os.listdir(ref_dirname)
-    print(os.path.join(ref_dirname, name))
-    print(os.path.join(scaled_dirname, name))
-    print(os.path.join(low_res_dirname, name))
+    for name in random.sample(names, 5):
+        print(os.path.join(ref_dirname, name))
+        print(os.path.join(scaled_dirname, name))
+        print(os.path.join(low_res_dirname, name))
 
     return []
 
