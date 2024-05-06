@@ -189,4 +189,20 @@ try:
 except Exception as e:
     logger.error(f"Training failed: {e}")
 
+    # Improve tag handling
+def create_tag_mappings(data):
+    # Extract unique tags, considering B-, I-, O prefixes
+    unique_tags = set()
+    for item in data:
+        unique_tags.update(item['tags'])
+    
+    # Create more comprehensive tag mappings
+    tag2id = {tag: idx for idx, tag in enumerate(sorted(unique_tags))}
+    id2tag = {idx: tag for tag, idx in tag2id.items()}
+    
+    return tag2id, id2tag
+
+# Update tag mapping creation
+tag2id, id2tag = create_tag_mappings(data)
+
 eval_model(model, val_dataloader, DEVICE, id2tag)
