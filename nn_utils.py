@@ -27,13 +27,12 @@ def load_filenames(ref_dirname, scaled_dirname, low_res_dirname):
     return filenames
 
 def load_validation(ref_dirname, scaled_dirname, low_res_dirname):
+    filenames = []
     names = os.listdir(ref_dirname)
-    for name in random.sample(names, 5):
-        print(os.path.join(ref_dirname, name))
-        print(os.path.join(scaled_dirname, name))
-        print(os.path.join(low_res_dirname, name))
+    for name in random.sample(names, 10):
+        filenames.append((os.path.join(ref_dirname, name), os.path.join(scaled_dirname, name), os.path.join(low_res_dirname, name)))
 
-    return []
+    return filenames
 
 def create_dataset(filenames, h=1080, w=1920, scale_factor=3):
     dataset = tf.data.Dataset.from_tensor_slices(filenames)
