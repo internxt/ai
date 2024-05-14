@@ -49,6 +49,9 @@ class NNScaler:
             self.W_reconstruct = tf.get_variable("W_reconstruct", [self.reconstruct_size, self.reconstruct_size, self.layer_2_depth, reconstruct_depth])
             self.b_reconstruct = tf.get_variable("b_convR", [3 * self.scale_factor * self.scale_factor], initializer=tf.truncated_normal_initializer(stddev=0.01))
             reconstruct_raw = tf.nn.conv2d(self.conv2, self.W_reconstruct, strides=[1,1,1,1], padding="VALID") + self.b_reconstruct
+            self.reconstruct = scaled_image + tf.depth_to_space(reconstruct_raw, self.scale_factor)
+
+            return self.reconstruct
 
 
     def dump_weights(self):
