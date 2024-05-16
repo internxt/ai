@@ -9,6 +9,39 @@ from transformers import get_linear_schedule_with_warmup
 import logging
 import sys
 
+import random
+import nltk
+nltk.download('wordnet')
+from nltk.corpus import wordnet
+
+def synonym_replacement(sentence, p=0.1):
+    """Replace words with synonyms"""
+    words = sentence.split()
+    new_words = words.copy()
+    
+    for i, word in enumerate(words):
+        if random.random() < p:
+            synonyms = [syn.lemmas()[0].name() for syn in wordnet.synsets(word)]
+            if synonyms:
+                new_words[i] = random.choice(synonyms)
+    
+    return ' '.join(new_words)
+
+def data_augmentation(data, augment_factor=2):
+    """Augment training data"""
+    augmented_data = data.copy()
+    
+    for item in data:
+        for _ in range(augment_factor):
+            augmented_item = item.copy()
+            augmented_item['text'] = synonym_replacement(item['text'])
+            augmented_data.append(augmented_item)
+    
+    return augmented_data
+
+# Update data preparation
+data = data_augmentation(data)
+
 class EmailNERDataset(Dataset):
     def __init__(self, sentences, labels, tokenizer, max_len, tag2id):
         self.sentences = sentences
