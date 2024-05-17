@@ -41,3 +41,7 @@ def validate_model(sess, iterator, validation_op):
             clipped_result = tf.clip_by_value(result, 0.0, 1.0)
             print("Validation result (clipped SSIM):", clipped_result)
 
+
+def initialize_model(model_name, learning_rate=0.001):
+    optimizer = tf.train.AdamOptimizer(learning_rate)
+    return model_name, optimizer
