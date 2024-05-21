@@ -44,4 +44,5 @@ def validate_model(sess, iterator, validation_op):
 
 def initialize_model(model_name, learning_rate=0.001):
     optimizer = tf.train.AdamOptimizer(learning_rate)
-    return model_name, optimizer
+    training_op = optimizer.minimize(model_name.loss)
+    return model_name, optimizer, training_op
