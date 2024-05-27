@@ -17,6 +17,7 @@ def load_pngs(height, width, scale_factor, scaled_name, low_res_name, output_nam
 
 if __name__ == '__main__':
     if len(sys.argv) != 5:
+        print("Usage: run.py model_name scaled_dir low_res_dir output_dir")
         sys.exit(1)
 
     model_name = sys.argv[1]
