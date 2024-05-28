@@ -238,4 +238,47 @@ def create_tag_mappings(data):
 # Update tag mapping creation
 tag2id, id2tag = create_tag_mappings(data)
 
+
+# Hyperparameter optimization
+LEARNING_RATES = [1e-5, 2e-5, 5e-5]
+BATCH_SIZES = [8, 16, 32]
+MAX_LENS = [64, 128, 256]
+
+def find_best_hyperparameters(data):
+    best_score = 0
+    best_config = {}
+    
+    for lr in LEARNING_RATES:
+        for batch_size in BATCH_SIZES:
+            for max_len in MAX_LENS:
+                # Set parameters
+                BATCH_SIZE = batch_size
+                MAX_LEN = max_len
+                
+                # Recreate model and dataset
+                optimizer = AdamW(model.parameters(), lr=lr)
+                
+                # Training and evaluation
+                train_dataset = EmailNERDataset(
+                    [d["text"] for d in train_data],
+                    [d["tags"] for d in train_data],
+                    tokenizer,
+                    MAX_LEN,
+                    tag2id
+                )
+                
+                # Perform cross-validation and track performance
+                # Note: This is a simplified version
+                current_score = evaluate_model(model, train_dataset)
+                
+                if current_score > best_score:
+                    best_score = current_score
+                    best_config = {
+                        'lr': lr,
+                        'batch_size': batch_size,
+                        'max_len': max_len
+                    }
+    
+    return best_config
+    
 eval_model(model, val_dataloader, DEVICE, id2tag)
