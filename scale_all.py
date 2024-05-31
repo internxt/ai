@@ -25,6 +25,8 @@ if __name__ == '__main__':
     low_res_dir = sys.argv[3]
     output_dir = sys.argv[4]
 
+    print("Scaling all files from {} and {} to {}".format(scaled_dir, low_res_dir, output_dir))
+
     filenames = nn_utils.load_filenames(scaled_dir, scaled_dir, low_res_dir)
     filenames.sort()
 
