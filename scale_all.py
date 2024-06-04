@@ -28,6 +28,8 @@ if __name__ == '__main__':
     print("Scaling all files from {} and {} to {}".format(scaled_dir, low_res_dir, output_dir))
 
     filenames = nn_utils.load_filenames(scaled_dir, scaled_dir, low_res_dir)
+
+    filenames = os.listdir(scaled_dir)
     filenames.sort()
 
     dataset_names = []
