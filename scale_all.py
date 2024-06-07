@@ -37,6 +37,7 @@ if __name__ == '__main__':
         dataset_names.append((os.path.join(scaled_dir, name), os.path.join(low_res_dir, name), os.path.join(output_dir, name)))
 
     dataset = tf.data.Dataset.from_tensor_slices(dataset_names)
+    map_func = lambda params : load_pngs(input_h, input_w, scale_factor, params[0], params[1], params[2])
     dataset = dataset.batch(1)
 
     iterator = dataset.make_one_shot_iterator()
