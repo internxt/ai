@@ -38,6 +38,7 @@ if __name__ == '__main__':
 
     dataset = tf.data.Dataset.from_tensor_slices(dataset_names)
     map_func = lambda params : load_pngs(input_h, input_w, scale_factor, params[0], params[1], params[2])
+    dataset = dataset.map(map_func, 5)
     dataset = dataset.batch(1)
 
     iterator = dataset.make_one_shot_iterator()
