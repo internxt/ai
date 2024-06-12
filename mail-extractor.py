@@ -8,6 +8,7 @@ from sklearn.model_selection import train_test_split
 from transformers import get_linear_schedule_with_warmup
 import logging
 import sys
+from sklearn.model_selection import KFold
 
 import random
 import nltk
@@ -280,5 +281,39 @@ def find_best_hyperparameters(data):
                     }
     
     return best_config
+
+
+def cross_validate(data, k_folds=5):
+    kf = KFold(n_splits=k_folds, shuffle=True, random_state=42)
+    fold_scores = []
     
+    for fold, (train_idx, val_idx) in enumerate(kf.split(data), 1):
+        train_data = [data[i] for i in train_idx]
+        val_data = [data[i] for i in val_idx]
+        
+        # Prepare datasets
+        train_dataset = EmailNERDataset(
+            [d["text"] for d in train_data],
+            [d["tags"] for d in train_data],
+            tokenizer,
+            MAX_LEN,
+            tag2id
+        )
+        
+        val_dataset = EmailNERDataset(
+            [d["text"] for d in val_data],
+            [d["tags"] for d in val_data],
+            tokenizer,
+            MAX_LEN,
+            tag2id
+        )
+        
+        # Train and evaluate
+        model = train_model(train_dataset)
+        score = evaluate_model(model, val_dataset)
+        
+        fold_scores.append(score)
+        print(f"Fold {fold} Score: {score}")
+    
+    print(f"Cross-Validation Average Score: {np.mean(fold_scores)}")
 eval_model(model, val_dataloader, DEVICE, id2tag)
