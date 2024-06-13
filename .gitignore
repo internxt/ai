@@ -163,4 +163,6 @@ cython_debug/
 
 # custom
 bert_256_8_3epochs/tf_model.h5
+enron_mail_20150507.tar
+enron_20150507_clean.csv
 
