@@ -46,8 +46,6 @@ if __name__ == '__main__':
 
     scaler_model = nn_model.NNScaler(scale_factor)
 
-    output_name = os.path.join(output_dir, 'scaled_' + os.path.basename(scaled_name))
-    nn_model.NNScaler(scale_factor).scaler_conv_net(low_res_img, scaled_img, False)
 
 def process_batches(batch_size=1):
     dataset = tf.data.Dataset.from_tensor_slices(filenames)
