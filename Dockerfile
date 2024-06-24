@@ -27,5 +27,4 @@ COPY bert_256_8_3epochs /usr/app/tmp/bert_256_8_3epochs
 
 COPY *.py /usr/app/scripts/
 
-RUN python3 /usr/app/scripts/enron_bert_eval.py >> /usr/app/out
-
+CMD python3 /usr/app/scripts/enron_bert_eval.py
