@@ -18,7 +18,8 @@ USER apprunner
 
 ENV PATH="${PATH}:/home/apprunner/.local/bin"
 
-RUN pip3 install transformers pandas numpy tensorflow tf-keras scikit-learn
+COPY requirements.txt .
+RUN pip3 install -r requirements.txt
 
 # COPY enron_mail_20150507.tar /usr/app/datasets
 # RUN tar xf /usr/app/datasets/enron_mail_20150507.tar
