@@ -65,7 +65,7 @@ path_base = '/usr/app/'
 path_datasets = path_base + 'datasets/'
 path_output = path_base + 'tmp/'
 
-convert_to_csv (path_datasets + 'maildir/', path_datasets + 'enron_20150507.csv', list(dict_labels.keys()))
+convert_to_csv (path_base + 'maildir/', path_datasets + 'enron_20150507.csv', list(dict_labels.keys()))
 
 df = pd.read_csv (path_datasets + 'enron_20150507.csv')
 
@@ -96,7 +96,10 @@ dfc = pd.DataFrame (list_extract, columns=['User Name', 'Category',
 dfc = dfc[dfc['Email Body']!='']
 
 # Save the output DataFrame to a new CSV file
+# try:
 dfc.to_csv(path_datasets + 'enron_20150507_clean.csv', index=False)
+# except:
+#     print ('clean csv already exists!')
 
 try:
     del df
