@@ -48,6 +48,8 @@ if __name__ == '__main__':
 
     nn_result = scaler_model.scaler_conv_net(low_res_img, scaled_img, False)
 
+    scaled_image = tf.squeeze(tf.cast(tf.clip_by_value(nn_result, 0.0, 255.0), tf.uint8))
+
 
 def process_batches(batch_size=1):
     dataset = tf.data.Dataset.from_tensor_slices(filenames)
