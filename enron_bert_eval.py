@@ -66,8 +66,19 @@ model_r.compile(
 val_dataset = tf.data.Dataset.from_tensor_slices((
     dict(val_encodings), val_labels)).batch(1)
 
+print ('1st inference')
 start = time.time()
-model_r.evaluate(val_dataset.take(1))
+model_r.evaluate(val_dataset.shuffle(val_dataset.cardinality()).take(1))
+print (time.time()-start)
+
+print ('2nd inference')
+start = time.time()
+model_r.evaluate(val_dataset.shuffle(val_dataset.cardinality()).take(1))
+print (time.time()-start)
+
+print ('3rd inference')
+start = time.time()
+model_r.evaluate(val_dataset.shuffle(val_dataset.cardinality()).take(1))
 print (time.time()-start)
 
 # 0.7 - 0.9 s
