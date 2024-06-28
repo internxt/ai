@@ -14,6 +14,71 @@ import random
 import nltk
 nltk.download('wordnet')
 from nltk.corpus import wordnet
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+def generate_detailed_report(model, val_dataloader, device, id2tag):
+    model.eval()
+    all_preds, all_labels = [], []
+
+    with torch.no_grad():
+        for batch in val_dataloader:
+            input_ids = batch['input_ids'].to(device)
+            attention_mask = batch['attention_mask'].to(device)
+            labels = batch['labels'].to(device)
+
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+            logits = outputs.logits
+            predictions = torch.argmax(logits, dim=2)
+
+            for pred, label in zip(predictions, labels):
+                pred = [id2tag[p.item()] for p in pred if p != -100]
+                label = [id2tag[l.item()] for l in label if l != -100]
+
+                all_preds.append(pred)
+                all_labels.append(label)
+
+    # Detailed classification report
+    detailed_report = classification_report(all_labels, all_preds, output_dict=True)
+    
+    # Confusion matrix
+    unique_tags = list(set([tag for tags in all_labels + all_preds for tag in tags]))
+    cm = confusion_matrix(
+        [tag for tags in all_labels for tag in tags],
+        [tag for tags in all_preds for tag in tags],
+        labels=unique_tags
+    )
+
+    # Visualize confusion matrix
+    plt.figure(figsize=(10, 8))
+    plt.imshow(cm, interpolation='nearest', cmap=plt.cm.Blues)
+    plt.title('Confusion Matrix')
+    plt.colorbar()
+    tick_marks = np.arange(len(unique_tags))
+    plt.xticks(tick_marks, unique_tags, rotation=45)
+    plt.yticks(tick_marks, unique_tags)
+    plt.tight_layout()
+    plt.ylabel('True label')
+    plt.xlabel('Predicted label')
+    plt.savefig('confusion_matrix.png')
+    plt.close()
+
+    # Save detailed report to file
+    with open('model_performance_report.txt', 'w') as f:
+        f.write("Detailed Classification Report:\n")
+        f.write(classification_report(all_labels, all_preds))
+        f.write("\n\nDetailed Metrics:\n")
+        for tag, metrics in detailed_report.items():
+            if isinstance(metrics, dict):
+                f.write(f"\n{tag}:\n")
+                for metric, value in metrics.items():
+                    f.write(f"  {metric}: {value}\n")
+
+    return detailed_report
+
+# Add to main training script
+final_report = generate_detailed_report(model, val_dataloader, DEVICE, id2tag)
 
 def synonym_replacement(sentence, p=0.1):
     """Replace words with synonyms"""
@@ -345,5 +410,5 @@ for epoch in range(EPOCHS):
     if early_stopper(val_loss):
         print("Early stopping triggered")
         break
-        
+
 eval_model(model, val_dataloader, DEVICE, id2tag)
