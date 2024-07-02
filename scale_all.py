@@ -50,6 +50,7 @@ if __name__ == '__main__':
     scaled_image = tf.squeeze(tf.cast(tf.clip_by_value(nn_result, 0.0, 255.0), tf.uint8))
 
     png_image = tf.image.encode_png(scaled_image)
+    save_image = tf.write_file(tf.squeeze(output_name), png_image)
 
 
 def process_batches(batch_size=1):
