@@ -17,6 +17,49 @@ from nltk.corpus import wordnet
 import numpy as np
 import matplotlib.pyplot as plt
 
+from transformers import AutoTokenizer, AutoModelForTokenClassification
+
+class ComprehensiveNERModel:
+    def __init__(self, model_name='bert-base-uncased', num_labels=len(unique_tags)):
+        # Support multiple BERT variants
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+        self.model = AutoModelForTokenClassification.from_pretrained(
+            model_name, 
+            num_labels=num_labels,
+            output_attentions=True,
+            output_hidden_states=True
+        )
+        
+        # Optional: Add custom layers for enhanced performance
+        self.dropout = torch.nn.Dropout(0.3)
+        self.classifier = torch.nn.Linear(self.model.config.hidden_size, num_labels)
+    
+    def forward(self, input_ids, attention_mask, labels=None):
+        outputs = self.model(
+            input_ids=input_ids, 
+            attention_mask=attention_mask
+        )
+        
+        sequence_output = outputs.last_hidden_state
+        sequence_output = self.dropout(sequence_output)
+        logits = self.classifier(sequence_output)
+        
+        loss = None
+        if labels is not None:
+            loss_fct = torch.nn.CrossEntropyLoss()
+            loss = loss_fct(logits.view(-1, self.model.config.num_labels), labels.view(-1))
+        
+        return loss, logits
+    
+    def predict(self, input_ids, attention_mask):
+        with torch.no_grad():
+            _, logits = self.forward(input_ids, attention_mask)
+            predictions = torch.argmax(logits, dim=2)
+        return predictions
+
+# Update model initialization
+model = ComprehensiveNERModel()
+model = model.to(DEVICE)
 
 def generate_detailed_report(model, val_dataloader, device, id2tag):
     model.eval()
