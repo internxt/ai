@@ -52,6 +52,8 @@ if __name__ == '__main__':
     png_image = tf.image.encode_png(scaled_image)
     save_image = tf.write_file(tf.squeeze(output_name), png_image)
 
+    saver = tf.train.Saver()
+
 
 def process_batches(batch_size=1):
     dataset = tf.data.Dataset.from_tensor_slices(filenames)
