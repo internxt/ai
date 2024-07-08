@@ -54,6 +54,9 @@ if __name__ == '__main__':
 
     saver = tf.train.Saver()
 
+    with tf.Session() as sess:
+        saver.restore(sess, "./{}_scaler_model.ckpt".format(model_name))
+
 
 def process_batches(batch_size=1):
     dataset = tf.data.Dataset.from_tensor_slices(filenames)
