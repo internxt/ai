@@ -57,7 +57,11 @@ if __name__ == '__main__':
     with tf.Session() as sess:
         saver.restore(sess, "./{}_scaler_model.ckpt".format(model_name))
 
-        result = sess.run(save_image)
+        while True:
+            try:
+                result = sess.run(save_image)
+            except:
+                break
 
 
 def process_batches(batch_size=1):
