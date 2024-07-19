@@ -132,7 +132,7 @@ if from_code!=to_code:
         custom_text = argostranslate.translate.translate(custom_text, from_code, to_code) # translate
     else:
         print ('translation not available, trying classification with original language')
-custom_label = 10
+custom_label = 1
 
 custom_val_encoding = tokenizer([custom_text], truncation=True, padding=True, max_length=max_length)
 custom_val_dataset = tf.data.Dataset.from_tensor_slices((
