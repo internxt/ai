@@ -63,6 +63,7 @@ if __name__ == '__main__':
             except:
                 break
 
+print("Done")
 
 def process_batches(batch_size=1):
     dataset = tf.data.Dataset.from_tensor_slices(filenames)
