@@ -17,17 +17,20 @@ Test your own mail by providing its `Subject`, `Body` and `Label` (0 for spam, 1
 
 ```bash
 python3 spam_bert_eval_args.py "subject" "body" "label"
+python3 spam_predict.py "subject" "body"
 ```
 
 Example of use:
 
 ```bash
 python3 spam_bert_eval_args.py "hola" '''solo quería saludarte''' 1
+python3 spam_predict.py "hola" '''solo quería saludarte'''
 ```
 
 From docker container:
 ```bash
 docker run ubuntu-sjm:v0 python3 /usr/app/scripts/spam_bert_eval_args.py "hola" '''solo quería saludarte''' 1
+docker run ubuntu-sjm:v0 python3 /usr/app/scripts/spam_predict.py "hola" '''solo quería saludarte'''
 ```
 
 ## Email classification
