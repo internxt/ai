@@ -25,12 +25,14 @@ Example of use:
 ```bash
 python3 spam_bert_eval_args.py "hola" '''solo quería saludarte''' 1
 python3 spam_predict.py "hola" '''solo quería saludarte'''
+python3 spam_predict.py "enlarge your p**is" '''viagra ++++'''
 ```
 
 From docker container:
 ```bash
 docker run ubuntu-sjm:v0 python3 /usr/app/scripts/spam_bert_eval_args.py "hola" '''solo quería saludarte''' 1
 docker run ubuntu-sjm:v0 python3 /usr/app/scripts/spam_predict.py "hola" '''solo quería saludarte'''
+docker run ubuntu-sjm:v0 python3 /usr/app/scripts/spam_predict.py "enlarge your p**is" '''viagra ++++'''
 ```
 
 ## Email classification
