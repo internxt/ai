@@ -46,3 +46,11 @@ def initialize_model(model_name, learning_rate=0.001):
     optimizer = tf.train.AdamOptimizer(learning_rate)
     training_op = optimizer.minimize(model_name.loss)
     return model_name, optimizer, training_op
+
+if __name__ == "__main__":
+    model_name = sys.argv[1]
+    ref_dirname = sys.argv[2]
+    scaled_dirname = sys.argv[3]
+    low_res_dirname = sys.argv[4]
+
+
