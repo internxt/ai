@@ -48,6 +48,10 @@ def initialize_model(model_name, learning_rate=0.001):
     return model_name, optimizer, training_op
 
 if __name__ == "__main__":
+    if len(sys.argv) != 5:
+        print("Usage: train.py name reference_dir scaled_dir low_res_dir")
+        sys.exit(1)
+
     model_name = sys.argv[1]
     ref_dirname = sys.argv[2]
     scaled_dirname = sys.argv[3]
