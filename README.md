@@ -35,6 +35,39 @@ docker run ubuntu-sjm:v0 python3 /usr/app/scripts/spam_predict.py "hola" '''solo
 docker run ubuntu-sjm:v0 python3 /usr/app/scripts/spam_predict.py "enlarge your p**is" '''viagra ++++'''
 ```
 
+
+## Important email detection
+
+### Docker container
+
+```bash
+cd docker/
+docker build -t ubuntu-sjm:v0 .
+docker run ubuntu-sjm:v0 python3 /usr/app/scripts/enron_bert_important.py # train
+```
+
+### Test custom mail
+
+Test your own mail by providing its `Subject`, and `Body`:
+
+```bash
+python3 important_predict.py "subject" "body"
+```
+
+Example of use:
+
+```bash
+python3 important_predict.py "aviso de cuenta" '''su cuenta está a punto de caducar, entre para extender el período de uso'''
+python3 important_predict.py "aviso de dispensación" '''su artículo está a punto de ser entregado'''
+```
+
+From docker container:
+```bash
+docker run ubuntu-sjm_v0 python3 /usr/app/scripts/important_predict.py "aviso de cuenta" '''su cuenta está a punto de caducar, entre para extender el período de uso'''
+docker run ubuntu-sjm_v0 python3 /usr/app/scripts/important_predict.py "aviso de dispensación" '''su artículo está a punto de ser entregado'''
+```
+
+
 ## Email classification
 
 ### Docker container

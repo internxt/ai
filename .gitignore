@@ -170,3 +170,5 @@ spam_bert_256_8_3epochs/tf_model.h5
 ham.tar
 spam.tar
 spam_clean.csv
+
+bert_important_256_8_3epochs/tf_model.h5
