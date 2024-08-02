@@ -57,4 +57,7 @@ if __name__ == "__main__":
     scaled_dirname = sys.argv[3]
     low_res_dirname = sys.argv[4]
 
+    scale_factor = 3
+    scaler_model = nn_model.NNScaler(scale_factor)
+
 
