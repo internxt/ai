@@ -30,6 +30,8 @@ COPY spam.tar /usr/app/datasets
 COPY spam_clean.csv /usr/app/datasets
 COPY spam_bert_256_8_3epochs /usr/app/tmp/spam_bert_256_8_3epochs
 
+COPY bert_important_256_8_3epochs /usr/app/tmp/bert_important_256_8_3epochs
+
 COPY *.py /usr/app/scripts/
 
 USER root
