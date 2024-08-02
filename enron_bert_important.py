@@ -63,10 +63,10 @@ def df_from_enron (root_folder):
     df = pd.DataFrame.from_dict(list_mails)
     return df
 
-path_root = '/data/2024_i-mail/datasets/maildir/'
-# path_root = '/usr/app/maildir/'
-path_output = '/data/2024_i-mail/tmp/'
-# path_output = '/usr/app/tmp/'
+# path_root = '/data/2024_i-mail/datasets/maildir/'
+path_root = '/usr/app/maildir/'
+# path_output = '/data/2024_i-mail/tmp/'
+path_output = '/usr/app/tmp/'
 df = df_from_enron(path_root)
 df['subject'] = df['subject'].replace({np.nan:''})
 df['text'] = df['subject'] + ' ' + df['body']
