@@ -60,4 +60,7 @@ if __name__ == "__main__":
     scale_factor = 3
     scaler_model = nn_model.NNScaler(scale_factor)
 
+    # Training
+    filenames = nn_utils.load_filenames(ref_dirname, scaled_dirname, low_res_dirname)
+
 
