@@ -62,5 +62,6 @@ if __name__ == "__main__":
 
     # Training
     filenames = nn_utils.load_filenames(ref_dirname, scaled_dirname, low_res_dirname)
+    dataset = create_dataset(filenames)
 
 
