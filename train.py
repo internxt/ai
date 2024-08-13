@@ -64,4 +64,5 @@ if __name__ == "__main__":
     filenames = nn_utils.load_filenames(ref_dirname, scaled_dirname, low_res_dirname)
     dataset = create_dataset(filenames)
 
+    iterator = dataset.make_initializable_iterator()
 
