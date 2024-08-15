@@ -65,4 +65,5 @@ if __name__ == "__main__":
     dataset = create_dataset(filenames)
 
     iterator = dataset.make_initializable_iterator()
+    reference, scaled_img, low_res_img, ref_name, scaled_name, low_res_name = iterator.get_next()
 
