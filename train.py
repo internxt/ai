@@ -68,3 +68,4 @@ if __name__ == "__main__":
     reference, scaled_img, low_res_img, ref_name, scaled_name, low_res_name = iterator.get_next()
 
     r = scaler_model.scaler_conv_net(low_res_img, scaled_img, False)
+    mse = tf.reduce_mean(tf.square(r - reference))
