@@ -69,3 +69,5 @@ if __name__ == "__main__":
 
     r = scaler_model.scaler_conv_net(low_res_img, scaled_img, False)
     mse = tf.reduce_mean(tf.square(r - reference))
+
+    clipped_r = tf.clip_by_value(r, 0.0, 255.0)
