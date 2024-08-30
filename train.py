@@ -71,3 +71,4 @@ if __name__ == "__main__":
     mse = tf.reduce_mean(tf.square(r - reference))
 
     clipped_r = tf.clip_by_value(r, 0.0, 255.0)
+    ssim = tf.image.ssim(reference, clipped_r, 255.0)
