@@ -74,3 +74,4 @@ if __name__ == "__main__":
     ssim = tf.image.ssim(reference, clipped_r, 255.0)
 
     optimizer = tf.train.AdamOptimizer()
+    training_op = optimizer.minimize((mse / 25.0) + (1.0 - ssim) + (1.0 - ms_ssim))
