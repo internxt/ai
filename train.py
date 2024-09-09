@@ -75,3 +75,6 @@ if __name__ == "__main__":
 
     optimizer = tf.train.AdamOptimizer()
     training_op = optimizer.minimize((mse / 25.0) + (1.0 - ssim) + (1.0 - ms_ssim))
+
+    # Validation
+    random.seed(5)
