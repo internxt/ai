@@ -80,3 +80,4 @@ if __name__ == "__main__":
     random.seed(5)
     validation_filenames = nn_utils.load_validation(ref_dirname, scaled_dirname, low_res_dirname)
     print(validation_filenames)
+    validation_set = create_validation(validation_filenames)
