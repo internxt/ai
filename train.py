@@ -81,3 +81,5 @@ if __name__ == "__main__":
     validation_filenames = nn_utils.load_validation(ref_dirname, scaled_dirname, low_res_dirname)
     print(validation_filenames)
     validation_set = create_validation(validation_filenames)
+
+    validation_iterator = validation_set.make_initializable_iterator()
