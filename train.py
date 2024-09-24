@@ -83,3 +83,4 @@ if __name__ == "__main__":
     validation_set = create_validation(validation_filenames)
 
     validation_iterator = validation_set.make_initializable_iterator()
+    validate_reference, validate_scaled, validate_low_res, ref_name, scaled_name, low_res_name = validation_iterator.get_next()
