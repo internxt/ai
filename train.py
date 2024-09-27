@@ -84,3 +84,5 @@ if __name__ == "__main__":
 
     validation_iterator = validation_set.make_initializable_iterator()
     validate_reference, validate_scaled, validate_low_res, ref_name, scaled_name, low_res_name = validation_iterator.get_next()
+
+    validate_r = tf.clip_by_value(scaler_model.scaler_conv_net(validate_low_res, validate_scaled, True), 0.0, 255.0)
