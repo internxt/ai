@@ -87,3 +87,5 @@ if __name__ == "__main__":
 
     validate_r = tf.clip_by_value(scaler_model.scaler_conv_net(validate_low_res, validate_scaled, True), 0.0, 255.0)
     validate_bilinear = validate_scaled
+
+    psnr_validate = tf.image.psnr(validate_reference, validate_r, 255.0)
