@@ -89,3 +89,4 @@ if __name__ == "__main__":
     validate_bilinear = validate_scaled
 
     psnr_validate = tf.image.psnr(validate_reference, validate_r, 255.0)
+    ssim_validate = tf.image.ssim(validate_reference, validate_r, 255.0)
