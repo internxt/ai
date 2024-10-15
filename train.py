@@ -91,3 +91,5 @@ if __name__ == "__main__":
     psnr_validate = tf.image.psnr(validate_reference, validate_r, 255.0)
     ssim_validate = tf.image.ssim(validate_reference, validate_r, 255.0)
     ms_ssim_validate = tf.image.ssim_multiscale(validate_reference, validate_r, 255.0)
+
+    psnr_linear = tf.image.psnr(validate_reference, validate_bilinear, 255.0)
