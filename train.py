@@ -101,3 +101,10 @@ if __name__ == "__main__":
 
     with tf.Session() as sess:
         init.run()
+
+        try:
+            sess.run(training_op)
+        except:
+            print("Epoch finished!")
+            sess.run(iterator.initializer)
+            sess.run(training_op)
