@@ -98,6 +98,7 @@ if __name__ == "__main__":
 
     # Saver
     init = tf.global_variables_initializer()
+    saver = tf.train.Saver()
 
     with tf.Session() as sess:
         init.run()
