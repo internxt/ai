@@ -110,3 +110,6 @@ if __name__ == "__main__":
                 print("Epoch finished!")
                 sess.run(iterator.initializer)
                 sess.run(training_op)
+
+            if (step % 100) == 0:
+                saver.save(sess, "./{}_scaler_model.ckpt".format(model_name))
