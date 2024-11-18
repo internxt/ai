@@ -114,3 +114,4 @@ if __name__ == "__main__":
             if (step % 100) == 0:
                 saver.save(sess, "./{}_scaler_model.ckpt".format(model_name))
                 sess.run(validation_iterator.initializer)
+                results = sess.run([psnr_validate, psnr_linear, ssim_validate, ssim_linear, ms_ssim_validate, ms_ssim_linear, ref_name, scaled_name, low_res_name])
