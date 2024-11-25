@@ -117,3 +117,6 @@ if __name__ == "__main__":
                 results = sess.run([psnr_validate, psnr_linear, ssim_validate, ssim_linear, ms_ssim_validate, ms_ssim_linear, ref_name, scaled_name, low_res_name])
 
                 print(step)
+                print("PSNR  SSIM  MS_SSIM")
+                for i in range(len(results[0])):
+                    print("{:0.2f} / {:0.2f} {:0.2f} / {:0.2f} {:0.2f} / {:0.2f}".format(results[0][i], results[1][i], results[2][i], results[3][i], results[4][i], results[5][i]))
