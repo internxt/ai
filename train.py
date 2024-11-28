@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 
 import tensorflow as tf
+import sys, os
+import nn_model
 import nn_utils
+import random
 
 
 def train_model(model_name, ref_dirname, scaled_dirname, low_res_dirname):
