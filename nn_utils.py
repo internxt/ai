@@ -33,26 +33,3 @@ def load_validation(ref_dirname, scaled_dirname, low_res_dirname):
         filenames.append((os.path.join(ref_dirname, name), os.path.join(scaled_dirname, name), os.path.join(low_res_dirname, name)))
 
     return filenames
-
-def create_dataset(filenames, h=1080, w=1920, scale_factor=3):
-    dataset = tf.data.Dataset.from_tensor_slices(filenames)
-    dataset = dataset.shuffle(10000)
-    print(dataset)
-
-    load_pngs = lambda params : load_pngs(h, w, scale_factor, params[0], params[1], params[2])
-
-    dataset = dataset.map(load_pngs, 4)
-    dataset = dataset.batch(10)
-    print("dataset shape:", dataset)
-
-    return dataset
-
-def create_validation(filenames, h=1080, w=1920, scale_factor=3):
-    dataset = tf.data.Dataset.from_tensor_slices(filenames)
-    dataset = dataset.take(10)
-    print(dataset)
-
-    load_pngs = lambda params : nn_utils.load_pngs(h, w, scale_factor, params[0], params[1], params[2])
-    dataset = dataset.map(load_pngs, 4)
-    dataset = dataset.batch(10)
-    print("dataset", dataset)
