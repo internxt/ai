@@ -15,7 +15,7 @@ def load_pngs(height, width, scale_factor, scaled_name, low_res_name, output_nam
 
     return scaled_img, low_res_img, output_name
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     if len(sys.argv) != 5:
         print("Usage: run.py model_name scaled_dir low_res_dir output_dir")
         sys.exit(1)
@@ -64,10 +64,3 @@ if __name__ == '__main__':
                 break
 
 print("Done")
-
-def process_batches(batch_size=1):
-    dataset = tf.data.Dataset.from_tensor_slices(filenames)
-    dataset = dataset.batch(batch_size)
-    iterator = dataset.make_initializable_iterator()
-    return iterator.get_next()
-

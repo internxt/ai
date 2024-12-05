@@ -6,6 +6,18 @@ import nn_model
 import nn_utils
 import random
 
+def create_dataset(filenames, h=1080, w=1920, scale_factor=3):
+    dataset = tf.data.Dataset.from_tensor_slices(filenames)
+    dataset = dataset.shuffle(10000)
+    print(dataset)
+
+    load_pngs = lambda params : nn_utils.load_pngs(h, w, scale_factor, params[0], params[1], params[2])
+
+    dataset = dataset.map(load_pngs, 4)
+    dataset = dataset.batch(10)
+    print("dataset shape:", dataset)
+
+    return dataset
 
 def train_model(model_name, ref_dirname, scaled_dirname, low_res_dirname):
     # Prepare dataset
