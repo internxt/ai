@@ -19,48 +19,18 @@ def create_dataset(filenames, h=1080, w=1920, scale_factor=3):
 
     return dataset
 
-def train_model(model_name, ref_dirname, scaled_dirname, low_res_dirname):
-    # Prepare dataset
-    filenames = nn_utils.load_filenames(ref_dirname, scaled_dirname, low_res_dirname)
-    dataset = nn_utils.create_dataset(filenames)
-    iterator = dataset.make_initializable_iterator()
-    reference, scaled_img, low_res_img, ref_name, scaled_name, low_res_name = iterator.get_next()
 
-    # Start model
-    r = model_name.scaler_conv_net(low_res_img, scaled_img, False)
-    mse = tf.reduce_mean(tf.square(r - reference))
+def create_validation(filenames, h=1080, w=1920, scale_factor=3):
+    dataset = tf.data.Dataset.from_tensor_slices(filenames)
+    dataset = dataset.take(10)
+    print(dataset)
 
-    # Optimizer defined
-    optimizer = tf.train.AdamOptimizer(learning_rate=0.001)
-    training_op = optimizer.minimize(mse)
+    load_pngs = lambda params : nn_utils.load_pngs(h, w, scale_factor, params[0], params[1], params[2])
+    dataset = dataset.map(load_pngs, 4)
+    dataset = dataset.batch(10)
+    print("dataset", dataset)
+    return dataset
 
-    # Proper session initialization and training loop
-    with tf.Session() as sess:
-        init = tf.global_variables_initializer()
-        sess.run(init)
-
-        for step in range(1000):
-            try:
-                sess.run(training_op)
-            except:
-                print("Epoch finished!")
-                sess.run(iterator.initializer)
-                sess.run(training_op)
-
-
-def validate_model(sess, iterator, validation_op):
-        for step in range(10):
-            sess.run(iterator.initializer)
-            result = sess.run(validation_op)
-
-            clipped_result = tf.clip_by_value(result, 0.0, 1.0)
-            print("Validation result (clipped SSIM):", clipped_result)
-
-
-def initialize_model(model_name, learning_rate=0.001):
-    optimizer = tf.train.AdamOptimizer(learning_rate)
-    training_op = optimizer.minimize(model_name.loss)
-    return model_name, optimizer, training_op
 
 if __name__ == "__main__":
     if len(sys.argv) != 5:
@@ -87,6 +57,7 @@ if __name__ == "__main__":
 
     clipped_r = tf.clip_by_value(r, 0.0, 255.0)
     ssim = tf.image.ssim(reference, clipped_r, 255.0)
+    ms_ssim = tf.image.ssim_multiscale(reference, clipped_r, 255.0)
 
     optimizer = tf.train.AdamOptimizer()
     training_op = optimizer.minimize((mse / 25.0) + (1.0 - ssim) + (1.0 - ms_ssim))
