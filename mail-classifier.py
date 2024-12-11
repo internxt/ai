@@ -1,124 +1,127 @@
 import pandas as pd
 import torch
-from torch.utils.data import DataLoader, Dataset
-from transformers import BertTokenizer, BertForSequenceClassification
-from transformers import AdamW
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import classification_report
+import torch.nn as nn
+import torch.optim as optim
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+import matplotlib.pyplot as plt
 
-# 1. Preparación del Dataset
-class EmailDataset(Dataset):
-    def __init__(self, emails, labels, tokenizer, max_len):
-        self.emails = emails
-        self.labels = labels
-        self.tokenizer = tokenizer
-        self.max_len = max_len
+df = pd.read_csv("enron_filtered.csv")
+texts = df["text"].values
 
-    def __len__(self):
-        return len(self.emails)
+vectorizer = TfidfVectorizer(max_features=500)  # Limitar las características para reducir la dimensionalidad
+data = vectorizer.fit_transform(texts).toarray()
+data = torch.tensor(data, dtype=torch.float32)
 
-    def __getitem__(self, index):
-        email = self.emails[index]
-        label = self.labels[index]
-        encoding = self.tokenizer.encode_plus(
-            email,
-            add_special_tokens=True,
-            max_length=self.max_len,
-            return_token_type_ids=False,
-            pad_to_max_length=True,
-            return_attention_mask=True,
-            return_tensors='pt',
+data = (data - data.mean(axis=0)) / data.std(axis=0)
+
+class Generator(nn.Module):
+    def __init__(self, input_dim, output_dim):
+        super(Generator, self).__init__()
+        self.model = nn.Sequential(
+            nn.Linear(input_dim, 256),
+            nn.ReLU(),
+            nn.Linear(256, 128),
+            nn.ReLU(),
+            nn.Linear(128, output_dim),
         )
-        return {
-            'email_text': email,
-            'input_ids': encoding['input_ids'].flatten(),
-            'attention_mask': encoding['attention_mask'].flatten(),
-            'labels': torch.tensor(label, dtype=torch.long)
-        }
 
-df = pd.read_csv('enron_filtered.csv')
-df['label'] = df['category'].map({'trabajo': 0, 'personal': 1, 'social': 2, 'noticias': 3})
+    def forward(self, z):
+        return self.model(z)
 
-train_emails, val_emails, train_labels, val_labels = train_test_split(
-    df['text'], df['label'], test_size=0.2, random_state=42
-)
+class Discriminator(nn.Module):
+    def __init__(self, input_dim):
+        super(Discriminator, self).__init__()
+        self.model = nn.Sequential(
+            nn.Linear(input_dim, 256),
+            nn.LeakyReLU(0.2),
+            nn.Linear(256, 128),
+            nn.LeakyReLU(0.2),
+            nn.Linear(128, 1),
+            nn.Sigmoid(),
+        )
 
-# Parameters
-MAX_LEN = 256
-BATCH_SIZE = 16
-EPOCHS = 3
-DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
+    def forward(self, x):
+        return self.model(x)
 
-tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')
+input_dim = data.shape[1]
+latent_dim = 10  # Dimensión del espacio latente
 
-train_dataset = EmailDataset(train_emails.tolist(), train_labels.tolist(), tokenizer, MAX_LEN)
-val_dataset = EmailDataset(val_emails.tolist(), val_labels.tolist(), tokenizer, MAX_LEN)
+generator = Generator(latent_dim, input_dim)
+discriminator = Discriminator(input_dim)
 
-train_dataloader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
-val_dataloader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False)
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+generator = generator.to(device)
+discriminator = discriminator.to(device)
 
-model = BertForSequenceClassification.from_pretrained('bert-base-uncased', num_labels=4)
-model = model.to(DEVICE)
+lr = 0.0002
+b1 = 0.5
+b2 = 0.999
 
-optimizer = AdamW(model.parameters(), lr=2e-5)
+optimizer_G = optim.Adam(generator.parameters(), lr=lr, betas=(b1, b2))
+optimizer_D = optim.Adam(discriminator.parameters(), lr=lr, betas=(b1, b2))
 
-def train_epoch(model, data_loader, optimizer, device):
-    model.train()
-    losses = []
-    correct_predictions = 0
+adversarial_loss = nn.BCELoss()
 
-    for batch in data_loader:
-        input_ids = batch['input_ids'].to(device)
-        attention_mask = batch['attention_mask'].to(device)
-        labels = batch['labels'].to(device)
+num_epochs = 500
+batch_size = 128
+real_label = 1.0
+fake_label = 0.0
 
-        outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
-        loss = outputs.loss
-        logits = outputs.logits
+data_loader = torch.utils.data.DataLoader(data, batch_size=batch_size, shuffle=True)
 
-        _, preds = torch.max(logits, dim=1)
-        correct_predictions += torch.sum(preds == labels)
-        losses.append(loss.item())
+for epoch in range(num_epochs):
+    for i, real_data in enumerate(data_loader):
+        real_data = real_data.to(device)
 
-        loss.backward()
-        optimizer.step()
-        optimizer.zero_grad()
+        optimizer_D.zero_grad()
 
-    return correct_predictions.double() / len(data_loader.dataset), torch.tensor(losses).mean()
+        real_validity = discriminator(real_data)
+        real_loss = adversarial_loss(real_validity, torch.ones_like(real_validity).to(device))
 
-def eval_model(model, data_loader, device):
-    model.eval()
-    losses = []
-    correct_predictions = 0
-    all_labels = []
-    all_preds = []
+        z = torch.randn(real_data.size(0), latent_dim).to(device)
+        fake_data = generator(z)
+        fake_validity = discriminator(fake_data)
+        fake_loss = adversarial_loss(fake_validity, torch.zeros_like(fake_validity).to(device))
 
-    with torch.no_grad():
-        for batch in data_loader:
-            input_ids = batch['input_ids'].to(device)
-            attention_mask = batch['attention_mask'].to(device)
-            labels = batch['labels'].to(device)
+        d_loss = (real_loss + fake_loss) / 2
+        d_loss.backward()
+        optimizer_D.step()
 
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-            logits = outputs.logits
+        # Entrenar Generador
+        optimizer_G.zero_grad()
 
-            _, preds = torch.max(logits, dim=1)
-            correct_predictions += torch.sum(preds == labels)
-            losses.append(outputs.loss.item())
-            all_labels.extend(labels.cpu().numpy())
-            all_preds.extend(preds.cpu().numpy())
+        z = torch.randn(real_data.size(0), latent_dim).to(device)
+        fake_data = generator(z)
+        validity = discriminator(fake_data)
+        g_loss = adversarial_loss(validity, torch.ones_like(validity).to(device))
 
-    return correct_predictions.double() / len(data_loader.dataset), torch.tensor(losses).mean(), all_labels, all_preds
+        g_loss.backward()
+        optimizer_G.step()
 
-for epoch in range(EPOCHS):
-    train_acc, train_loss = train_epoch(model, train_dataloader, optimizer, DEVICE)
-    val_acc, val_loss, labels, preds = eval_model(model, val_dataloader, DEVICE)
+    if epoch % 50 == 0:
+        print(f"Epoch {epoch}/{num_epochs}, D loss: {d_loss.item()}, G loss: {g_loss.item()}")
 
-    print(f"Epoch {epoch + 1}")
-    print(f"Train Loss: {train_loss}, Train Accuracy: {train_acc}")
-    print(f"Validation Loss: {val_loss}, Validation Accuracy: {val_acc}")
 
-# accuracy: 94%
-# with noise: 90%
-print("Classification Report:")
-print(classification_report(labels, preds, target_names=['work', 'personal', 'social', 'news']))
+z = torch.randn(len(data), latent_dim).to(device)
+generated_data = generator(z).detach().cpu().numpy()
+
+kmeans = KMeans(n_clusters=4, random_state=42)
+cluster_labels = kmeans.fit_predict(generated_data)
+
+if 'category' in df.columns:
+    true_labels = df['category'].factorize()[0]
+    silhouette = silhouette_score(data, cluster_labels)
+    ari = adjusted_rand_score(true_labels, cluster_labels)
+    print(f"Silhouette Score: {silhouette}")
+    print(f"Adjusted Rand Index: {ari}")
+
+
+from sklearn.decomposition import PCA
+
+pca = PCA(n_components=2)
+reduced_data = pca.fit_transform(data.numpy())
+plt.scatter(reduced_data[:, 0], reduced_data[:, 1], c=cluster_labels, cmap='viridis', alpha=0.5)
+plt.title("Clustering con GAN (Dataset Enron)")
+plt.show()
