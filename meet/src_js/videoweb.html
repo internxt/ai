@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webcam to ONNX</title>
+    <link rel="stylesheet" href="videoweb.css">
+</head>
+<body>
+    <h2> Webcam demo</h2>
+    <div class="loading">
+        <button id="startButton">Start Camera</button>
+        <button id="stopButton">Stop Camera</button>
+    <div>
+        <input type="checkbox" id="enhance" name="Enhance" checked />
+        <label for="enhance">Enhance?</label>
+      </div>
+    </div>
+    <div class="media">
+        <h3>Original Image</h3>
+        <video id="video" autoplay></video>
+        <h3>Processed Image</h3>
+        <canvas id="decoded"></canvas>
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+    <script src="channels.js"></script>
+    <script src="videoweb.js" type="module"></script>
+</body>
+</html>
