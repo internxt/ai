@@ -172,3 +172,11 @@ spam.tar
 spam_clean.csv
 
 bert_important_256_8_3epochs/tf_model.h5
+
+runs/
+*.csv
+*.dio
+*.pt
+*.onnx
+*.json
+*.sh

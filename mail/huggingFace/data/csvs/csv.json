@@ -1,0 +1,31 @@
+{
+    "OUTPUTTRAIN" : "/home/ubuntu/mail/huggingFace/data/csvs/train_text.csv",
+    "OUTPUTVAL" : "/home/ubuntu/mail/huggingFace/data/csvs/val_text.csv",
+    "OUTPUTTEST" : "/home/ubuntu/mail/huggingFace/data/csvs/test_text.csv",
+    "ENRONPATH" : "/home/ubuntu/spamOrHam/enron-spam",
+    "TRECFOLDER" : "/home/ubuntu/spamOrHam/TREC2007",
+    "TRECCSVPATH" : "/home/ubuntu/spamOrHam/TREC2007/processed_data.csv",
+    "SEDFOLDER" : "/home/ubuntu/spamOrHam/sed2023",
+    "SEDCSVPATH" : "/home/ubuntu/spamOrHam/sed2023/emails.csv",
+    "LINGFOLDER" : "/home/ubuntu/spamOrHam/LingSpam",
+    "LINGCSVPATH" : "/home/ubuntu/spamOrHam/LingSpam/lingSpam.csv",
+    "ASSINFOLDER" : "/home/ubuntu/spamOrHam/assasin",
+    "ASSINCSVPATH" : "/home/ubuntu/spamOrHam/assasin/completeSpamAssassin.csv",
+    "UTKMLFOLDER" : "/home/ubuntu/spamOrHam/twitter-spam",
+    "UTKMLCSVPATH" : "/home/ubuntu/spamOrHam/twitter-spam/train.csv",
+    "PHISHINGFOLDER" : "/home/ubuntu/spamOrHam/Phishing",
+    "PHISHINGCSVPATH" : "/home/ubuntu/spamOrHam/Phishing/Dataset_5971.csv",
+    "TELEGRAMFOLDER" : "/home/ubuntu/spamOrHam/telegram",
+    "TELEGRAMCSVPATH" : "/home/ubuntu/spamOrHam/telegram/dataset.csv",
+    "HUNTERFOLDER" : "/home/ubuntu/spamOrHam/spamHunter",
+    "HUNTERDATAFOLDERS" : [
+        "/home/ubuntu/spamOrHam/spamHunter/2018_tweet_sms",
+        "/home/ubuntu/spamOrHam/spamHunter/2019_tweet_sms",
+        "/home/ubuntu/spamOrHam/spamHunter/2020_tweet_sms",
+        "/home/ubuntu/spamOrHam/spamHunter/2021_tweet_sms",
+        "/home/ubuntu/spamOrHam/spamHunter/2022_tweet_sms"
+    ],
+    "SMSFOLDER"         : "/home/ubuntu/spamOrHam/sms",
+    "SMSPATH"           : "/home/ubuntu/spamOrHam/sms/spam.csv",
+    "GPTFOLDER"       :  "/home/ubuntu/spamOrHam/GPT"
+}
