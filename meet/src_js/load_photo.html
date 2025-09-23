@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ONNX Image Processor</title>
+    <link rel="stylesheet" href="load_photo.css">
+</head>
+<body>
+    <h2>Upload an Image</h2>
+    <input type="file" id="imageInput" accept="image/*">
+    <button id="processButton">Process Image</button>
+    <div class="container">
+        <div>
+            <h3>Original Image</h3>
+            <img id="originalImage" src="" alt="Original Image">
+        </div>
+        <div>
+            <h3>Processed Image</h3>
+            <img id="processedImage" src="" alt="Processed Image">
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+    <script >{  }</script>
+    <script src="load_photo.js"></script>
+</body>
+</html>

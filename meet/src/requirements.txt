@@ -1,0 +1,11 @@
+torch
+torchvision
+tqdm
+numpy
+pandas
+opencv-python
+matplotlib
+tensorboard
+onnx
+pandas
+click

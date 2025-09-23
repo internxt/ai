@@ -1,0 +1,19 @@
+services:
+
+  trainer:
+    build: .
+    env_file:
+      - .env
+    volumes:
+      - $localvolume:/usr/local/app/src/data
+      - $datavolume:/usr/local/app/rawdata
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    ports:
+      - 6666:5000
+    command: --t $trainpath --v $valpath --z $testpath #--b $batchsize --nl $numlayers --lr $lr --e $epochs --n $nombre --r $epsilon --c $checkpoint --cpre $precheck --x $testbool --mode $mode
