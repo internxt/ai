@@ -1,6 +1,6 @@
 import click
 import torch as to
-from models import AutoEncoder_VAE, AutoEncoder_CNN, GammaDecoder
+from models import *
 from trainer import *
 
 @click.group()
@@ -127,6 +127,58 @@ def testG(z:str,s:int,b:int,c:str,x:bool,cpre:str):
         except Exception as error:
             print(f"Error loading the model : {error.__str__()}")
 
+@click.command()
+@click.option('--c',help = "Path to your pt checkpoit",required=True)
+@click.option('--n', default = 128, help = "Name of the output onnx files")
+@click.option('--outpath', default = 200, help = "Path of fodler where the ONNX wll be saved")
+@click.option('--mode', default= "CNN", type=click.Choice(['CNN',"VAE"], case_sensitive=False), help= "Path to a checkpoint file")
+@click.option('--opset', default= 20, help= "ONNX Opset version")
+def exportOnnx(c : str, n: str, outpath: str, mode: str,opset: int):
+    assert c.endswith('.pt') or c.endswith('.pth')
+    assert opset < 22 and opset > 1
+    outEn = os.path.join(outpath,n+'_Encoder.onnx')
+    outDe = os.path.join(outpath,n+'_Decoder.onnx')
+    dummy_input_encoder  = to.zeros([1,4,480,640])
+    if mode == 'CNN': 
+        pytorch_model : AutoEncoder_CNN = AutoEncoder_CNN()
+        pytorch_model.load_state_dict(to.load(c,weights_only=True))
+        encoder_model = Encoder_CNN()
+        decoder_model = Decoder_CNN()
+        encoder_model = pytorch_model.encoder
+        decoder_model = pytorch_model.decoder
+        encoder_model.eval()
+        decoder_model.eval()
+        dummy_input_decoder =  encoder_model(dummy_input_encoder)
+    if mode == 'VAE':
+        pytorch_model : AutoEncoder_VAE = AutoEncoder_VAE()
+        pytorch_model.load_state_dict(to.load(c,weights_only=True))
+        encoder_model = Encoder_VAE()
+        decoder_model = Decoder_VAE()
+        encoder_model = pytorch_model.encoder
+        decoder_model = pytorch_model.decoder
+        encoder_model.eval()
+        decoder_model.eval()
+        dummy_input_decoder =  encoder_model(dummy_input_encoder)
+    to.onnx.export(encoder_model, dummy_input_encoder, outEn,
+                    input_names=['input'],
+                        output_names= ['output'],
+                        opset_version=opset,
+                        dynamic_axes={
+                            "input": {0:"batch",2:"height",3:"width"}, 
+                            "ouput":{0:"batch",2:"height",3:"width"}
+                            },
+                        do_constant_folding=True)
+    to.onnx.export(decoder_model, dummy_input_decoder, outDe,
+                    input_names=['input'],
+                        output_names= ['output'],
+                        opset_version=opset,
+                        dynamic_axes={
+                            "input": {0:"batch",2:"height",3:"width"},
+                            "ouput":{0:"batch",2:"height",3:"width"}
+                            },
+                            do_constant_folding=True)
+
+
 
 main.add_command(trainCNN)
 main.add_command(testCNN)
@@ -134,6 +186,7 @@ main.add_command(trainVAE)
 main.add_command(testVAE)
 main.add_command(trainG)
 main.add_command(testG)
+main.add_command(exportOnnx)
 
 if __name__ == "__main__":
     main()
