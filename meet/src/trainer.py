@@ -63,16 +63,16 @@ def train_autoencoder_VAE(model: AutoEncoder_VAE,images_csv_train: str, images_c
         eps (float, optional): error stoping criterion. Deafaults to 1e-3
         name (str, optional): Name of the model. Defaults to ""
     """
-    os.makedirs("pt_models",exist_ok=True)
+    os.makedirs("data/pt_models",exist_ok=True)
     if name == "":
         name = "prueba"
-    writer = SummaryWriter("runs/"+name)
+    writer = SummaryWriter("data/runs/"+name)
     resize = tv.transforms.Resize([img_size,img_size])
     train_dataset    = FacesDataset(images_csv_train,resize)
     val_dataset      = FacesDataset(images_csv_val,resize)
     train_dataloader = DataLoader(train_dataset,
                                   batch_size=batch_size,shuffle=True,num_workers=4,pin_memory=True)
-    val_dataloader =  DataLoader(val_dataset,batch_size=batch_size,shuffle=False,pin_memory=True)
+    val_dataloader =  DataLoader(val_dataset,batch_size=batch_size,num_workers=4,shuffle=False,pin_memory=True)
     vim = train_dataset[random.randint(0,len(train_dataset))]
     vim2p = vim.permute(1,2,0).numpy().astype("uint8")
     loss_fun   = SSIM_loss()
@@ -82,6 +82,7 @@ def train_autoencoder_VAE(model: AutoEncoder_VAE,images_csv_train: str, images_c
     for i in range(epochs):
         model.train()
         total_loss : to.Tensor = to.Tensor([0]).to(DEVICE)
+        ssim_train =  to.Tensor([0]).to(DEVICE)
         for j, data in enumerate(tqdm(train_dataloader)):
             image = data
             image = image.to(DEVICE)
@@ -89,24 +90,28 @@ def train_autoencoder_VAE(model: AutoEncoder_VAE,images_csv_train: str, images_c
             image_pred = model(image)
             loss = loss_fun.forward(image,image_pred)
             total_loss += loss/len(train_dataloader)
+            ssim_i = SSIM(image,image_pred.detach())/len(train_dataloader)
+            ssim_train += ssim_i
             loss.backward()
             optimizer.step()
         writer.add_scalar("train_VAE/SSIM",(1-total_loss).detach().item(),(i+1)*len(train_dataloader)+1)
         model.eval()
         with to.no_grad():
             total_vloss : to.Tensor = to.Tensor([0]).to(DEVICE)
+            ssim_val = to.Tensor([0]).to(DEVICE)
             for _, vdata in enumerate(tqdm(val_dataloader)):
                 vimage = vdata
                 vimage = vimage.to(DEVICE)
                 vimage_pred = model(vimage)
                 vloss = loss_fun.forward(vimage,vimage_pred)
                 total_vloss += vloss/len(val_dataloader)
+                ssim_val += SSIM(vimage,vimage_pred)/len(val_dataloader)
         if total_vloss < pvloss:
-            to.save(model.state_dict(), "pt_models/{}.pt".format(name))
+            to.save(model.state_dict(), "data/pt_models/{}.pt".format(name))
             pvloss = total_vloss
         
-        print("Epoch: {}, training_loss: {},  validation_loss: {}".format(
-            i, round(total_loss.item(),6),round(total_vloss.item(),6)))
+        print("Epoch: {}, tr_loss: {},  val_loss: {}, tr_SSIM: {}, val_SSIM: {}".format(
+            i, round(total_loss.item(),6),round(total_vloss.item(),6), round(ssim_train.item(),4),round(ssim_val.item(),4)))
         writer.add_scalar('validation/Loss',(1-total_vloss).detach().item(),(i+1)*len(train_dataloader)+1)
         with to.no_grad():
             tim  = model((vim[None,:]).to(DEVICE))
@@ -118,6 +123,8 @@ def train_autoencoder_VAE(model: AutoEncoder_VAE,images_csv_train: str, images_c
             axes[1].imshow(tim)
             axes[1].axis("off")
             writer.add_figure("image/validation",fig,i*len(train_dataloader)+1)
+        writer.add_scalar('validation/Loss',total_vloss.detach().item(),(i+1)*len(train_dataloader)+1)
+        writer.add_scalar("validation/SSIM",ssim_val.detach().item(),(i+1)*len(train_dataloader)+1)
         epsilon = to.abs(total_loss-ptloss)
         ptloss = total_loss
         writer.add_scalar('train/Error', epsilon.detach().item(),(i+1)*len(train_dataloader)+1)
@@ -172,16 +179,16 @@ def train_autoencoder_CNN(model: AutoEncoder_CNN ,images_csv_train: str, images_
         eps (float, optional): error stoping criterion. Deafaults to 1e-3
         name (str, optional): Name of the model. Defaults to ""
     """
-    os.makedirs("pt_models",exist_ok=True)
+    os.makedirs("data/pt_models",exist_ok=True)
     if name == "":
         name = "prueba"
-    writer = SummaryWriter("runs/"+name)
+    writer = SummaryWriter("data/runs/"+name)
     resize = tv.transforms.Resize([img_size,img_size])
     train_dataset    = FacesDataset(images_csv_train,resize)
     val_dataset      = FacesDataset(images_csv_val,resize)
     train_dataloader = DataLoader(train_dataset,
                                   batch_size=batch_size,shuffle=True,num_workers=4,pin_memory=True)
-    val_dataloader =  DataLoader(val_dataset,batch_size=batch_size,shuffle=False,pin_memory=True)
+    val_dataloader =  DataLoader(val_dataset,batch_size=batch_size,num_workers=4,shuffle=False,pin_memory=True)
     vim = train_dataset[random.randint(0,len(train_dataset))]
     vim2p = vim.permute(1,2,0).numpy().astype("uint8")
     loss_fun   = SSIM_loss()
@@ -223,11 +230,11 @@ def train_autoencoder_CNN(model: AutoEncoder_CNN ,images_csv_train: str, images_
                 ssim_val += SSIM(vimage,vimage_pred)/len(val_dataloader)
         
         if total_vloss < pvloss:
-            to.save(model.state_dict(), "pt_models/{}.pt".format(name))
+            to.save(model.state_dict(), "data/pt_models/{}.pt".format(name))
             pvloss = total_vloss
         
-        print("Epoch: {}, training_loss: {},  validation_loss: {}".format(
-            i, round(total_loss.item(),6),round(total_vloss.item(),6)))
+        print("Epoch: {}, tr_loss: {},  val_loss: {}, tr_SSIM: {}, val_SSIM: {}".format(
+            i, round(total_loss.item(),6),round(total_vloss.item(),6), round(ssim_train.item(),4),round(ssim_val.item(),4)))
         writer.add_scalar('validation/Loss',total_vloss.detach().item(),(i+1)*len(train_dataloader)+1)
         writer.add_scalar("validation/SSIM",ssim_val.detach().item(),(i+1)*len(train_dataloader)+1)
         

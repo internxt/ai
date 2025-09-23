@@ -129,8 +129,8 @@ def testG(z:str,s:int,b:int,c:str,x:bool,cpre:str):
 
 @click.command()
 @click.option('--c',help = "Path to your pt checkpoit",required=True)
-@click.option('--n', default = 128, help = "Name of the output onnx files")
-@click.option('--outpath', default = 200, help = "Path of fodler where the ONNX wll be saved")
+@click.option('--n', default = 'prueba', help = "Name of the output onnx files")
+@click.option('--outpath', default = 'data/pt_models', help = "Path of fodler where the ONNX wll be saved")
 @click.option('--mode', default= "CNN", type=click.Choice(['CNN',"VAE"], case_sensitive=False), help= "Path to a checkpoint file")
 @click.option('--opset', default= 20, help= "ONNX Opset version")
 def exportOnnx(c : str, n: str, outpath: str, mode: str,opset: int):

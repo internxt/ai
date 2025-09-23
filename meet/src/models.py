@@ -12,7 +12,7 @@ class Encoder_CNN(nn.Module):
     def forward(self,x):
         height = x.shape[2]
         width  = x.shape[3]
-        x = tv.transforms.Resize((height//2,width//2),antialias=False,interpolation=InterpolationMode.BILINEAR)(x)
+        x = tv.transforms.Resize((height//4,width//4),antialias=False,interpolation=InterpolationMode.BILINEAR)(x)
         return to.floor(x)        
 
 class Decoder_CNN(nn.Module):
@@ -20,10 +20,10 @@ class Decoder_CNN(nn.Module):
     def __init__(self):
         super(Decoder_CNN, self).__init__()
         self.upstream = nn.Sequential(
-            nn.Conv2d(4,6,KERNEL_SIZE,padding=PADDING),
+            nn.Conv2d(4,4,KERNEL_SIZE,padding=PADDING),
             nn.LeakyReLU(0.2),
-            nn.Upsample(scale_factor=2,mode="bilinear"),
-            nn.Conv2d(6,4,KERNEL_SIZE,padding=PADDING),
+            nn.Upsample(scale_factor=4,mode="bilinear"),
+            nn.Conv2d(4,4,KERNEL_SIZE,padding=PADDING),
             nn.LeakyReLU(0.2)
             )
 
