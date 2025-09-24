@@ -12,7 +12,7 @@ class Encoder_CNN(nn.Module):
     def forward(self,x):
         height = x.shape[2]
         width  = x.shape[3]
-        x = tv.transforms.Resize((height//4,width//4),antialias=False,interpolation=InterpolationMode.BILINEAR)(x)
+        x = tv.transforms.Resize((height//4,width//4),antialias=False,interpolation=InterpolationMode.NEAREST)(x)
         return to.floor(x)        
 
 class Decoder_CNN(nn.Module):
@@ -22,7 +22,7 @@ class Decoder_CNN(nn.Module):
         self.upstream = nn.Sequential(
             nn.Conv2d(4,4,KERNEL_SIZE,padding=PADDING),
             nn.LeakyReLU(0.2),
-            nn.Upsample(scale_factor=4,mode="bilinear"),
+            nn.Upsample(scale_factor=4,mode="nearest"),
             nn.Conv2d(4,4,KERNEL_SIZE,padding=PADDING),
             nn.LeakyReLU(0.2)
             )
@@ -30,6 +30,30 @@ class Decoder_CNN(nn.Module):
     def forward(self,x):
         x =  self.upstream(x/255)
         return 255*x
+
+class Encoder_CNN_WRAP(nn.Module):
+
+    def __init__(self, encoder : Encoder_CNN):
+        super(Encoder_CNN_WRAP,self).__init__()
+        self.model = encoder
+
+    def forward(self,x):
+        x = x.transpose(3,2).transpose(2,1)
+        x = self.model(x)
+        x = x.transpose(1,2).transpose(2,3)
+        return x
+
+class Decoder_CNN_WRAP(nn.Module):
+
+    def __init__(self, decoder : Decoder_CNN):
+        super(Decoder_CNN_WRAP,self).__init__()
+        self.model = decoder
+
+    def forward(self,x):
+        x = x.transpose(3,2).transpose(2,1)
+        x = self.model(x)
+        x = x.transpose(1,2).transpose(2,3)
+        return x
 
 class AutoEncoder_CNN(nn.Module):
 

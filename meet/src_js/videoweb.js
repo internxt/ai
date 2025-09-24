@@ -1,12 +1,13 @@
 document.getElementById("startButton").addEventListener("click", function() {setupWebcam();});
 document.getElementById("stopButton").addEventListener("click", function() {stopWebcam();});
 
-const session = await ort.InferenceSession.create('Encoder.onnx');
-const session2 = await ort.InferenceSession.create('Decoder.onnx');
-const session3 = await ort.InferenceSession.create('Gamma.onnx');
+const session = await ort.InferenceSession.create('CNN_2309_03_Encoder.onnx');
+const session2 = await ort.InferenceSession.create('CNN_2309_03_Decoder.onnx');
+// const session3 = await ort.InferenceSession.create('Gamma.onnx');
 const checkEnh = document.getElementById("enhance");
 let tagen = checkEnh.checked;
-let gamma = 1.0
+let gamma = 1.0;
+let scale = 4;
 
 if (!navigator.gpu) {
     console.warn("WebGPU is not supported in this browser.");
@@ -59,10 +60,10 @@ async function runonnx(video) {
     const imageData = ctx.getImageData(0, 0, width, height);
     const video_data = imageData.data
     let startTime = new Date();
-    let floatArray = js2py(video_data,width,height);
+    let floatArray = Float32Array.from(video_data)
     let endTime = new Date();
     console.log("Parsing frame to onnx requires: ",endTime-startTime," ms")
-    const tensor = new ort.Tensor("float32",floatArray,[1,4,height,width]);
+    const tensor = new ort.Tensor("float32",floatArray,[1,height,width,4])
     // Run the encoding model
     const input = { 
         input: tensor
@@ -73,9 +74,8 @@ async function runonnx(video) {
     console.log("Encoding time",endTime_en-startTime_en," ms")
     const encoded_image= results.output.data
     // Create decoding input tensor
-    const encoded_tensor = new ort.Tensor("float32",encoded_image,[1,4,height/2,width/2]);
+    const encoded_tensor = new ort.Tensor("float32",encoded_image,[1,height/scale,width/scale,4]);
     // Run the decoding model
-    
     const input_decoder = { 
         input: encoded_tensor
     };
@@ -87,7 +87,6 @@ async function runonnx(video) {
     renderImage(decoded_image, height, width,gamma);
 };
 
-
 /**
  * Renders the output from the ONNX decoder
  * @param {ort.Tensor} tensorData  The output tensor from the ONNX decoder
@@ -96,7 +95,6 @@ async function runonnx(video) {
  * @param {Number} gamma gamma correction factor
  */
 function renderImage(tensorData, height, width, gamma) {
-    const channels = 4;
     // Create an ImageData object
     const canvas = document.getElementById('decoded');
     const ctx = canvas.getContext('2d');
@@ -105,7 +103,7 @@ function renderImage(tensorData, height, width, gamma) {
     let imageDecoded = ctx.createImageData(width, height); 
     let imageData = imageDecoded.data;
     let startTime = new Date();
-    imageData = py2js(imageData,tensorData,width,height);
+    imageData.set(tensorData);
     let endTime = new Date();
     console.log("Parsing frame from onnx requires: ",endTime-startTime," ms");
     // Put image data to canvas
@@ -133,20 +131,6 @@ function js2py(data,width,height){
     return Float32Array.from(result);
 }
 
-
-function js2py_loop(data,width,height){
-    const channels = 4;
-    let floatArray = new Float32Array(width * height * channels); 
-    for (let j=0;j<width;j++){
-        for (let k=0;k<height;k++){
-            for (let i=0;i<channels;i++){
-                floatArray[k+j*height+i*width*height] = data[i+k*channels+j*channels*height];
-            }
-        }
-    }
-    return floatArray;
-}
-
 function py2js(data,tensorData,width,height){
     const int8Tensor = Uint8ClampedArray.from(tensorData)
     const ptr = _malloc(int8Tensor.length);
@@ -157,18 +141,5 @@ function py2js(data,tensorData,width,height){
     const result = HEAPU8.subarray(ptr, ptr + int8Tensor.length);
     data.set(result);
     _free(ptr);
-    return data;
-}
-
-
-function py2js_loop(data,tensorData,width,height){
-    const channels = 4;
-    for (let j=0;j<width;j++){
-        for (let k=0;k<height;k++){
-            for (let i=0;i<channels;i++){
-                data[i+k*channels+j*channels*height] = 255*(tensorData[k+j*height+i*width*height]/255)**gamma;
-            }
-        }
-    }
     return data;
 }

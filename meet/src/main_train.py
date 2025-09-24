@@ -138,18 +138,21 @@ def exportOnnx(c : str, n: str, outpath: str, mode: str,opset: int):
     assert opset < 22 and opset > 1
     outEn = os.path.join(outpath,n+'_Encoder.onnx')
     outDe = os.path.join(outpath,n+'_Decoder.onnx')
-    dummy_input_encoder  = to.zeros([1,4,480,640])
     if mode == 'CNN': 
+        dummy_input_encoder  = to.zeros([1,480,640,4])
         pytorch_model : AutoEncoder_CNN = AutoEncoder_CNN()
         pytorch_model.load_state_dict(to.load(c,weights_only=True))
         encoder_model = Encoder_CNN()
         decoder_model = Decoder_CNN()
         encoder_model = pytorch_model.encoder
         decoder_model = pytorch_model.decoder
+        encoder_model = Encoder_CNN_WRAP(encoder_model)
+        decoder_model = Decoder_CNN_WRAP(decoder_model)
         encoder_model.eval()
         decoder_model.eval()
         dummy_input_decoder =  encoder_model(dummy_input_encoder)
     if mode == 'VAE':
+        dummy_input_encoder  = to.zeros([1,4,480,640])
         pytorch_model : AutoEncoder_VAE = AutoEncoder_VAE()
         pytorch_model.load_state_dict(to.load(c,weights_only=True))
         encoder_model = Encoder_VAE()
@@ -164,8 +167,8 @@ def exportOnnx(c : str, n: str, outpath: str, mode: str,opset: int):
                         output_names= ['output'],
                         opset_version=opset,
                         dynamic_axes={
-                            "input": {0:"batch",2:"height",3:"width"}, 
-                            "ouput":{0:"batch",2:"height",3:"width"}
+                            "input": {0:"batch",1:"channels",2:"height",3:"width"}, 
+                            "ouput":{0:"batch",1:"channels",2:"height",3:"width"}
                             },
                         do_constant_folding=True)
     to.onnx.export(decoder_model, dummy_input_decoder, outDe,
@@ -173,8 +176,8 @@ def exportOnnx(c : str, n: str, outpath: str, mode: str,opset: int):
                         output_names= ['output'],
                         opset_version=opset,
                         dynamic_axes={
-                            "input": {0:"batch",2:"height",3:"width"},
-                            "ouput":{0:"batch",2:"height",3:"width"}
+                            "input": {0:"batch",1:"channels",2:"height",3:"width"},
+                            "ouput":{0:"batch",1:"channels",2:"height",3:"width"}
                             },
                             do_constant_folding=True)
 
