@@ -1,13 +1,12 @@
 document.getElementById("startButton").addEventListener("click", function() {setupWebcam();});
 document.getElementById("stopButton").addEventListener("click", function() {stopWebcam();});
-
-const session = await ort.InferenceSession.create('CNN_2309_03_Encoder.onnx');
-const session2 = await ort.InferenceSession.create('CNN_2309_03_Decoder.onnx');
+const session = await ort.InferenceSession.create('g_2410_02_Encoder.onnx');
+const session2 = await ort.InferenceSession.create('g_2410_02_Decoder.onnx');
 // const session3 = await ort.InferenceSession.create('Gamma.onnx');
 const checkEnh = document.getElementById("enhance");
 let tagen = checkEnh.checked;
 let gamma = 1.0;
-let scale = 4;
+let scale = 2;
 
 if (!navigator.gpu) {
     console.warn("WebGPU is not supported in this browser.");
@@ -19,6 +18,23 @@ if (!navigator.gpu) {
     session2.executionProviders = ["webgl"];
 
   }
+
+function brightness(data,height,width){
+
+    let lamb = 0;
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x< width; x++) {
+            const i = (y * width + x) * 4;
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const a = data[i + 3];
+            lamb += r*0.2126+g*0.7151+b*0.0722;
+        }
+    }
+    lamb = lamb/(width*height);
+    return lamb
+}
 
 /**
  * Sets up the webcam
@@ -52,8 +68,8 @@ async function runonnx(video) {
     const ctx = canvas.getContext("2d");
     const width = video.videoWidth;
     const height = video.videoHeight;
-    console.log("width", width);
-    console.log("height", height);
+    // console.log("width", width);
+    // console.log("height", height);
     canvas.width = width;
     canvas.height = height;
     ctx.drawImage(video, 0, 0, width, height);
@@ -84,30 +100,20 @@ async function runonnx(video) {
     let endTime_dec = new Date();
     const decoded_image = results2.output.data
     console.log("Decoding time",endTime_dec-startTime_dec," ms");
-    renderImage(decoded_image, height, width,gamma);
-};
-
-/**
- * Renders the output from the ONNX decoder
- * @param {ort.Tensor} tensorData  The output tensor from the ONNX decoder
- * @param {Number} height height of the image
- * @param {Number} width width of the image
- * @param {Number} gamma gamma correction factor
- */
-function renderImage(tensorData, height, width, gamma) {
     // Create an ImageData object
-    const canvas = document.getElementById('decoded');
-    const ctx = canvas.getContext('2d');
-    canvas.width = width;
-    canvas.height = height; 
-    let imageDecoded = ctx.createImageData(width, height); 
-    let imageData = imageDecoded.data;
-    let startTime = new Date();
-    imageData.set(tensorData);
-    let endTime = new Date();
-    console.log("Parsing frame from onnx requires: ",endTime-startTime," ms");
+    const canvas2 = document.getElementById('decoded');
+    const ctx2 = canvas2.getContext('2d');
+    canvas2.width = width;
+    canvas2.height = height; 
+    let imageDecoded = ctx2.createImageData(width, height); 
+    let imageData2 = imageDecoded.data;
+    let startTime2 = new Date();
+    imageData2.set(decoded_image);
+    let endTime2 = new Date();
+    console.log("Parsing frame from onnx requires: ",endTime2-startTime2," ms");
     // Put image data to canvas
-    ctx.putImageData(imageDecoded, 0, 0);
+    ctx2.putImageData(imageDecoded, 0, 0);
+    console.log("Input brightness: ", brightness(video_data,height,width),", output brightness: ", brightness(decoded_image,height,width));
 }
 
 /**

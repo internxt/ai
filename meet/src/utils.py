@@ -34,7 +34,7 @@ def encode_image_as_in_stream(test_image_path : str, transform)->to.Tensor:
     return x
 
 def gamma_correction(image: to.Tensor,gamma: float)->to.Tensor:
-    """_summary_
+    """ Performs a gamma correction
 
     Args:
         image (to.Tensor): _description_
@@ -48,7 +48,7 @@ def gamma_correction(image: to.Tensor,gamma: float)->to.Tensor:
     return to.Tensor(image)
 
 def brightness(image: to.Tensor)-> float:
-    """_summary_
+    """ Computes the brightness of an image 
 
     Args:
         image (to.Tensor): _description_

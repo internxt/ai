@@ -15,13 +15,14 @@ from loss_functions import SSIM_loss
 from constants import DEVICE
 from utils import SSIM
 
-def optimize_gamma(x: to.Tensor, target_gamma: float= 100,
-                   lr: float= 1e-1, epsilon: float=1e-12, 
+def optimize_gamma(x: to.Tensor, current_gamma: to.Tensor,target_gamma: float= 95,
+                   lr: float= 1e-3, epsilon: float=1e-12, 
                    its: int=1000,nimages : int =20):
     """ Determines the best gamma correction level for the images in x
 
     Args:
         x (to.Tensor): tensor with images of size (20,C,100,100)
+        current_gamma (to.Tensor): tensor with the current gamma values
         target_gamma (float, optional): desired gamma value. Defaults to 100.
         lr (float, optional): learning rate. Defaults to 1e-1.
         epsilon (float, optional): tolerance during optimization. Defaults to 1e-12.
@@ -31,10 +32,14 @@ def optimize_gamma(x: to.Tensor, target_gamma: float= 100,
     Returns:
         numpy.array: Tensor with the gamma value
     """
-    target_gamma = target_gamma*to.ones([nimages]).to(DEVICE)
+    
+    # target_gamma = target_gamma*to.ones([nimages]).to(DEVICE)
+    sign = to.sign(target_gamma-current_gamma)
+    diff = to.clamp(to.abs(target_gamma-current_gamma),max=25)
+    target_gamma = (current_gamma+sign*diff).flatten()
     model = Gamma(nimages).to(DEVICE)
     optimizer = to.optim.Adam(model.parameters(), lr=lr)
-    loss_func = nn.L1Loss()
+    loss_func = nn.MSELoss()
     model.train()
     for _ in range(its):
         model.zero_grad()
@@ -286,12 +291,11 @@ def autoencoder_test_CNN(model: AutoEncoder_CNN,test_csv:str, batch_size: int =2
     print("Mean encoder cpu: ",to.Tensor(times).mean()/1000, "ms")
     print("Mean SSIM value: ", ssim_test)
 
-def train_gammaDecoder(model: GammaDecoder, autoencoder: AutoEncoder_VAE, images_csv_train: str, images_csv_val: str, batch_size: int=200, 
-                  epochs: int=100, img_size: float = 128 ,lr: float=1e-3, eps: float = 1e-7, name:str = "" ):
-    encoder = autoencoder.encoder
-    encoder.eval()
-    encoder.to(DEVICE)
-    os.makedirs("pt_models",exist_ok=True)
+def train_gammaDecoder(
+        model: GammaDecoder, images_csv_train: str,  images_csv_val: str,
+        batch_size: int=200, epochs: int=100, img_size: float = 128,
+        lr: float=1e-3, eps: float = 1e-7, name:str = "" ):
+    os.makedirs("data/pt_models",exist_ok=True)
     if name == "":
         name = "prueba"
     writer = SummaryWriter("runs/"+name)
@@ -300,10 +304,10 @@ def train_gammaDecoder(model: GammaDecoder, autoencoder: AutoEncoder_VAE, images
     val_dataset      = EncodedDataset(images_csv_val,resize)
     train_dataloader = DataLoader(train_dataset,
                                   batch_size=batch_size,shuffle=True,num_workers=4,pin_memory=True)
-    val_dataloader =  DataLoader(val_dataset,batch_size=batch_size,shuffle=False,pin_memory=True)
-    loss_fun   = nn.L1Loss()
-    pvloss = to.Tensor([2]).to(DEVICE)
-    ptloss = to.Tensor([2]).to(DEVICE)
+    val_dataloader =  DataLoader(val_dataset,batch_size=batch_size,num_workers=4,shuffle=False,pin_memory=True)
+    loss_fun   = nn.MSELoss()
+    pvloss = to.Tensor([1e100]).to(DEVICE)
+    ptloss = to.Tensor([1e100]).to(DEVICE)
     optimizer  = to.optim.Adam(model.parameters(),lr=lr)
     for i in range(epochs):
         model.train()
@@ -312,9 +316,8 @@ def train_gammaDecoder(model: GammaDecoder, autoencoder: AutoEncoder_VAE, images
             tgamma, toimage  = data
             tgamma = tgamma.to(DEVICE)
             toimage = toimage.to(DEVICE)
-            tencoded = encoder.forward(toimage)
             optimizer.zero_grad()
-            gamma_pred = model(tencoded)
+            gamma_pred = model(toimage)
             loss = loss_fun.forward(tgamma,gamma_pred)
             total_loss += loss/len(train_dataloader)
             loss.backward()
@@ -329,16 +332,18 @@ def train_gammaDecoder(model: GammaDecoder, autoencoder: AutoEncoder_VAE, images
                 vgamma, vimage= vdata
                 vgamma = vgamma.to(DEVICE)
                 vimage = vimage.to(DEVICE)
-                vencoded = encoder(vimage)
-                gamma_pred = model(vencoded)
-                vloss = loss_fun.forward(vgamma,gamma_pred)
+                vgamma_pred = model(vimage)
+                vloss = loss_fun.forward(vgamma,vgamma_pred)
                 total_vloss += vloss/len(val_dataloader)
-        if total_vloss < pvloss:
-            to.save(model.state_dict(), "pt_models/{}.pt".format(name))
-            pvloss = total_vloss
-        
+
         print("Epoch: {}, training_loss: {},  validation_loss: {}".format(
             i, round(total_loss.item(),6),round(total_vloss.item(),6)))
+        if total_vloss < pvloss:
+            print("Saving model!")
+            to.save(model.state_dict(), "data/pt_models/{}.pt".format(name))
+            pvloss = total_vloss
+            print("Best loss so far: "+str(pvloss.detach().item()))
+    
         writer.add_scalar('validation_gamma/MSE',total_vloss.detach().item(),(i+1)*len(train_dataloader)+1)
         epsilon = to.abs(total_loss-ptloss)
         ptloss = total_loss
@@ -347,7 +352,7 @@ def train_gammaDecoder(model: GammaDecoder, autoencoder: AutoEncoder_VAE, images
             print("Error tolerance meet. Finishing training...")
             break
 
-def test_gammaDecoder(model: GammaDecoder,autoencoder: AutoEncoder_VAE,test_csv:str, batch_size=200, img_size: float = 128):
+def test_gammaDecoder(model: GammaDecoder,test_csv:str, batch_size=200, img_size: float = 128):
     """Test an autogamma encoder
 
     Args:
@@ -356,8 +361,6 @@ def test_gammaDecoder(model: GammaDecoder,autoencoder: AutoEncoder_VAE,test_csv:
         the path of the images and the optimal gamma value
         batch_size (int, optional): batch size of the dataloader. Defaults to 200.
     """
-    encoder = autoencoder.encoder
-    encoder.to(DEVICE)
     resizer = tv.transforms.Resize([img_size,img_size])
     test_dataloader =  DataLoader(EncodedDataset(test_csv,transform=resizer),batch_size=batch_size,shuffle=False)
     model.eval()
@@ -369,9 +372,8 @@ def test_gammaDecoder(model: GammaDecoder,autoencoder: AutoEncoder_VAE,test_csv:
             tgamma, timage = tdata
             tgamma = tgamma.to(DEVICE)
             timage = timage.to(DEVICE)
-            tencoder = encoder(timage)
             tick = time()
-            tgamma_pred = model(tencoder)
+            tgamma_pred = model(timage)
             tock = time()
             tloss = loss_fun.forward(tgamma_pred,tgamma)
             times.append(tock-tick)
