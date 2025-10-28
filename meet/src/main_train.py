@@ -151,8 +151,8 @@ def exportOnnx(c : str, gc: str, n: str, outpath: str, mode: str,opset: int):
         decoder_model = Decoder_CNN()
         encoder_model = pytorch_model.encoder
         decoder_model = pytorch_model.decoder
-        encoder_model = Encoder_CNN_WRAP(encoder_model,gamma_model)
-        decoder_model = Decoder_CNN_WRAP(decoder_model)
+        encoder_model = Encoder_CNN_WRAP(encoder_model)
+        decoder_model = Decoder_CNN_WRAP(decoder_model,gamma_model)
         encoder_model.eval()
         decoder_model.eval()
         dummy_input_decoder =  encoder_model(dummy_input_encoder)

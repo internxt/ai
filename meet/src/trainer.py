@@ -35,7 +35,7 @@ def optimize_gamma(x: to.Tensor, current_gamma: to.Tensor,target_gamma: float= 9
     
     # target_gamma = target_gamma*to.ones([nimages]).to(DEVICE)
     sign = to.sign(target_gamma-current_gamma)
-    diff = to.clamp(to.abs(target_gamma-current_gamma),max=25)
+    diff = to.clamp(to.abs(target_gamma-current_gamma),max=20)
     target_gamma = (current_gamma+sign*diff).flatten()
     model = Gamma(nimages).to(DEVICE)
     optimizer = to.optim.Adam(model.parameters(), lr=lr)

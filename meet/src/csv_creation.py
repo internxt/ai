@@ -15,7 +15,7 @@ from constants import VGGFACE2_PATH, DEVICE
 
 @click.command()
 @click.option('--m',help = "Mode of operation", type=click.Choice(["train","test","full"]))
-@click.option('--l', default = 95, help = "Bright level to deduce gammas")
+@click.option('--l', default = 100, help = "Bright level to deduce gammas")
 @click.option('--s', default = 64, help = "Size of the images for training")
 @click.option('--b', default = 500, help = "Batch size for training")
 @click.option('--lr', default= 1e-1, help = "Learning rate")

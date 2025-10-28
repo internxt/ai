@@ -68,27 +68,28 @@ class Decoder_CNN(nn.Module):
 
 class Encoder_CNN_WRAP(nn.Module):
 
-    def __init__(self, encoder : Encoder_CNN,gamma: GammaDecoder):
+    def __init__(self, encoder : Encoder_CNN):
         super(Encoder_CNN_WRAP,self).__init__()
         self.model = encoder
-        self.enhance = gamma
+        
 
     def forward(self,x):
         x = x.transpose(3,2).transpose(2,1)
         x = self.model(x)
-        lamb = self.enhance(x)
-        x = 255*(x/255)**lamb
         x = x.transpose(1,2).transpose(2,3)
         return x
 
 class Decoder_CNN_WRAP(nn.Module):
 
-    def __init__(self, decoder : Decoder_CNN):
+    def __init__(self, decoder : Decoder_CNN,gamma: GammaDecoder):
         super(Decoder_CNN_WRAP,self).__init__()
         self.model = decoder
+        self.enhance = gamma
 
     def forward(self,x):
         x = x.transpose(3,2).transpose(2,1)
+        lamb = self.enhance(x)
+        x = 255*(x/255)**lamb
         x = self.model(x)
         x = x.transpose(1,2).transpose(2,3)
         return x
