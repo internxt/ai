@@ -1,7 +1,7 @@
 import torch as to
 from torch import nn
-from vit_utils import *
-from vit_attention import *
+from .vit_utils import *
+from .vit_attention import *
 
 class relevancies(nn.Module):
 

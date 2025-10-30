@@ -1,5 +1,3 @@
-import os
-import numpy as np
 import torch as to
 import torchvision as tv
 import pandas as pd
@@ -10,13 +8,13 @@ from vit_utils import *
 
 class sixteenDL(Dataset):
 
-    def __init__(self, filescsv: str ,resolution:int = 512,division:int=400, masking:bool=False,transform = None, channels:int = None):
+    def __init__(self, filescsv: str ,resolution:int = 512,division:int=16, masking:bool=False,transform = None, channels:int = 4):
         self.img_csv = pd.read_csv(filescsv)
         self.transform = transform
-        self.resolution = resolution
-        self.division = division
+        self.resolution = int(resolution)
+        self.division = int(division)
         self.masking = masking
-        self.channels = channels
+        self.channels = int(channels)
 
     def __len__(self):
         return len(self.img_csv)
@@ -24,18 +22,17 @@ class sixteenDL(Dataset):
     def __getitem__(self, index):
         path = self.img_csv.iloc[index]["path"]
         label = self.img_csv.iloc[index]["label"]
-        img = to.zeros([self.channels,self.resolution,self.resolution])
+        img = to.zeros([int(self.channels),int(self.resolution),int(self.resolution)])
+        if self.channels == 1:
+            img =  tv.io.read_image(path,ImageReadMode.GRAY)
+        if self.channels == 2:
+            img =  tv.io.read_image(path,ImageReadMode.GRAY_ALPHA)
         if self.channels == 3:
             img =  tv.io.read_image(path,ImageReadMode.RGB)
         if self.channels == 4:
             img = tv.io.read_image(path,ImageReadMode.RGBA)
-        img = tv.transforms.Resize([self.resolution,self.resolution])
+        img = tv.transforms.Resize([self.resolution,self.resolution])(img)
         if self.transform is not None:
             img = self.transform(img)
         img = cut_image(img,self.division,True)
-        nlabel = -1
-        if label == "ham":
-            nlabel = -1
-        elif label == "spam":
-            nlabel = 1
-        return img, nlabel
+        return img, label
