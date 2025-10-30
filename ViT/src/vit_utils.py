@@ -4,7 +4,7 @@ import torchvision as tv
 from torchvision.io import ImageReadMode
 
  #This methos is very slow since it uses a double for, a 'tensorial' solution must be found
-def cut_image(image: to.Tensor, division: int,flatten: bool = False)-> to.Tensor:
+def cut_image(image: to.Tensor, division: int =16, flatten: bool = False)-> to.Tensor:
     """Cuts image in equal size batches, if input is [C,H,W], the output
     will have dimension [npatches,C,partion,division]
 
@@ -16,14 +16,17 @@ def cut_image(image: to.Tensor, division: int,flatten: bool = False)-> to.Tensor
         to.Tensor: Fragmented image
     """
     channels, height, width = image.shape
-    nwidth = width//division
-    nheight = height//division
+    width_remainder = width%division
+    height_remainder = height%division
+    padded_image = 255*to.ones([channels,height+height_remainder,width+width_remainder])
+    padded_image[:,:height,:width] = image
+    nwidth = (width+width_remainder)//division
+    nheight = (height+height_remainder)//division
     npatches = nwidth*nheight
-    image = image[:,:nheight*division,:nwidth*division]
     nimage = to.zeros([npatches,channels,division,division])
     for i in range(nwidth):
         for j in range(nheight):
-            nimage[i+nwidth*j] = image[:,j*division:(j+1)*division,i*division:(i+1)*division]
+            nimage[i+nwidth*j] = padded_image[:,j*division:(j+1)*division,i*division:(i+1)*division]
     if flatten:
         nimage = nimage.reshape(npatches,int(channels*division**2))
     return nimage
