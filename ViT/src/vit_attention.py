@@ -1,13 +1,51 @@
 import torch as to
 from torch import nn
 
+class RelevanciesHidden(nn.Module):
+    def __init__(self, length: int, hidden:int):
+        super(RelevanciesHidden,self).__init__()
+        self.length = length
+        self.hidden = hidden
+        self.weights = nn.Linear(length,length,bias=False)
+
+    def forward(self,x: to.Tensor) -> to.Tensor:
+        """x it is assumed to be the input for a transformer, ie, [batch,length,hidden] is the shape of the input
+
+        Args:
+            x (to.Tensor): input for the transformer
+
+        Returns:
+            to.Tensor: relevancies in shape [batch,length]
+        """
+        x = self.weights(x.transpose(1,2))
+        return 1-to.exp(-x**2)
+
+class ProbAttention(nn.Module):
+
+    def __init__(self):
+        super(ProbAttention,self).__init__()
+
+    def forward(self, Q : to.Tensor, K : to.Tensor, V : to.Tensor, DK : float):
+        """  Probabilistic attention mechanism
+
+        Args:
+            Q (to.Tensor): Queries 
+            K (to.Tensor): Keys
+            V (to.Tensor): Values
+            DK (float): Reduced hidden dimension 
+        """
+        K = K.permute(0,1,3,2)
+        x = to.matmul(Q,K)/DK**0.5
+        x = 1-to.exp(-x**2)
+        x = to.matmul(x,V)
+        return x
+
 class SDPAttention(nn.Module):
 
     def __init__(self):
         super(SDPAttention,self).__init__()
         self.softmax = nn.Softmax(-1)
 
-    
     def forward(self, Q : to.Tensor,K : to.Tensor ,V : to.Tensor, DK : float):
         """ Scaled dot product attention mechanism 
 
@@ -26,9 +64,12 @@ class SDPAttention(nn.Module):
     
 class MHAttention(nn.Module):
 
-    def __init__(self, model_dimension: int,nheads: int,ntokens:int):
+    def __init__(self, model_dimension: int, nheads: int, prob: bool):
         super(MHAttention,self).__init__()
-        self.attention = SDPAttention()
+        if prob:
+            self.attention = ProbAttention()
+        else:
+            self.attention = SDPAttention()
         self.nheads = nheads
         self.dimension = model_dimension
         self.ldim = int(model_dimension//nheads)

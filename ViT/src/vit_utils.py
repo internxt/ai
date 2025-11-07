@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import torchvision as tv
 from torchvision.io import ImageReadMode
 
- #This methos is very slow since it uses a double for, a 'tensorial' solution must be found
+ #This method is very slow since it uses a double for, a 'tensorial' solution must be found
 def cut_image(image: to.Tensor, division: int =16, flatten: bool = False)-> to.Tensor:
     """Cuts image in equal size batches, if input is [C,H,W], the output
     will have dimension [npatches,C,partion,division]

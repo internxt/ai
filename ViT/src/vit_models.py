@@ -33,10 +33,14 @@ class vitEmbedding(nn.Module):
         self.pe = pos_encode(partitions,hidden)
         self.fss = relevancies(self.length,hidden)
 
-    def forward(self,x):
+    def get_saliencies(self, x: to.Tensor) -> to.Tensor:
+        x = self.embed(x)+self.pe
+        return self.fss(x)
+
+    def forward(self,x)-> to.Tensor:
         x = self.embed(x)+self.pe
         x = x*self.fss(x)
-        return self.embed(x)+self.pe
+        return x
 
 class feedForward(nn.Module):
 
@@ -51,9 +55,9 @@ class feedForward(nn.Module):
 
 class tranEncoderx1(nn.Module):
 
-    def __init__(self,model_dimension:int, nheads:int, ntokens:int):
+    def __init__(self,model_dimension:int, nheads:int, prob: bool = False):
         super(tranEncoderx1,self).__init__()
-        self.multihead = MHAttention(model_dimension, nheads, ntokens)
+        self.multihead = MHAttention(model_dimension, nheads, prob)
         self.feed = feedForward(model_dimension)
         self.normAttention = nn.LayerNorm(model_dimension)
         self.normfeed = nn.LayerNorm(model_dimension)
@@ -66,6 +70,48 @@ class tranEncoderx1(nn.Module):
         y = self.feed(x)
         x = self.normfeed(self.dropout2(y)+x)
         return x
+
+class tranDecoderx1(nn.Module):
+
+    def __init__(self,model_dimension:int, nheads:int, prob: bool):
+        super(tranDecoderx1,self).__init__()
+        self.multihead = MHAttention(model_dimension, nheads, prob)
+        self.multihead2 = MHAttention(model_dimension, nheads, prob)
+        self.feed = feedForward(model_dimension)
+        self.normAttention = nn.LayerNorm(model_dimension)
+        self.normAttention2 = nn.LayerNorm(model_dimension)
+        self.normfeed = nn.LayerNorm(model_dimension)
+        self.dropout1 = nn.Dropout(p=0.1)
+        self.dropout2 = nn.Dropout(p=0.1)
+        self.dropout3 = nn.Dropout(p=0.1)
+
+    def forward(self,x: to.Tensor,y:to.tensor):
+        w = self.multihead(x,x,x)
+        w = self.normAttention(self.dropout1(w)+x)
+        x = self.multihead2(y,y,w)
+        w = self.normAttention2(self.dropout2(x)+w)
+        x = self.feed(w)
+        x = self.normfeed(self.dropout3(x)+w)
+        return x
+
+class ViT(nn.Module):
+
+    def __init__(self,n_layers: int, partitions: int, division: int = 16, 
+                 channels: int= 4, hidden: int = 256, nheads: int = 8):
+        super(ViT,self).__init__()
+        self.length = int(division**2*channels)
+        self.embedding  = vitEmbedding(partitions, division, channels, hidden)
+        self.memory =  nn.Parameter(2*to.rand([1,self.length,hidden])-1)
+        self.layers_encoder = nn.ModuleList([tranEncoderx1(hidden,nheads, self.length)for _ in range(n_layers)])
+        self.layers_decoder = nn.ModuleList([tranDecoderx1(hidden,nheads, self.length) for _ in range(n_layers)])
+
+    def forward(self, x:to.Tensor, y: to.Tensor) -> to.Tensor:
+        x = self.embedding(x)
+        for layer in self.layers_encoder:
+            x = layer(x)
+        for layer in self.layers_decoder:
+            y = layer(y,x)
+        return y
 
 class unet(nn.Module): # (W−K+2P)/S+1
 
@@ -124,3 +170,4 @@ class unet(nn.Module): # (W−K+2P)/S+1
         x = to.concatenate([xl2,x],dim=1)
         x = self.level1r(x)
         return x
+
