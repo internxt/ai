@@ -1,7 +1,4 @@
 import torch as to
-import matplotlib.pyplot as plt
-import torchvision as tv
-from torchvision.io import ImageReadMode
 
  #This method is very slow since it uses a double for, a 'tensorial' solution must be found
 def cut_image(image: to.Tensor, division: int =16, flatten: bool = False)-> to.Tensor:

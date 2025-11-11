@@ -1,7 +1,6 @@
 import torch as to
-from torch.utils.data import DataLoader
 from test_mocks import *
-from vit_dataloader import *
+from vit_dataloader import sixteenDL
 
 
 def test_26dl():

@@ -1,22 +1,23 @@
-#%%
 import torch as to
 from torch.utils.data import DataLoader
 
-from vit_models import  relevancies, vitEmbedding, feedForward, tranDecoderx1, tranEncoderx1, ViT, unet, ViT_BERT
+from vit_models import  relevancies, visualEmbedding, languageEmbedding, feedForward, tranDecoderx1, tranEncoderx1, ViT, unet, ViT_BERT
 from vit_dataloader import sixteenDL
 from test_mocks import *
 
 HEIGHT=512
 WIDTH=HEIGHT
 DIVISION=16
-BATCH=30
-HIDDEN = 512
-HEADS = 8
-LAYERS =4
+BATCH=10
+HIDDEN = 256
+HEADS = 4
+LAYERS = 2
+LANGUAGESIZE = 7000
 datamanager = sixteenDL("data/images/test_dataloader.csv", HEIGHT, DIVISION)
 PATCHES =  datamanager.npatches
 loader = DataLoader(datamanager,batch_size=BATCH)
 INPUT = next(iter(loader))
+INPUT2 = to.randint(0,LANGUAGESIZE,[BATCH,PATCHES]).long()
 
 def test_relevancies():
     """ Test to check the expected dimensions of the model relevancies
@@ -29,10 +30,10 @@ def test_relevancies():
     assert to.sum(output <= 1) == BATCH*PATCHES
 
 
-def test_vitEmbedding():
-    """ Test to check the expected dimensions of the model vitEmbedding
+def test_visualEmbedding():
+    """ Test to check the expected dimensions of the model visualEmbedding
     """
-    subject = vitEmbedding(PATCHES,DIVISION,4,HIDDEN)
+    subject = visualEmbedding(PATCHES,DIVISION,4,HIDDEN)
     output = subject(INPUT[0])
     assert output.shape[0] == BATCH
     assert output.shape[1] == PATCHES
@@ -44,11 +45,26 @@ def test_vitEmbedding():
     assert to.sum(relev >= 0) == BATCH*PATCHES
     assert to.sum(relev <= 1) == BATCH*PATCHES
 
+def test_languageEmbedding():
+    """ Test to check the expected dimensions of the model visualEmbedding
+    """
+    subject = languageEmbedding(LANGUAGESIZE,PATCHES,HIDDEN)
+    output = subject(INPUT2)
+    assert output.shape[0] == BATCH
+    assert output.shape[1] == PATCHES
+    assert output.shape[2] == HIDDEN
+
+    relev =  subject.get_saliencies(INPUT2)
+    assert relev.shape[0] == BATCH
+    assert relev.shape[1] == PATCHES
+    assert to.sum(relev >= 0) == BATCH*PATCHES
+    assert to.sum(relev <= 1) == BATCH*PATCHES
+
 def test_feedForward():
     """ Test the behaviour of feedForward, checks the output shape
     """
     subject = feedForward(HIDDEN)
-    embeddder = vitEmbedding(PATCHES,DIVISION,4,HIDDEN)
+    embeddder = visualEmbedding(PATCHES,DIVISION,4,HIDDEN)
     embedded_input = embeddder(INPUT[0])
     output = subject(embedded_input)
     assert output.shape[0] == BATCH
@@ -60,7 +76,7 @@ def test_tranEncoderx1():
     """
     subject = tranEncoderx1(HIDDEN,HEADS)
     subject_prob = tranEncoderx1(HIDDEN,HEADS,True)
-    embeddder = vitEmbedding(PATCHES,DIVISION,4,HIDDEN)
+    embeddder = visualEmbedding(PATCHES,DIVISION,4,HIDDEN)
     embedded_input = embeddder(INPUT[0])
     output = subject(embedded_input)
     output_prob = subject_prob(embedded_input)
@@ -77,10 +93,12 @@ def test_tranDecoderx1():
     """
     subject = tranDecoderx1(HIDDEN,HEADS)
     subject_prob = tranDecoderx1(HIDDEN,HEADS,True)
-    embeddder = vitEmbedding(PATCHES,DIVISION,4,HIDDEN)
-    embedded_input = embeddder(INPUT[0])
-    output = subject(embedded_input,embedded_input)
-    output_prob = subject_prob(embedded_input,embedded_input)
+    embedder_visual = visualEmbedding(PATCHES,DIVISION,4,HIDDEN)
+    embedder_text = languageEmbedding(LANGUAGESIZE,PATCHES,HIDDEN)
+    embedded_input = embedder_visual(INPUT[0])
+    embedded_input2 = embedder_text(INPUT2)
+    output = subject(embedded_input,embedded_input2)
+    output_prob = subject_prob(embedded_input,embedded_input2)
     assert output.shape[0] == BATCH
     assert output.shape[1] == PATCHES
     assert output.shape[2] == HIDDEN
@@ -93,9 +111,9 @@ def test_ViT():
     """Test the behaviour of the ViT, checks the output shape
     """
     subject = ViT(LAYERS,PATCHES,DIVISION,4,HIDDEN,HEADS)
-    subject_bool = ViT(LAYERS,PATCHES,DIVISION,4,HIDDEN,HEADS,True)
-    output = subject(INPUT[0])
-    output_bool = subject_bool(INPUT[0])
+    subject_bool = ViT(LAYERS,PATCHES,DIVISION,4,HIDDEN,HEADS)
+    output = subject(INPUT[0],INPUT2)
+    output_bool = subject_bool(INPUT[0],INPUT2)
     assert output.shape[0] == BATCH
     assert output.shape[1] == PATCHES
     assert output.shape[2] == HIDDEN
@@ -118,8 +136,3 @@ def test_VIT_BERT():
     assert output_bool.shape[0] == BATCH
     assert output_bool.shape[1] == PATCHES
     assert output_bool.shape[2] == HIDDEN
-
-def test_unet():
-    subject = unet()
-    return 0
-# %%

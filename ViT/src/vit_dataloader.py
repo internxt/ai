@@ -4,7 +4,7 @@ import pandas as pd
 from torchvision.io import ImageReadMode
 from torch.utils.data import Dataset
 
-from vit_utils import *
+from vit_utils import cut_image
 
 class sixteenDL(Dataset):
 

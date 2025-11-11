@@ -55,8 +55,9 @@ class languageEmbedding(nn.Module):
         x = x*self.fss(x)[:,:,None]
         return x
 
-    def compute_fss(self,indexes):
-        return self.fss(self.inputEmbedding[indexes]+self.pE)
+    def get_saliencies(self,indexes):
+        x = self.inputEmbedding[indexes]+self.pE
+        return self.fss(x)
 
 class feedForward(nn.Module):
 
@@ -89,7 +90,7 @@ class tranEncoderx1(nn.Module):
 
 class tranDecoderx1(nn.Module):
 
-    def __init__(self,model_dimension:int, nheads:int, prob: bool):
+    def __init__(self,model_dimension:int, nheads:int, prob: bool=False):
         super(tranDecoderx1,self).__init__()
         self.multihead = MHAttention(model_dimension, nheads, prob)
         self.multihead2 = MHAttention(model_dimension, nheads, prob)
@@ -114,11 +115,11 @@ class ViT(nn.Module):
 
     def __init__(self,n_layers: int, partitions: int, division: int = 16,
                  channels: int= 4, hidden: int = 256, nheads: int = 8,
-                 language_size: int= 8000, prob: bool = False):
+                 language_size: int = 7000, prob: bool = False):
         super(ViT,self).__init__()
         self.length = int(division**2*channels)
         self.visual_embedding  = visualEmbedding(partitions, division, channels, hidden)
-        self.language_embedding = languageEmbedding(language_size,partitions,hidden)
+        self.language_embedding = languageEmbedding(language_size,partitions, hidden)
         self.memory =  nn.Parameter(2*to.rand([1,self.length,hidden])-1)
         self.layers_encoder = nn.ModuleList([tranEncoderx1(hidden, nheads, prob)for _ in range(n_layers)])
         self.layers_decoder = nn.ModuleList([tranDecoderx1(hidden, nheads, prob) for _ in range(n_layers)])
@@ -139,7 +140,7 @@ class ViT_BERT(nn.Module):
                  prob: bool = False):
         super(ViT_BERT,self).__init__()
         self.length = int(division**2*channels)
-        self.embedding  = vitEmbedding(partitions, division, channels, hidden)
+        self.embedding  = visualEmbedding(partitions, division, channels, hidden)
         self.memory =  nn.Parameter(2*to.rand([1,self.length,hidden])-1)
         self.layers_encoder = nn.ModuleList([tranEncoderx1(hidden, nheads, prob)for _ in range(n_layers)])
 
