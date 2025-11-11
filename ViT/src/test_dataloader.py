@@ -3,9 +3,10 @@ from torch.utils.data import DataLoader
 from test_mocks import *
 from vit_dataloader import *
 
-# generate_RGB_gallery("data/images","test_dataloader",10000,5,128,256)
 
 def test_26dl():
+    """ Test to check the expected behaviour from the dataloader
+    """
     subject = sixteenDL("data/images/test_dataloader.csv", 512,16)
     objeto = subject[0]
     fimage, classe = objeto

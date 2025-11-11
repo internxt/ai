@@ -1,6 +1,6 @@
 import torch as to
-from .vit_attention import *
-from .test_mocks import *
+from vit_attention import *
+from test_mocks import *
 
 def test_sdpa_attention():
     subject = SDPAttention()
