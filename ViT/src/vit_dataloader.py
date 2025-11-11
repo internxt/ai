@@ -15,6 +15,9 @@ class sixteenDL(Dataset):
         self.division = int(division)
         self.masking = masking
         self.channels = int(channels)
+        resolution_remainder = resolution%division
+        nresolution = (resolution+resolution_remainder)//division
+        self.npatches = nresolution**2
 
     def __len__(self):
         return len(self.img_csv)

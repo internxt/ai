@@ -29,9 +29,9 @@ def cut_image(image: to.Tensor, division: int =16, flatten: bool = False)-> to.T
             nimage[i+nwidth*j] = padded_image[:,j*division:(j+1)*division,i*division:(i+1)*division]
     if flatten:
         nimage = nimage.reshape(npatches,int(channels*division**2))
-    return nimage
+    return nimage 
 
-def pos_encode(length:int ,hidden:int):
+def pos_encode(partitions:int ,hidden:int):
     """ Creates the positional encoding required by the transformer
 
     Args:
@@ -41,8 +41,8 @@ def pos_encode(length:int ,hidden:int):
     Returns:
         to.Tensor: Positional embedding
     """
-    position = to.arange(1,length+1,1)
-    positionalEnbedding= to.stack([to.sin(position/(1e4**(i/hidden)))if i%2 == 0 
-                                   else to.cos(position/(1e4**((i-1)/hidden))) 
+    position = to.arange(1,partitions+1,1)
+    positionalEnbedding= to.stack([to.sin(position/(1e4**(i/hidden)))if i%2 == 0
+                                   else to.cos(position/(1e4**((i-1)/hidden)))
                                    for i in range(hidden)]).transpose(0,1)
     return positionalEnbedding

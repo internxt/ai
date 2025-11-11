@@ -1,15 +1,15 @@
 import torch as to
 from torch import nn
-from .vit_utils import *
-from .vit_attention import *
+from vit_utils import pos_encode
+from vit_attention import MHAttention
 
 class relevancies(nn.Module):
 
-    def __init__(self, length: int, hidden:int):
+    def __init__(self, partitions: int, hidden:int):
         super(relevancies,self).__init__()
-        self.length = length
+        self.partitions = partitions
         self.hidden = hidden
-        self.weights = nn.Linear(length,length,bias=False)
+        self.weights = nn.Linear(partitions,partitions,bias=False)
 
     def forward(self,x: to.Tensor) -> to.Tensor:
         """x it is assumed to be the input for a transformer, ie, [batch,length,hidden] is the shape of the input
@@ -24,10 +24,10 @@ class relevancies(nn.Module):
         x = to.sum(x**2,dim=1)
         return 1-to.exp(-x)
 
-class vitEmbedding(nn.Module):
+class visualEmbedding(nn.Module):
 
     def __init__(self, partitions: int, division: int = 16,channels: int= 4, hidden: int = 256):
-        super(vitEmbedding,self).__init__()
+        super(visualEmbedding,self).__init__()
         self.length = int(division**2*channels)
         self.embed = nn.Linear(self.length,hidden)
         self.pe = pos_encode(partitions,hidden)
@@ -39,8 +39,24 @@ class vitEmbedding(nn.Module):
 
     def forward(self,x)-> to.Tensor:
         x = self.embed(x)+self.pe
-        x = x*self.fss(x)
+        x = x*self.fss(x)[:,:,None]
         return x
+    
+class languageEmbedding(nn.Module):
+
+    def __init__(self,language_size: int, tokens_lenght: int,model_dimension:int):
+        super(languageEmbedding,self).__init__()
+        self.pE = nn.Parameter(pos_encode(tokens_lenght,model_dimension),requires_grad=False)
+        self.inputEmbedding = nn.Parameter(2*to.rand([language_size,model_dimension])-1)
+        self.fss = relevancies(tokens_lenght,model_dimension)
+
+    def forward(self,indexes: to.Tensor):
+        x = self.inputEmbedding[indexes]+self.pE
+        x = x*self.fss(x)[:,:,None]
+        return x
+
+    def compute_fss(self,indexes):
+        return self.fss(self.inputEmbedding[indexes]+self.pE)
 
 class feedForward(nn.Module):
 
@@ -96,22 +112,42 @@ class tranDecoderx1(nn.Module):
 
 class ViT(nn.Module):
 
-    def __init__(self,n_layers: int, partitions: int, division: int = 16, 
-                 channels: int= 4, hidden: int = 256, nheads: int = 8):
+    def __init__(self,n_layers: int, partitions: int, division: int = 16,
+                 channels: int= 4, hidden: int = 256, nheads: int = 8,
+                 language_size: int= 8000, prob: bool = False):
         super(ViT,self).__init__()
         self.length = int(division**2*channels)
-        self.embedding  = vitEmbedding(partitions, division, channels, hidden)
+        self.visual_embedding  = visualEmbedding(partitions, division, channels, hidden)
+        self.language_embedding = languageEmbedding(language_size,partitions,hidden)
         self.memory =  nn.Parameter(2*to.rand([1,self.length,hidden])-1)
-        self.layers_encoder = nn.ModuleList([tranEncoderx1(hidden,nheads, self.length)for _ in range(n_layers)])
-        self.layers_decoder = nn.ModuleList([tranDecoderx1(hidden,nheads, self.length) for _ in range(n_layers)])
+        self.layers_encoder = nn.ModuleList([tranEncoderx1(hidden, nheads, prob)for _ in range(n_layers)])
+        self.layers_decoder = nn.ModuleList([tranDecoderx1(hidden, nheads, prob) for _ in range(n_layers)])
 
     def forward(self, x:to.Tensor, y: to.Tensor) -> to.Tensor:
-        x = self.embedding(x)
+        x = self.visual_embedding(x)
+        y = self.language_embedding(y)
         for layer in self.layers_encoder:
             x = layer(x)
         for layer in self.layers_decoder:
             y = layer(y,x)
         return y
+    
+class ViT_BERT(nn.Module):
+
+    def __init__(self,n_layers: int, partitions: int, division: int = 16,
+                 channels: int= 4, hidden: int = 256, nheads: int = 8,
+                 prob: bool = False):
+        super(ViT_BERT,self).__init__()
+        self.length = int(division**2*channels)
+        self.embedding  = vitEmbedding(partitions, division, channels, hidden)
+        self.memory =  nn.Parameter(2*to.rand([1,self.length,hidden])-1)
+        self.layers_encoder = nn.ModuleList([tranEncoderx1(hidden, nheads, prob)for _ in range(n_layers)])
+
+    def forward(self, x:to.Tensor) -> to.Tensor:
+        x = self.embedding(x)
+        for layer in self.layers_encoder:
+            x = layer(x)
+        return x
 
 class unet(nn.Module): # (W−K+2P)/S+1
 
