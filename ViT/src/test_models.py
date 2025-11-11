@@ -1,7 +1,7 @@
 import torch as to
 from torch.utils.data import DataLoader
 
-from vit_models import  relevancies, visualEmbedding, languageEmbedding, feedForward, tranDecoderx1, tranEncoderx1, ViT, unet, ViT_BERT
+from vit_models import *
 from vit_dataloader import sixteenDL
 from test_mocks import *
 
@@ -12,6 +12,7 @@ BATCH=10
 HIDDEN = 256
 HEADS = 4
 LAYERS = 2
+CLASSES = 10
 LANGUAGESIZE = 7000
 datamanager = sixteenDL("data/images/test_dataloader.csv", HEIGHT, DIVISION)
 PATCHES =  datamanager.npatches
@@ -136,3 +137,12 @@ def test_VIT_BERT():
     assert output_bool.shape[0] == BATCH
     assert output_bool.shape[1] == PATCHES
     assert output_bool.shape[2] == HIDDEN
+
+def test_ViTClassifier():
+    """Test the behaviour of the ViT_BERTclass, checks the output shape
+    """
+    subject = ViT_BERTclass(LAYERS,HEADS,PATCHES,DIVISION,4,HIDDEN,CLASSES)
+    output = subject(INPUT[0])
+
+    assert output.shape[0] == BATCH
+    assert output.shape[1] == CLASSES

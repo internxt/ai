@@ -150,6 +150,30 @@ class ViT_BERT(nn.Module):
             x = layer(x)
         return x
 
+class ViT_BERTclass(nn.Module):
+
+    def __init__(self, nlayers: int, nheads: int, partition: int,
+                 division: int, channels: int, hidden: int, 
+                 classes: int, prob: bool = False):
+        super(ViT_BERTclass,self).__init__()
+        self.partition = partition
+        self.hidden = hidden
+        self.classes = classes
+        self.vitbert = ViT_BERT(nlayers,partition,division,channels,hidden,nheads,prob)
+        self.classifier = nn.Sequential(
+            nn.Conv1d(self.partition,1,3,1,1),
+            nn.Flatten(),
+            nn.Linear(hidden,hidden//2),
+            nn.ReLU(),
+            nn.Linear(hidden//2,2*classes),
+            nn.ReLU(),
+            nn.Linear(2*classes,classes),
+        )
+
+    def forward(self, x: to.Tensor)-> to.Tensor:
+        x = self.vitbert(x)
+        return self.classifier(x)
+
 class unet(nn.Module): # (W−K+2P)/S+1
 
     def __init__(self,channels:int = 4):

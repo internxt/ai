@@ -16,7 +16,11 @@ class sixteenDL(Dataset):
         self.division = int(division)
         self.masking = masking
         self.channels = int(channels)
-        self.labeldict = self.set_labeldict()
+        resolution_remainder = resolution%division
+        nresolution = (resolution+resolution_remainder)//division
+        self.npatches = nresolution**2
+        self.labeldict = {}
+        self.set_labeldict()
 
     def set_labeldict(self,ldict : dict = None):
         labels = list(set(self.img_csv["label"]))
@@ -33,7 +37,7 @@ class sixteenDL(Dataset):
             if set_new == True:
                 self.labeldict = ldict
             else:
-                print("Proposed dictionary does is not compatible with the provided dataset")
+                print("Proposed dictionary is not compatible with the provided dataset")
 
     def __len__(self):
         return len(self.img_csv)
