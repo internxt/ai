@@ -1,0 +1,103 @@
+{
+  "properties": {
+    "bowpath": {
+      "title": "Bowpath",
+      "type": "string"
+    },
+    "bowrules": {
+      "title": "Bowrules",
+      "type": "string"
+    },
+    "csv_train": {
+      "title": "Csv Train",
+      "type": "string"
+    },
+    "csv_val": {
+      "title": "Csv Val",
+      "type": "string"
+    },
+    "nlayers": {
+      "title": "Nlayers",
+      "type": "integer"
+    },
+    "hidden_dim": {
+      "default": 512,
+      "title": "Hidden Dim",
+      "type": "integer"
+    },
+    "number_heads": {
+      "default": 8,
+      "title": "Number Heads",
+      "type": "integer"
+    },
+    "length": {
+      "title": "Length",
+      "type": "integer"
+    },
+    "batch_size": {
+      "title": "Batch Size",
+      "type": "integer"
+    },
+    "epochs": {
+      "default": 100,
+      "title": "Epochs",
+      "type": "integer"
+    },
+    "lr": {
+      "default": 1e-05,
+      "title": "Lr",
+      "type": "number"
+    },
+    "eps": {
+      "default": 1e-07,
+      "title": "Eps",
+      "type": "number"
+    },
+    "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+    },
+    "tokenized": {
+      "default": true,
+      "title": "Tokenized",
+      "type": "string"
+    },
+    "checkpoint": {
+      "default": "",
+      "title": "Checkpoint",
+      "type": "string"
+    },
+    "precheckpoint": {
+      "default": "",
+      "title": "Precheckpoint",
+      "type": "string"
+    },
+    "mode": {
+      "default": "spam_nav",
+      "title": "Mode",
+      "type": "string"
+    },
+    "ouputonnx": {
+      "title": "Ouputonnx",
+      "type": "string"
+    },
+    "opset": {
+      "title": "Opset",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "bowpath",
+    "bowrules",
+    "csv_train",
+    "csv_val",
+    "nlayers",
+    "length",
+    "batch_size",
+    "ouputonnx",
+    "opset"
+  ],
+  "title": "traintic",
+  "type": "object"
+}

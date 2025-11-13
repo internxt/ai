@@ -5,7 +5,7 @@ import torch as to
 from tqdm import tqdm
 from deep_translator import GoogleTranslator
 from torch.utils.data import Dataset
-from tokenizer import bpeTokenizer_forward, svm_tokens
+from tokenizer import bpeTokenizer_forward
 
 def translate(folder: str,outfolder: str,source: str="auto",target:str = "en"):
     """ Translate all .txt files in a selected folder and writes the translation
@@ -432,8 +432,6 @@ class tokenDataset(Dataset):
         elif label == "spam":
             nlabel =  to.Tensor([0,1])
         return tokens.long(), attention_mask, nlabel, mask_tokens.long(), attention_mask
-
-
 
 class tokenDatasetX(Dataset):
 
