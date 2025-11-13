@@ -19,6 +19,7 @@ class traintic(BaseModel):
     precheckpoint: str = ""
     mode : str = "spam_nav" # 'spam','spam_nav',"transformer","cnn","hrm"
     ouputonnx: str
+    opset : int
 
 class testic(BaseModel):
     bowpath: str

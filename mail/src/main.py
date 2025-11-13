@@ -181,43 +181,36 @@ def buildFolders(jsonpath: str, build :int):
     build_csv(jsonpath,build)
 
 @click.command()
-@click.option('--c',help = "Path of the model to be exported",required=True)
-@click.option('--d',help= "Model dimension", default=256)
-@click.option('--h',help= "Number of attention heads", default = 4)
-@click.option('--l',help= "Tokens array length", default = 128)
-@click.option('--nl',help = "Nomber of layers of the model",required=True,default=2)
-@click.option('--outputpath',help="Folder where the model will be saved",required=True)
-@click.option("--name",help= "Name of the onnx model",default="spam")
-@click.option("--mode",default= "spam_nav",type=click.Choice(['spam_nav',"transformer","cnn","hrm"], case_sensitive=False), help = "model to export")
-@click.option('--opset',help = "Opset version to export the model",default=20)
-def onnExport(c:str, d: int, h: int, l :int, nl:int, 
-              outputpath: str, name: str="spam",
-              mode: str ="spam_nav", opset: int=20):
+@click.option('--config',help = "Path of the JSON config file",required=True)
+def onnExport(config: str):
     """ Exports Onnx models, only for spam_nav 
     """
-    os.makedirs(outputpath,exist_ok=True)
-    outputname = os.path.join(outputpath,name+".onnx")
-    if mode == "spam_nav":
-        pytorch_model = spamDetectorNaive(nl,BOWSIZE,d,h,l)
-    elif mode == "transformer":
-        pytorch_model = spamDetectorSMS(nl,BOWSIZE,d,h,l)
-    elif mode == "cnn":
-        pytorch_model =spam_CNN(nl,BOWSIZE,d,h,l)
-    elif mode == "hrm":
-        pytorch_model =HRM(nl,BOWSIZE,d,h,l)
+    configjson = loadJSON(config)
+    cf = traintic(**configjson)
+    bo = loadJSON(cf.bowpath)
+    os.makedirs(cf.ouputonnx,exist_ok=True)
+    outputname = os.path.join(cf.ouputonnx,cf.name+".onnx")
+    if cf.mode == "spam_nav":
+        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+    elif cf.mode == "transformer":
+        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "cnn":
+        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "hrm":
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     try:
-        pytorch_model.load_state_dict(to.load(c,weights_only=True,map_location=to.device('cpu')))
-        print("CHECKPOINT LOADED: "+ c)
+        model.load_state_dict(to.load(cf.checkpoint,weights_only=True,map_location=to.device('cpu')))
+        print("CHECKPOINT LOADED: "+ cf.checkpoint)
     except Exception as e:
         print("Model not loaded because: "+ e.__str__())
-    pytorch_model.eval()
+    model.eval()
     dummy_input = to.zeros([1,l]).long()
     to.onnx.export(
-        pytorch_model, 
-        dummy_input, outputname, 
+        model, 
+        dummy_input, outputname,
         input_names=['input'],
         output_names= ['output'],
-        opset_version=opset,
+        opset_version=cf.opset,
         dynamic_axes={
         "input": {0:"batch",1:"ntokens"}, 
         "output": {0:"batch",1:"label"}
