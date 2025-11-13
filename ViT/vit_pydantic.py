@@ -7,7 +7,7 @@ class trainer(BaseModel):
     nlayers: int
     hidden_dim: int
     number_heads: int
-    resolution: int 
+    resolution: int
     partition: int
     batch_size: int
     epochs: int

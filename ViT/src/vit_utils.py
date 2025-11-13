@@ -44,12 +44,27 @@ def pos_encode(partitions:int ,hidden:int):
                                    for i in range(hidden)]).transpose(0,1)
     return positionalEnbedding
 
-def update_scores(bloss: to.Tensor, loss: to.Tensor, 
+def update_scores(bloss: to.Tensor, loss: to.Tensor,
                 pred: to.Tensor, target: to.Tensor,
-                acc: to.Tensor, rec: to.Tensor, 
+                acc: to.Tensor, rec: to.Tensor,
                 fs: to.Tensor, pres: to.Tensor,
                 nbatch: int, nclasses: int,
                 accum: bool =True,):
+    """_summary_
+
+    Args:
+        bloss (to.Tensor): _description_
+        loss (to.Tensor): _description_
+        pred (to.Tensor): _description_
+        target (to.Tensor): _description_
+        acc (to.Tensor): _description_
+        rec (to.Tensor): _description_
+        fs (to.Tensor): _description_
+        pres (to.Tensor): _description_
+        nbatch (int): _description_
+        nclasses (int): _description_
+        accum (bool, optional): _description_. Defaults to True.
+    """
     if accum:
         loss[0] += bloss/nbatch
         loss[1] += bloss**2/nbatch
@@ -78,8 +93,4 @@ def update_scores(bloss: to.Tensor, loss: to.Tensor,
             rec[i,1] = rec[i,1]-rec[i,0]**2
             pres[i,1] = pres[i,1]-pres[i,0]**2
             fs[i,1] = fs[i,1]- fs[i,0]**2
-
-
-
-
     
