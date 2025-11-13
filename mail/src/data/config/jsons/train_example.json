@@ -1,0 +1,21 @@
+{
+    "bowpath": "bow/path.json",
+    "bowrules": "rules/path.json",
+    "csv_train": "train/path.csv",
+    "csv_val": "val/path.csv",
+    "nlayers": 4,
+    "hidden_dim": 512,
+    "number_heads": 8,
+    "length": 400,
+    "batch_size": 20,
+    "epochs": 50,
+    "lr": 1e-05,
+    "eps": 1e-07,
+    "name": "Prueba",
+    "tokenized": "True",
+    "checkpoint": "checkpoint/path.pt",
+    "precheckpoint": "precheckpoint/path.pt",
+    "mode": "spam_nav",
+    "ouputonnx": "onnx_model/outputdir",
+    "opset": 20
+}

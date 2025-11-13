@@ -1,0 +1,15 @@
+{
+    "bowpath": "bow/path.json",
+    "bowrules": "rules/path.json",
+    "csv_test": "train/path.csv",
+    "nlayers": 4,
+    "hidden_dim": 512,
+    "number_heads": 8,
+    "length": 400,
+    "batch_size": 20,
+    "name": "Prueba",
+    "tokenized": "True",
+    "checkpoint": "checkpoint/path.pt",
+    "precheckpoint": "precheckpoint/path.pt",
+    "mode": "spam_nav"
+}
