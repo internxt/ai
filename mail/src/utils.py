@@ -105,8 +105,9 @@ def bpeBOW(fpath: str, outputDir: str,outputMerges: str,breaks=8000)-> dict:
     """Uses the BPE tokenizer to generat tea Bag of words (BOW)
 
     Args:
-        csvlist (list): list with csvs, which have a column with paths to texts
+        fpath (list): list with csvs, which have a column with paths to texts
         outputDir (str): path where the BoW will be saved in json format
+        outputMerges (str): path where the Merges will be saved in json format
         breaks (int, optional): Number of iterations of the tokenizer. Defaults to 8000.
 
     Returns:
@@ -116,7 +117,7 @@ def bpeBOW(fpath: str, outputDir: str,outputMerges: str,breaks=8000)-> dict:
     full_text = ""
     csvs = pd.read_csv(fpath)
     files_list = csvs["path"]
-    random.shuffle(files_list)
+    # random.shuffle(files_list)
     for path in tqdm(files_list):
         try:
             with open(path,"r", encoding='utf-8') as f:
@@ -130,10 +131,16 @@ def bpeBOW(fpath: str, outputDir: str,outputMerges: str,breaks=8000)-> dict:
     for i, word in enumerate(vocabulary):
         resultcsv.append([word,i])
         result[word] = i
-    resultcsv.append([["[MASK]"],i+1])
-    resultcsv.append([["[UNK]"],i+2])
-    result["[MASK]"] = i+1
-    result["[UNK]"]  = i+2
+    resultcsv.append([["<mask>"],i+1])
+    resultcsv.append([["<unk>"],i+2])
+    resultcsv.append([["<s>"],i+3])
+    resultcsv.append([["</s>"],i+4])
+    resultcsv.append([["<pad>"],i+5])
+    result["<mask>"] = i+1
+    result["<unk>"]  = i+2
+    result["<s>"] = i+3
+    result["</s>>"]  = i+4
+    result["<pad>"]  = i+5
     json_vocab = json.dumps(result)
     with open(outputDir, "w") as outfile:
         outfile.write(json_vocab)
@@ -375,3 +382,16 @@ def build_csv(folderJsonpath: str,build=True):
     building_csv(dirs_train,OUTPUTTRAIN)
     building_csv(dirs_validation,OUTPUTVAL)
     building_csv(dirs_test, OUTPUTTEST) 
+
+def loadJSON(jsonpath: str)-> dict:
+    """Loads a JSON
+
+    Args:
+        jsonpath (str): JSON path
+
+    Returns:
+        dict: Dictionary with the JSON info
+    """
+    with open(jsonpath, 'r') as openfile:
+        json_object = json.load(openfile)
+    return json_object

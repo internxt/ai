@@ -6,7 +6,6 @@ from tqdm import tqdm
 from deep_translator import GoogleTranslator
 from torch.utils.data import Dataset
 from tokenizer import bpeTokenizer_forward, svm_tokens
-from constants import BOW ,BOWSIZE, BOWRULES
 
 def translate(folder: str,outfolder: str,source: str="auto",target:str = "en"):
     """ Translate all .txt files in a selected folder and writes the translation
@@ -24,13 +23,14 @@ def translate(folder: str,outfolder: str,source: str="auto",target:str = "en"):
     out_files =[os.path.join(outfolder,file) for file in os.listdir(folder) if file.endswith(".txt")]
     out_files.sort()
     for i, path in enumerate(tqdm(in_files)):
-        with open(path,"r",encoding="utf-8") as f:
-            texto = f.read()
-            texto = texto.replace("\n"," ")
-            text = " ".join(texto.split())
-        translated = GoogleTranslator(source=source, target=target).translate(text[:4999])
-        with open(out_files[i],"w") as g:
-            g.write(translated)
+        if not os.path.exists(out_files[i]):
+            with open(path,"r",encoding="utf-8") as f:
+                texto = f.read()
+                texto = texto.replace("\n"," ")
+                text = " ".join(texto.split())
+            translated = GoogleTranslator(source=source, target=target).translate(text[:4999])
+            with open(out_files[i],"w") as g:
+                g.write(translated)
 
 def building_telegram_folder(csv_path: str, output_dir:str):
     """ Breaks down the dataset found at:
@@ -386,13 +386,17 @@ def building_csv(folders_paths: list,output_dir: str)-> list:
 
 class tokenDataset(Dataset):
 
-    def __init__(self, filescsv: str ,max_tokens=400,nbreaks =50, masking=False,transform = None,tokenized= False):
+    def __init__(self, filescsv: str ,bow : dict, mergerules: dict,
+                  max_tokens: int = 400, nbreaks: int = 50, masking: bool = False,
+                  transform  = None, tokenized: bool = False):
         self.img_csv = pd.read_csv(filescsv)
         self.transform = transform
         self.nbreaks = nbreaks
         self.max_len= max_tokens
         self.masking = masking
-        self.dictionary = BOW
+        self.dictionary = bow
+        self.bowsize = len(bow)
+        self.rules = mergerules
         self.tokenized = tokenized
 
     def __len__(self):
@@ -405,7 +409,7 @@ class tokenDataset(Dataset):
                  errors='ignore') as f:
             text = f.read()
         if self.tokenized == False:
-            tokens  = to.Tensor(bpeTokenizer_forward(text,self.max_len,BOW,BOWRULES))
+            tokens  = to.Tensor(bpeTokenizer_forward(text,self.max_len,self.dictionary,self.rules))
         else:
             splitext = text.split(" ")[:-1]
             pretoken = (splitext)[:self.max_len]
@@ -417,46 +421,24 @@ class tokenDataset(Dataset):
             selected2 = (uniform > 0.985).long()
             args1 = to.argwhere(selected1==1)
             args2 = to.argwhere(selected2==1)
-            mask_tokens[args1] = int(self.dictionary["[MASK]"])
-            mask_tokens[args2] = (to.randint(BOWSIZE,(len(args2),))[:,None]).long()
+            mask_tokens[args1] = int(self.dictionary["<mask>"])
+            mask_tokens[args2] = (to.randint(self.bowsize,(len(args2),))[:,None]).long()
+        attention_mask = to.stack([-to.inf 
+                                   if x == self.dictionary["<pad>"] or x == self.dictionary["<mask>"]
+                                    else 0 for x in tokens])
         nlabel = 0
         if label == "ham":
             nlabel = to.Tensor([1,0])
         elif label == "spam":
             nlabel =  to.Tensor([0,1])
-        return tokens.long(), nlabel, mask_tokens.long()
+        return tokens.long(), attention_mask, nlabel, mask_tokens.long(), attention_mask
 
-class tokenDatasetsvm(Dataset):
 
-    def __init__(self, filescsv: str ,max_tokens=400,nbreaks =50, masking=False,transform = None,tokenized= False):
-        self.img_csv = pd.read_csv(filescsv)
-        self.transform = transform
-        self.nbreaks = nbreaks
-        self.max_len= max_tokens
-        self.masking = masking
-        self.dictionary = BOW
-        self.tokenized = tokenized
-
-    def __len__(self):
-        return len(self.img_csv)
-    
-    def __getitem__(self, index):
-        path = self.img_csv.iloc[index]["path"]
-        label = self.img_csv.iloc[index]["label"]
-        with open(path,"r", encoding='utf-8',
-                 errors='ignore') as f:
-            text = f.read()
-        tokens  = to.Tensor(svm_tokens(text,self.max_len,BOW,BOWRULES,self.tokenized))
-        nlabel = -1
-        if label == "ham":
-            nlabel = -1
-        elif label == "spam":
-            nlabel = 1
-        return tokens, nlabel
 
 class tokenDatasetX(Dataset):
 
-    def __init__(self, input_folder: str, output_folder :str, out_tokens=400):
+    def __init__(self, input_folder: str, output_folder :str,
+                 bow : dict, mergerules: dict,out_tokens=400):
         self.inputfolder = input_folder
         self.outputfolder = output_folder
         os.makedirs(output_folder,exist_ok=True)
@@ -465,16 +447,17 @@ class tokenDatasetX(Dataset):
         self.output_paths = [os.path.join(output_folder,x) for x in os.listdir(input_folder) if x.endswith(".txt")]
         self.output_paths.sort()
         self.size = out_tokens
-        
+        self.bow = bow
+        self.rules = mergerules
 
     def __len__(self):
         return len(self.input_paths)
-    
+
     def __getitem__(self, index):
         with open(self.input_paths[index],"r", encoding='utf-8',
                     errors='ignore') as f:
             text = f.read()
-        tokens  = bpeTokenizer_forward(text[:2500],self.size,BOW,BOWRULES)
+        tokens  = bpeTokenizer_forward(text[:2500],self.size,self.bow,self.rules)
         with open(self.output_paths[index],"w") as g:
             for j in range(self.size):
                 g.write(str(tokens[j])+" ")

@@ -4,7 +4,7 @@ from constants import *
 from models import *
 from trainers import *
 from utils import *
-from constants import BOWSIZE
+from pydanticmodels import *
 
 @click.group()
 def main():
@@ -13,179 +13,129 @@ def main():
     pass
 
 @click.command()
-@click.option('--t',help = "Path to your csv for training",required=True)
-@click.option('--v',help = "Path to your csv for validation",required=True)
-@click.option('--d',help= "Model dimension", default=256)
-@click.option('--h',help= "Number of attention heads", default = 4)
-@click.option('--l',help= "Tokens array length", default = 128)
-@click.option('--b', default = 100, help = "Batch size for training")
-@click.option('--nl', default = 2, help = "number of layers")
-@click.option('--lr', default= 4e-5, help = "Learning rate")
-@click.option('--e', default = 120,  help = "Number of epochs for training")
-@click.option('--n', default= "my_model", help= "Model pt file name")
-@click.option('--r', default= 1e-8, help= "Error stoping criterion")
-@click.option('--c', default= "", help= "Path to a checkpoint pt file")
-@click.option("--mode",default= "spam_nav",type=click.Choice(['spam','spam_nav',"transformer","cnn","hrm"], case_sensitive=False), help = "model to train")
-@click.option("--tk",default=True,help="If true input csv are tokens instead of raw text")
-def preTraining(t: str, v: str, d: int, h: int, l: int, 
-                b: int, nl: int, lr: float, e: int, n: str, 
-                r: float, c: str, mode: str, tk: bool):
+@click.option('--config',help = "Config JSON file path", required=True)
+def preTraining(config: str):
     """RoBERTa pre-training phase
     """
-    print("*"*20)
-    print("BOW path:", BOWPATH, " with size: ", BOWSIZE)
-    print("*"*20)
-    print("Learning under mode: ", mode)
-    print("*"*20)
-    assert(t != ""); assert(t != None); assert(type(t)== str)
-    assert(v != ""); assert(v != None); assert(type(v)== str)
-    if mode == "spam":
-        model = preEncoder(nl,BOWSIZE,d,h).to(DEVICE)
-    elif mode == "spam_nav":
-        model = preEncoderNaive(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "transformer":
-        model =  preTransformer(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "cnn":
-        model = prespam_CNN(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "hrm":
+    configjson = loadJSON(config)
+    cf = traintic(**configjson)
+    bo = loadJSON(cf.bowpath)
+    if cf.mode == "spam":
+        model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
+    elif cf.mode == "spam_nav":
+        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+    elif cf.mode == "transformer":
+        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "cnn":
+        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "hrm":
         print("HRM does not need pretraining")
         return 
-    if len(c)> 0:
+    if len(cf.precheckpoint)> 0:
         try:
-            model.load_state_dict(to.load(c,weights_only=True))
+            model.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
             print("CHECKPOINT LOADED")
         except Exception as error:
             print(f"Error loading the model : {error.__str__()}")
-    pretrain_encoder(model,t,v,l,nl,b,e,lr,r,n,tk,d,h)
+    pretrain_encoder(model,cf)
 
 @click.command()
-@click.option('--t',help = "Path to your csv for training",required=True)
-@click.option('--v',help = "Path to your csv for validation",required=True)
-@click.option('--d',help= "Model dimension", default=256)
-@click.option('--h',help= "Number of attention heads", default = 4)
-@click.option('--l',help= "Tokens array length", default = 128)
-@click.option('--b', default = 100, help = "Batch size for training")
-@click.option('--nl', default = 2, help = "number of layers")
-@click.option('--lr', default= 4e-5, help = "Learning rate")
-@click.option('--e', default = 120,  help = "Number of epochs for training")
-@click.option('--n', default= "my_model", help= "Model pt file name")
-@click.option('--r', default= 1e-8, help= "Error stoping criterion")
-@click.option('--cpre', default= "", help= "Path to a pretrained model pt file")
-@click.option('--c', default= "", help= "Path to a checkpoint pt file")
-@click.option("--mode",default= "spam_nav",type=click.Choice(['spam', 'spam_nav',"transformer","cnn","hrm"], case_sensitive=False), help = "model to train")
-@click.option("--tk",default=True,help="If true input csv are tokens instead of raw text")
-def training(t: str, v: str, d :int, h: int, l: int, b:int,
-             nl: int, lr: float, e: int, n: str, r: float, 
-             cpre: str, c: str, mode: str, tk: bool):
+@click.option('--config',help = "Path to your config JSON",required=True)
+def training(config: str):
     """ RoBERTa model training phase
     """
-    print("*"*20)
-    print("BOW path:", BOWPATH, " with size: ", BOWSIZE)
-    print("*"*20)
-    print("Learning under mode: ", mode)
-    print("*"*20)
-    assert(t != ""); assert(t != None); assert(type(t)== str)
-    assert(v != ""); assert(v != None); assert(type(v)== str)
+    configjson = loadJSON(config)
+    cf = traintic(**configjson)
+    bo = loadJSON(cf.bowpath)
     loaded = False
-    if mode == "spam":
-        model = spamDetector(nl,l,d,h,BOWSIZE).to(DEVICE)
-    elif mode == "spam_nav":
-        model = spamDetectorNaive(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "transformer":
-        model = spamDetectorSMS(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "cnn":
-        model = spam_CNN(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "hrm":
-        model = HRM(nl,BOWSIZE,d,h,l).to(DEVICE)
-    if len(c)> 0:
+    if cf.mode == "spam":
+        model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
+    elif cf.mode == "spam_nav":
+        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+    elif cf.mode == "transformer":
+        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "cnn":
+        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "hrm":
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    if len(cf.checkpoint)> 0:
         try:
-            model.load_state_dict(to.load(c,weights_only=True))
+            model.load_state_dict(to.load(cf.checkpoint, weights_only=True))
             loaded = True
-            print("CHECKPOINT LOADED: "+ c)
+            print("CHECKPOINT LOADED: "+ cf.checkpoint)
         except Exception as error:
             print(f"Error loading the model : {error.__str__()}")
-    if len(cpre)> 0 and loaded == False:
+    if len(cf.precheckpoint) > 0 and loaded is False:
         premod=None
-        if mode == "spam":
-            premod = preEncoder(nl,BOWSIZE,d,h).to(DEVICE)
+        if cf.mode == "spam":
+            premod = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
             try:
+                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.transformer = premod.transformer
-                print("PRE-TRAINED MODEL LOADED: "+ cpre)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
-        elif mode == "spam_nav":
-            premod = preEncoderNaive(nl,BOWSIZE,d,h,l).to(DEVICE)
+        elif cf.mode == "spam_nav":
+            premod = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
             try:
-                premod.load_state_dict(to.load(cpre,weights_only=True))
+                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.layers = premod.layers
-                print("PRE-TRAINED MODEL LOADED: "+ cpre)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
-        elif mode == "transformer":
-            premod =  preTransformer(nl,BOWSIZE,d,h,l).to(DEVICE)
+        elif cf.mode == "transformer":
+            premod = preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
             try:
-                premod.load_state_dict(to.load(cpre,weights_only=True))
+                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.memory = premod.memory
                 model.layers_decoder = premod.layers_decoder
                 model.layers_encoder = premod.layers_encoder
-                print("PRE-TRAINED MODEL LOADED: "+ cpre)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
-        elif mode == "cnn":
-            premod =  prespam_CNN(nl,BOWSIZE,d,h,l).to(DEVICE)
+        elif cf.mode == "cnn":
+            premod =  prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
             try:
-                premod.load_state_dict(to.load(cpre,weights_only=True))
+                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.tham = premod.encoder
                 model.tspam = premod.encoder
-                print("PRE-TRAINED MODEL LOADED: "+ cpre)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
-        elif mode=="hrm":
+        elif cf.mode=="hrm":
             print("The model does not need pretraining")
         del premod
-    train_encoder_transformer(model,t,v,nl,l,b,e,lr,r,n,tk,d,h)
+    train_encoder_transformer(model,cf)
 
 @click.command()
-@click.option('--z',help = "Path to your csv for testing",required=True)
-@click.option('--d',help= "Model dimension", default=256)
-@click.option('--h',help= "Number of attention heads", default = 4)
-@click.option('--l',help= "Tokens array length", default = 128)
-@click.option('--b', default = 100, help = "Batch size for testing")
-@click.option('--nl', default = 2, help = "number of layers")
-@click.option('--c', default= "", help= "Path to a model pt file")
-@click.option("--mode",default= "spam_nav",type=click.Choice(['spam', 'spam_nav',"transformer","cnn","hrm"], case_sensitive=False), help = "model to test")
-@click.option("--tk",default=True,help="If true input csv are tokens instead of raw text")
-def testing(z: str, d : int, h: int, l: int, b: int, 
-            nl: int, c: str, mode: str,tk:bool):
+@click.option('--config',help = "Path to your testing JSON config file",required=True)
+def testing(config):
     """ Testing models phase
     """
-    print("*"*20)
-    print("BOW path:", BOWPATH, " with size: ", BOWSIZE)
-    print("*"*20)
-    print("Learning under mode: ", mode)
-    print("*"*20)
-    assert(z != ""); assert(z != None); assert(type(z)== str)
-    if mode == "spam":
-        model = spamDetector(nl,l,d,h,BOWSIZE).to(DEVICE)
-    elif mode == "spam_nav":
-        model = spamDetectorNaive(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "transformer":
-        model = spamDetectorSMS(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "cnn":
-        model = spam_CNN(nl,BOWSIZE,d,h,l).to(DEVICE)
-    elif mode == "hrm":
-        model = HRM(nl,BOWSIZE,d,h,l).to(DEVICE)
+    configjson = loadJSON(config)
+    cf = testic(**configjson)
+    bo = loadJSON(cf.bowpath)
+    if cf.mode == "spam":
+        model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
+    elif cf.mode == "spam_nav":
+        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+    elif cf.mode == "transformer":
+        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "cnn":
+        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "hrm":
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     if len(c)> 0:
         try:
-            model.load_state_dict(to.load(c,weights_only=True))
+            model.load_state_dict(to.load(cf.checkpoint,weights_only=True))
             print("CHECKPOINT LOADED: "+ c)
         except Exception as error:
             print(f"Error loading the model : {error.__str__()}")
-    test_encoder_transformer(model,z,l,b,tk)
+    test_encoder_transformer(model,cf)
 
 @click.command()
 @click.option('--vpath',help = "Path where the BoW csv and json will be saved",required=True)

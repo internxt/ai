@@ -22,9 +22,6 @@ def tokenize_en(text: str)->list:
 
     Args:
         text (str): input text string
-        max_len (int, optional): In case of training models, the len of 
-        the output list is fixed to a certain longitude. Defaults to 400.
-        training (bool, optional): If training is being performed. Defaults to True.
 
     Returns:
         list: list of words
@@ -89,7 +86,7 @@ def bpeTokenizer_train(text:str, breaks: int = 25)-> list:
     fvocab = len(vocabulary)
     k=0
     npf = np.array(full_words,dtype="U20")
-    for _ in trange(breaks-fvocab-2):
+    for _ in trange(breaks-fvocab-4):
         merge_pair = extract_pairs(full_words)
         if merge_pair == ():
             break
@@ -102,7 +99,7 @@ def bpeTokenizer_train(text:str, breaks: int = 25)-> list:
         npf[index] = merge_pair[0]+merge_pair[1]
         npf = np.delete(npf,index+1)
         full_words = npf.tolist()
-    
+    vocabulary.remove("</w>")
     return [vocabulary,merge_rules,merge_rules_csv]
 
 def bpeTokenizer_forward(text:str,max_len:int, vocab:dict, rules:dict)-> list:
@@ -134,19 +131,21 @@ def bpeTokenizer_forward(text:str,max_len:int, vocab:dict, rules:dict)-> list:
     index = np.argwhere(npf=="</w>")
     full_words = np.delete(npf,index).tolist()
 
-    tokens = []
+    tokens = [vocab["<s>"]]
     for _, token in enumerate(full_words):
         if len(tokens) == max_len:
             break
         if token in vocab:
             tokens += [vocab[token]]
         else:
-            tokens += [vocab["[UNK]"]]
+            tokens += [vocab["<unk>"]]
 
+    if len(tokens) < max_len:
+        tokens += [vocab["</s>"]]
 
     if len(tokens)<max_len:
         toadd = max_len-len(tokens)
-        tokens += [vocab["</w>"]]*toadd
+        tokens += [vocab["<pad>"]]*toadd
     else:
         tokens = tokens[:max_len]
     return tokens
@@ -177,4 +176,4 @@ def svm_tokens(text:str,max_len:int, vocab:dict, rules:dict, tokenized :bool = T
     for i in range(clen):
         den_vector[clear_tokens[i]] += 1
     den_vector /=clen
-    return den_vector    
+    return den_vector
