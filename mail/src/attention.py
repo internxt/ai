@@ -15,13 +15,13 @@ class SDPAttention(nn.Module):
             Q (to.Tensor): Queries, expected shape BxHxLxDK
             K (to.Tensor): Keys, expected shape BxHxLxDK
             V (to.Tensor): Values, expected shape BxHxLxDK
-            A (to.Tensor): Attention mask, expecter shape LxDK
+            A (to.Tensor): Attention mask, expecter shape BxHxLxL
 
         Returns:
             to.Tensor: Attention output, expected shape BxHxDKx1
         """
         K = K.permute(0,1,3,2)
-        x = to.matmul(Q,K)/DK**0.5 +A
+        x = to.matmul(Q,K)/DK**0.5 + A
         x = to.matmul(self.softmax(x),V)
         return x
     
@@ -46,7 +46,7 @@ class MHAttention(nn.Module):
             V (to.Tensor): Values in batch os size B, expected shape BxLxDMODEL
             K (to.Tensor): Keys in batch os size B, expected shape BxLxDMODEL
             Q (to.Tensor): Queries in batch os size B, expected shape BxLxDMODEL
-
+            A (to.Tensor): Attention mask, expecter shape BxL
         Returns:
             to.Tensor: Attention output 1xDMODEL
         """
@@ -59,6 +59,7 @@ class MHAttention(nn.Module):
         Q_proj = to.matmul(Q,self.Wq)
         K_proj = to.matmul(K,self.Wk)
         V_proj = to.matmul(V,self.Wv)
+        A = A.repeat([1,TQ]).reshape([BQ,TQ,TQ]).transpose(1,2)[:,None,:,:]
         x = self.attention(Q_proj, K_proj, V_proj,A,self.ldim)
         x = x.transpose(1,2).reshape([BV,TV,self.dimension])
         return self.Wo(x)
