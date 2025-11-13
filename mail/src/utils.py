@@ -70,7 +70,7 @@ def wikiresume(jsonterms: str, output_folder: str):
             except:
                 pass
 
-def tokenize_texts(input_folder: str ,output_folder: str,size: int=500):
+def tokenize_texts(input_folder: str ,output_folder: str, bow: dict, rules: dict, size: int=500):
     """Tokenizes a group of texts in a folder
 
     Args:
@@ -80,7 +80,7 @@ def tokenize_texts(input_folder: str ,output_folder: str,size: int=500):
     print("*"*20)
     print("Tokenizing: "+input_folder)
     print("*"*20)
-    dataset = tokenDatasetX(input_folder,output_folder,size)
+    dataset = tokenDatasetX(input_folder,output_folder, bow, rules, size)
     ftoken = to.utils.data.DataLoader(dataset,batch_size=8, num_workers=4)
     for _, vdata in enumerate(tqdm(ftoken)):
         pass

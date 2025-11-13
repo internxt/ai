@@ -10,7 +10,6 @@ from pydanticmodels import *
 def main():
     """ CLI interface for training Spam classification using RoBERTa algorithm
     """
-    pass
 
 @click.command()
 @click.option('--config',help = "Config JSON file path", required=True)
@@ -30,13 +29,13 @@ def preTraining(config: str):
         model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "hrm":
         print("HRM does not need pretraining")
-        return 
+        return
     if len(cf.precheckpoint)> 0:
         try:
             model.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
             print("CHECKPOINT LOADED")
         except Exception as error:
-            print(f"Error loading the model : {error.__str__()}")
+            print(f"Error loading the model : {error.__str__}")
     pretrain_encoder(model,cf)
 
 @click.command()
@@ -113,12 +112,13 @@ def training(config: str):
 
 @click.command()
 @click.option('--config',help = "Path to your testing JSON config file",required=True)
-def testing(config):
+def testing(config:str):
     """ Testing models phase
     """
     configjson = loadJSON(config)
     cf = testic(**configjson)
     bo = loadJSON(cf.bowpath)
+    model= None
     if cf.mode == "spam":
         model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
     elif cf.mode == "spam_nav":
@@ -129,13 +129,52 @@ def testing(config):
         model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
-    if len(c)> 0:
+    if len(cf.checkpoint)> 0:
         try:
             model.load_state_dict(to.load(cf.checkpoint,weights_only=True))
-            print("CHECKPOINT LOADED: "+ c)
+            print("CHECKPOINT LOADED: "+ cf.checkpoint)
         except Exception as error:
-            print(f"Error loading the model : {error.__str__()}")
+            print(f"Error loading the model : {error.__str__}")
     test_encoder_transformer(model,cf)
+
+@click.command()
+@click.option('--config',help = "Path of the JSON config file",required=True)
+def onnExport(config: str):
+    """ Exports Onnx models, only for spam_nav 
+    """
+    configjson = loadJSON(config)
+    cf = traintic(**configjson)
+    bo = loadJSON(cf.bowpath)
+    os.makedirs(cf.ouputonnx,exist_ok=True)
+    outputname = os.path.join(cf.ouputonnx,cf.name+".onnx")
+    model = None
+    if cf.mode == "spam_nav":
+        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+    elif cf.mode == "transformer":
+        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "cnn":
+        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    elif cf.mode == "hrm":
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+    try:
+        model.load_state_dict(to.load(cf.checkpoint,weights_only=True,map_location=to.device('cpu')))
+        print("CHECKPOINT LOADED: "+ cf.checkpoint)
+    except Exception as e:
+        print("Model not loaded because: "+ e.__str__)
+    model.eval()
+    dummy_input = to.zeros([1,cf.length]).long()
+    to.onnx.export(
+        model, 
+        dummy_input, outputname,
+        input_names=['input'],
+        output_names= ['output'],
+        opset_version=cf.opset,
+        dynamic_axes={
+        "input": {0:"batch",1:"ntokens"}, 
+        "output": {0:"batch",1:"label"}
+        },
+        do_constant_folding=True
+    )
 
 @click.command()
 @click.option('--vpath',help = "Path where the BoW csv and json will be saved",required=True)
@@ -153,11 +192,16 @@ def buildingBOW(vpath: str, rpath:str,csvpath:str,size:int):
 @click.command()
 @click.option('--paths',help = "CSV with the input and output paths of the tokenized text",required=True)
 @click.option('--size',help = "Number of tokens to represent the texts",default=500)
-def tokentexts(paths: str, size :int):
+@click.option('--config',help = "path to JSON train config files", required=True)
+def tokentexts(paths: str, size :int, config: str):
     """ Tokenizes folders with .txt files. The paths csv must have two columns, "ifolder" and "ofolder"
     """
+    configjson = loadJSON(config)
+    cf = traintic(**configjson)
+    bo = loadJSON(cf.bowpath)
+    ru = loadJSON(cf.bowrules)
     print("*"*20)
-    print("BOW path:", BOWPATH, " with size: ", BOWSIZE)
+    print("BOW path:", cf.bowpath, " with size: ", len(bo))
     print("*"*20)
     print("*"*20)
     print("This process may need several hours to complete, dependign on the corpus size and BoW size")
@@ -167,7 +211,7 @@ def tokentexts(paths: str, size :int):
     for i in range(nfiles):
         ifol = folders.iloc[i]["ifolder"]
         ofol = folders.iloc[i]["ofolder"]
-        tokenize_texts(ifol,ofol,size)
+        tokenize_texts(ifol,ofol, bo, ru, size)
 
 @click.command()
 @click.option('--jsonpath',help = "Json with all the required constants",required=True)
@@ -180,43 +224,7 @@ def buildFolders(jsonpath: str, build :int):
     print("*"*20)
     build_csv(jsonpath,build)
 
-@click.command()
-@click.option('--config',help = "Path of the JSON config file",required=True)
-def onnExport(config: str):
-    """ Exports Onnx models, only for spam_nav 
-    """
-    configjson = loadJSON(config)
-    cf = traintic(**configjson)
-    bo = loadJSON(cf.bowpath)
-    os.makedirs(cf.ouputonnx,exist_ok=True)
-    outputname = os.path.join(cf.ouputonnx,cf.name+".onnx")
-    if cf.mode == "spam_nav":
-        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
-    elif cf.mode == "transformer":
-        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
-    elif cf.mode == "cnn":
-        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
-    elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
-    try:
-        model.load_state_dict(to.load(cf.checkpoint,weights_only=True,map_location=to.device('cpu')))
-        print("CHECKPOINT LOADED: "+ cf.checkpoint)
-    except Exception as e:
-        print("Model not loaded because: "+ e.__str__())
-    model.eval()
-    dummy_input = to.zeros([1,l]).long()
-    to.onnx.export(
-        model, 
-        dummy_input, outputname,
-        input_names=['input'],
-        output_names= ['output'],
-        opset_version=cf.opset,
-        dynamic_axes={
-        "input": {0:"batch",1:"ntokens"}, 
-        "output": {0:"batch",1:"label"}
-        },
-        do_constant_folding=True
-    )
+
 
 main.add_command(training)
 main.add_command(preTraining)
