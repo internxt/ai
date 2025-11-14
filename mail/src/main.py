@@ -48,13 +48,13 @@ def training(config: str):
     bo = loadJSON(cf.bowpath)
     loaded = False
     if cf.mode == "spam":
-        model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
+        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo)).to(DEVICE)
     elif cf.mode == "spam_nav":
-        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
     elif cf.mode == "transformer":
-        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "cnn":
-        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     if len(cf.checkpoint)> 0:
@@ -120,13 +120,13 @@ def testing(config:str):
     bo = loadJSON(cf.bowpath)
     model= None
     if cf.mode == "spam":
-        model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
+        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo)).to(DEVICE)
     elif cf.mode == "spam_nav":
-        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
     elif cf.mode == "transformer":
-        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "cnn":
-        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     if len(cf.checkpoint)> 0:
@@ -149,11 +149,11 @@ def onnExport(config: str):
     outputname = os.path.join(cf.ouputonnx,cf.name+".onnx")
     model = None
     if cf.mode == "spam_nav":
-        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
     elif cf.mode == "transformer":
-        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "cnn":
-        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     try:

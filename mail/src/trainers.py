@@ -60,22 +60,20 @@ def train_encoder_transformer(
         fscore2 : to.Tensor = to.Tensor([0]).to(DEVICE)
         nloader = len(train_dataloader)
         for _, data in enumerate(tqdm(train_dataloader)):
-            try:
-                tokens, attention, label, _ , _= data
-                label = label.to(DEVICE)
-                tokens = tokens.to(DEVICE)
-                attention = attention.to(DEVICE)
-                optimizer.zero_grad()
-                pred_label = model(tokens, attention)
-                loss      = loss_fun.forward(pred_label,1.*label)
-                [acc,rec,pre,fsc] = batch_scores(pred_label,label)
-                accuracy1  += acc/nloader; accuracy2 += acc**2/nloader; recall1 += rec/nloader
-                recall2 += rec**2/nloader; precision1 += pre/nloader; precision2 += pre**2/nloader
-                fscore1 += fsc/nloader; fscore2 += fsc**2/nloader; total_loss += loss/nloader
-                loss.backward()
-                optimizer.step()
-            except:
-                pass
+            tokens, attention, label, _ , _= data
+            label = label.to(DEVICE)
+            tokens = tokens.to(DEVICE)
+            attention = attention.to(DEVICE)
+            optimizer.zero_grad()
+            pred_label = model(tokens, attention)
+            loss      = loss_fun.forward(pred_label,1.*label)
+            [acc,rec,pre,fsc] = batch_scores(pred_label,label)
+            accuracy1  += acc/nloader; accuracy2 += acc**2/nloader; recall1 += rec/nloader
+            recall2 += rec**2/nloader; precision1 += pre/nloader; precision2 += pre**2/nloader
+            fscore1 += fsc/nloader; fscore2 += fsc**2/nloader; total_loss += loss/nloader
+            loss.backward()
+            optimizer.step()
+                
         statsWriter(writer,i,nloader,"train",total_loss,
                     accuracy1,accuracy2,recall1,recall2,precision1,precision2,fscore1,fscore2)
         model.eval()
