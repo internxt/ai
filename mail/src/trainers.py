@@ -199,6 +199,7 @@ def pretrain_encoder(
     """
     os.makedirs("data/pt_models",exist_ok=True)
     bow = loadJSON(tc.bowpath)
+    ru = loadJSON(tc.bowrules)
     name = tc.name
     if tc.name == "":
         name = "prueba"
@@ -206,8 +207,8 @@ def pretrain_encoder(
         tc.nlayers, len(bow), tc.hidden_dim, tc.number_heads, tc.length
         )
     writer = SummaryWriter("data/runs/"+name)
-    train_dataset    = tokenDataset (tc.csv_train, tc.length, True, tokenized = eval(tc.tokenized))
-    val_dataset      = tokenDataset (tc.csv_val, tc.length, True, tokenized = eval(tc.tokenized))
+    train_dataset    = tokenDataset (tc.csv_train, bow, ru, tc.length, True, tokenized = eval(tc.tokenized))
+    val_dataset      = tokenDataset (tc.csv_val, bow, ru, tc.length, True, tokenized = eval(tc.tokenized))
     train_dataloader = DataLoader(
         train_dataset, batch_size= tc.batch_size, shuffle=True, num_workers=4, pin_memory=True
         )
@@ -231,7 +232,6 @@ def pretrain_encoder(
             for k in range(lbatch):
                 for l in range(tc.length):
                     olabel[k][l][tokens[k][l]] = 1.0
-            tokens = tokens.to(DEVICE)
             optimizer.zero_grad()
             pred_label = model(masked_text,attention_mask)
             loss      = loss_fun.forward(pred_label,olabel)
@@ -248,14 +248,15 @@ def pretrain_encoder(
         with to.no_grad():
             total_vloss : to.Tensor = to.Tensor([0]).to(DEVICE)
             for _, vdata in enumerate(tqdm(val_dataloader)):
-                vtext, _, vmasked_text = vdata
-                lbatch = len(vtext)
+                vtokens, _, _, vmasked_text, vattention_mask = vdata
+                vmasked_text = vmasked_text.to(DEVICE)
+                vattention_mask = vattention_mask.to(DEVICE)
+                lbatch = len(vtokens)
                 volabel = to.zeros([lbatch,tc.length,len(bow)]).to(DEVICE)
                 for k in range(lbatch):
                     for l in range(tc.length):
-                        volabel[k][l][vtext[k][l]] = 1.0
-                vmasked_text = vmasked_text.to(DEVICE)
-                vpred_label = model(vmasked_text)
+                        volabel[k][l][vtokens[k][l]] = 1.0
+                vpred_label = model(vmasked_text,vattention_mask)
                 vloss = loss_fun.forward(vpred_label,volabel)
                 total_vloss += vloss/len(val_dataloader)
         if total_vloss < pvloss:
