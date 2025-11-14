@@ -224,8 +224,6 @@ def buildFolders(jsonpath: str, build :int):
     print("*"*20)
     build_csv(jsonpath,build)
 
-
-
 main.add_command(training)
 main.add_command(preTraining)
 main.add_command(testing)

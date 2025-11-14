@@ -30,7 +30,8 @@ def translate(folder: str,outfolder: str,source: str="auto",target:str = "en"):
                 text = " ".join(texto.split())
             translated = GoogleTranslator(source=source, target=target).translate(text[:4999])
             with open(out_files[i],"w") as g:
-                g.write(translated)
+                if (translated is not None):
+                    g.write(translated)
 
 def building_telegram_folder(csv_path: str, output_dir:str):
     """ Breaks down the dataset found at:
@@ -387,11 +388,10 @@ def building_csv(folders_paths: list,output_dir: str)-> list:
 class tokenDataset(Dataset):
 
     def __init__(self, filescsv: str ,bow : dict, mergerules: dict,
-                  max_tokens: int = 400, nbreaks: int = 50, masking: bool = False,
+                  max_tokens: int = 400, masking: bool = False,
                   transform  = None, tokenized: bool = False):
         self.img_csv = pd.read_csv(filescsv)
         self.transform = transform
-        self.nbreaks = nbreaks
         self.max_len= max_tokens
         self.masking = masking
         self.dictionary = bow
@@ -408,14 +408,17 @@ class tokenDataset(Dataset):
         with  open(path,"r", encoding='utf-8',
                  errors='ignore') as f:
             text = f.read()
-        if self.tokenized == False:
+        if self.tokenized is False :
             tokens  = to.Tensor(bpeTokenizer_forward(text,self.max_len,self.dictionary,self.rules))
         else:
             splitext = text.split(" ")[:-1]
             pretoken = (splitext)[:self.max_len]
             tokens = to.Tensor(np.array(pretoken).astype(int))
+        attention_mask = to.Tensor([
+            -1e10 if x == self.dictionary["<pad>"]else 0 for x in tokens
+            ])
         mask_tokens = to.clone(tokens).long()
-        if self.masking == True:
+        if self.masking is True:
             uniform = to.rand(len(mask_tokens))
             selected1 = (uniform < 0.12).long()
             selected2 = (uniform > 0.985).long()
@@ -423,15 +426,16 @@ class tokenDataset(Dataset):
             args2 = to.argwhere(selected2==1)
             mask_tokens[args1] = int(self.dictionary["<mask>"])
             mask_tokens[args2] = (to.randint(self.bowsize,(len(args2),))[:,None]).long()
-        attention_mask = to.stack([-to.inf 
-                                   if x == self.dictionary["<pad>"] or x == self.dictionary["<mask>"]
-                                    else 0 for x in tokens])
+        attention_mask_mask = to.Tensor([
+            -1e10 if (x == self.dictionary["<pad>"] or x == self.dictionary["<mask>"])
+                                    else 0 for x in mask_tokens
+                                    ])
         nlabel = 0
         if label == "ham":
             nlabel = to.Tensor([1,0])
         elif label == "spam":
             nlabel =  to.Tensor([0,1])
-        return tokens.long(), attention_mask, nlabel, mask_tokens.long(), attention_mask
+        return tokens.long(), attention_mask, nlabel, mask_tokens.long(), attention_mask_mask
 
 class tokenDatasetX(Dataset):
 

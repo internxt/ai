@@ -23,17 +23,18 @@ def train_encoder_transformer(
     bow = loadJSON(tc.bowpath)
     rules = loadJSON(tc.bowrules)
     model.to(DEVICE)
-    if name == "":
+    name = tc.name
+    if tc.name == "":
         name = "prueba"
     name=name+"_nl_{}_s_{}_d_{}_h_{}_l_{}".format(
         tc.nlayers, len(bow), tc.hidden_dim, tc.number_heads, tc.length
         )
     writer = SummaryWriter("data/runs/"+name)
     train_dataset    = tokenDataset(
-        tc.csv_train, bow,rules, tc.length, tokenized = tc.tokenized, masking=True
+        tc.csv_train, bow,rules, tc.length, tokenized = eval(tc.tokenized), masking=True
         )
     val_dataset      = tokenDataset(
-        tc.csv_val, bow, rules, tc.length, tokenized = tc.tokenized
+        tc.csv_val, bow, rules, tc.length, tokenized = eval(tc.tokenized)
         )
     train_dataloader = DataLoader(
         train_dataset, batch_size = tc.batch_size, shuffle = True, num_workers = 4, pin_memory = True
@@ -44,7 +45,7 @@ def train_encoder_transformer(
     pvloss = to.Tensor([2]).to(DEVICE)
     pacc =  to.Tensor([0]).to(DEVICE)
     ptloss = to.Tensor([2]).to(DEVICE)
-    loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1) 
+    loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     optimizer  = to.optim.Adam(model.parameters(),lr=tc.lr,weight_decay=0.01)
     for i in range(tc.epochs):
         model.train()
@@ -60,11 +61,12 @@ def train_encoder_transformer(
         nloader = len(train_dataloader)
         for _, data in enumerate(tqdm(train_dataloader)):
             try:
-                text, label, _= data
+                tokens, attention, label, _ , _= data
                 label = label.to(DEVICE)
-                text = text.to(DEVICE)
+                tokens = tokens.to(DEVICE)
+                attention = attention.to(DEVICE)
                 optimizer.zero_grad()
-                pred_label = model(text)
+                pred_label = model(tokens, attention)
                 loss      = loss_fun.forward(pred_label,1.*label)
                 [acc,rec,pre,fsc] = batch_scores(pred_label,label)
                 accuracy1  += acc/nloader; accuracy2 += acc**2/nloader; recall1 += rec/nloader
@@ -90,10 +92,11 @@ def train_encoder_transformer(
             nvloader = len(val_dataloader)
             for _, vdata in enumerate(tqdm(val_dataloader)):
                 try:
-                    vtext, vlabel, _ = vdata
+                    vtokens, vattention, vlabel,_ , _ = vdata
                     vlabel= vlabel.to(DEVICE)
-                    vtext = vtext.to(DEVICE)
-                    vpred_label = model(vtext)
+                    vtokens = vtokens.to(DEVICE)
+                    vattention = vattention.to(DEVICE)
+                    vpred_label = model(vtokens,vattention)
                     vloss = loss_fun.forward(vpred_label,1.*vlabel)
                     [acc,rec,pre,fsc] = batch_scores(vpred_label,vlabel)
                     vaccuracy1  += acc/nvloader; vaccuracy2 += acc**2/nvloader; vrecall1 += rec/nvloader
@@ -138,7 +141,7 @@ def test_encoder_transformer(
     rules = loadJSON(tt.bowrules)
     os.makedirs("data/pt_models",exist_ok=True)
     test_dataset    = tokenDataset(
-        tt.csv_test, bow, rules, tt.length, tokenized=tt.tokenized
+        tt.csv_test, bow, rules, tt.length, tokenized=eval(tt.tokenized)
         )
     test_dataloader = DataLoader(
         test_dataset, batch_size = tt.batch_size, pin_memory = True, num_workers=4
@@ -158,10 +161,11 @@ def test_encoder_transformer(
         nloader = len(test_dataloader)
         for _, vdata in enumerate(tqdm(test_dataloader)):
             try:
-                vtext, vlabel, _ = vdata
+                vtokens, vattention, vlabel, _, _ = vdata
                 volabel = vlabel.to(DEVICE)
-                vtext = vtext.to(DEVICE)
-                vpred_label = model(vtext)
+                vtokens = vtokens.to(DEVICE)
+                vattention = vattention.to(DEVICE)
+                vpred_label = model(vtokens,vattention)
                 vloss = loss_fun.forward(vpred_label,1.*volabel)
                 total_vloss += vloss/len(test_dataloader)
                 [acc,rec,pre,fsc] = batch_scores(vpred_label,volabel)
@@ -197,15 +201,15 @@ def pretrain_encoder(
     """
     os.makedirs("data/pt_models",exist_ok=True)
     bow = loadJSON(tc.bowpath)
-    rules = loadJSON(tc.bowrules)
-    if name == "":
+    name = tc.name
+    if tc.name == "":
         name = "prueba"
     name = name+"_nl_{}_s_{}_d_{}_h_{}_l_{}".format(
         tc.nlayers, len(bow), tc.hidden_dim, tc.number_heads, tc.length
         )
     writer = SummaryWriter("data/runs/"+name)
-    train_dataset    = tokenDataset (tc.csv_train, tc.length, True, tokenized = tc.tokenized)
-    val_dataset      = tokenDataset (tc.csv_val, tc.length, True, tokenized = tc.tokenized)
+    train_dataset    = tokenDataset (tc.csv_train, tc.length, True, tokenized = eval(tc.tokenized))
+    val_dataset      = tokenDataset (tc.csv_val, tc.length, True, tokenized = eval(tc.tokenized))
     train_dataloader = DataLoader(
         train_dataset, batch_size= tc.batch_size, shuffle=True, num_workers=4, pin_memory=True
         )
@@ -220,17 +224,18 @@ def pretrain_encoder(
         model.train()
         total_loss : to.Tensor = to.Tensor([0]).to(DEVICE)
         accuracy : to.Tensor = to.Tensor([0]).to(DEVICE)
-        for j, data in enumerate(tqdm(train_dataloader)):
-            text, _, masked_text = data
+        for _, data in enumerate(tqdm(train_dataloader)):
+            tokens,_, _ , masked_text, attention_mask = data
             masked_text = masked_text.to(DEVICE)
-            lbatch = len(text)
+            attention_mask = attention_mask.to(DEVICE)
+            lbatch = len(tokens)
             olabel = to.zeros([lbatch,tc.length,len(bow)]).to(DEVICE)
             for k in range(lbatch):
-                for l in range(tc.ength):
-                    olabel[k][l][text[k][l]] = 1.0
-            text = text.to(DEVICE)
+                for l in range(tc.length):
+                    olabel[k][l][tokens[k][l]] = 1.0
+            tokens = tokens.to(DEVICE)
             optimizer.zero_grad()
-            pred_label = model(masked_text)
+            pred_label = model(masked_text,attention_mask)
             loss      = loss_fun.forward(pred_label,olabel)
             flabels = to.argmax(pred_label,dim=2)
             tlabels = to.argmax(olabel,dim=2)
@@ -269,4 +274,4 @@ def pretrain_encoder(
         writer.add_scalar('pretrain/Error', epsilon.detach().item(),(i+1)*len(train_dataloader)+1)
         if epsilon.detach().item() < tc.eps:
             print("Error tolerance met. Finishing training...")
-            break 
+            break

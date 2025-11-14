@@ -117,7 +117,6 @@ def bpeBOW(fpath: str, outputDir: str,outputMerges: str,breaks=8000)-> dict:
     full_text = ""
     csvs = pd.read_csv(fpath)
     files_list = csvs["path"]
-    # random.shuffle(files_list)
     for path in tqdm(files_list):
         try:
             with open(path,"r", encoding='utf-8') as f:
@@ -126,20 +125,20 @@ def bpeBOW(fpath: str, outputDir: str,outputMerges: str,breaks=8000)-> dict:
         except:
             pass
     print("full text size: ", len(full_text))
-    vocabulary, merge_rules, merge_rulescsv  = bpeTokenizer_train(full_text[:6000000],breaks)
+    vocabulary, merge_rules, merge_rulescsv  = bpeTokenizer_train(full_text[:4000000],breaks)
     resultcsv = []
     for i, word in enumerate(vocabulary):
         resultcsv.append([word,i])
         result[word] = i
-    resultcsv.append([["<mask>"],i+1])
-    resultcsv.append([["<unk>"],i+2])
-    resultcsv.append([["<s>"],i+3])
-    resultcsv.append([["</s>"],i+4])
-    resultcsv.append([["<pad>"],i+5])
+    resultcsv.append(["<mask>",i+1])
+    resultcsv.append(["<unk>",i+2])
+    resultcsv.append(["<s>",i+3])
+    resultcsv.append(["</s>",i+4])
+    resultcsv.append(["<pad>",i+5])
     result["<mask>"] = i+1
     result["<unk>"]  = i+2
     result["<s>"] = i+3
-    result["</s>>"]  = i+4
+    result["</s>"]  = i+4
     result["<pad>"]  = i+5
     json_vocab = json.dumps(result)
     with open(outputDir, "w") as outfile:

@@ -86,10 +86,10 @@ class preEncoderNaive(nn.Module):
         self.layers = nn.ModuleList([tranEncoderx1(model_dimension,nheads) for i in range(n_layers)])
         self.classifier = nn.Linear(model_dimension,bowsize)
     
-    def forward(self,x:to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         for layer in self.layers:
-            x = layer(x)
+            x = layer(x, a)
         x = self.classifier(x)
         return x
 
@@ -101,10 +101,10 @@ class spamDetectorNaive(nn.Module):
         self.layers = nn.ModuleList([tranEncoderx1(model_size, nheads) for i in range(n_layers)])
         self.classifier = spamClassifier(tokens_length,model_size)
     
-    def forward(self,x:to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         for layer in self.layers:
-            x = layer(x)
+            x = layer(x,a)
         x = self.classifier(x)
         return x
 
@@ -118,13 +118,13 @@ class preTransformer(nn.Module):
         self.layers_decoder = nn.ModuleList([tranDecoderx1(model_size,nheads) for _ in range(n_layers)])
         self.classifier = nn.Sequential(nn.Linear(model_size,bow_size))
 
-    def forward(self,x:to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         for layer in self.layers_encoder:
-            x = layer(x)
+            x = layer(x,a)
         y = self.memory
         for layer in self.layers_decoder:
-            y = layer(y,x)
+            y = layer(y,x,a,a)
         x = self.classifier(y)
         return x
 
@@ -137,13 +137,13 @@ class spamDetectorSMS(nn.Module):
         self.layers_decoder = nn.ModuleList([tranDecoderx1(model_size,nheads) for _ in range(n_layers)])
         self.classifier = spamClassifier(tokens_length,model_size)
     
-    def forward(self,x:to.Tensor):
+    def forward(self,x :to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         for layer in self.layers_encoder:
-            x = layer(x)
+            x = layer(x,a)
         y = self.memory
         for layer in self.layers_decoder:
-            y = layer(y,x)
+            y = layer(y,x,a,a)
         x = self.classifier(y)
         return x
 
@@ -229,10 +229,10 @@ class prespam_CNN(nn.Module):
         self.encoder    =  nn.ModuleList([tranEncoderx1(model_dimension,nheads) for i in range(n_layers)])
         self.classi     = nn.Linear(model_dimension,bowsize)
     
-    def forward(self,x:to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         for layer in self.encoder:
-            x = layer(x)
+            x = layer(x,a)
         x = self.classi(x)
         return x
 
@@ -254,15 +254,15 @@ class spam_CNN(nn.Module):
                                     nn.Linear(tokens_length,1),
                                     nn.GELU())
         
-    def forward(self,x: to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         y = to.clone(x)
         for layer in self.tham:
-            y = layer(y)
+            y = layer(y,a)
         y = self.rham(y)
         z = to.clone(x)
         for layer in self.tspam:
-            z = layer(z)
+            z = layer(z,a)
         z = self.rspam(z)
         return to.concat((y,z),dim=1)
 
@@ -286,7 +286,7 @@ class HRM(nn.Module):
         self.lcycles =  lcycle
         self.hcycles =  hcycle
 
-    def forward(self,x: to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         z_L = self.zl
         z_H = self.zh
@@ -301,9 +301,9 @@ class HRM(nn.Module):
                         z_H = layer(z_H+z_L)
         
         for layer in self.lTF:
-            z_H = layer(z_L+ z_H + x)
+            z_H = layer(z_L+ z_H + x, a)
         for layer in self.hTF:
-            z_L = layer(z_H+ z_L)
+            z_L = layer(z_H+ z_L, a)
         with to.no_grad():
             self.zh = nn.Parameter(z_H.detach())
             self.zl = nn.Parameter(z_L.detach())

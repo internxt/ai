@@ -3,7 +3,7 @@ import torch as to
 from collections import Counter
 import string
 from tqdm import trange
-from constants import PUNCTUATION, PUNCTUATIONR, BOW, BOWSIZE
+from constants import PUNCTUATION, PUNCTUATIONR
 
 def remove_control_chars(stri: str)-> str:
     """Removes non printable strings
