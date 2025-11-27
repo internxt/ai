@@ -37,10 +37,10 @@ def train_encoder_transformer(
         tc.csv_val, bow, rules, tc.length, tokenized = eval(tc.tokenized)
         )
     train_dataloader = DataLoader(
-        train_dataset, batch_size = tc.batch_size, shuffle = True, num_workers = 4, pin_memory = True
+        train_dataset, batch_size = tc.batch_size, shuffle = True, num_workers = tc.numworkers, pin_memory = True
         )
     val_dataloader =  DataLoader(
-        val_dataset, batch_size = tc.batch_size, shuffle = False, pin_memory = True, num_workers = 4
+        val_dataset, batch_size = tc.batch_size, shuffle = False, pin_memory = True, num_workers = tc.numworkers
         )
     pvloss = to.Tensor([2]).to(DEVICE)
     pacc =  to.Tensor([0]).to(DEVICE)
@@ -142,7 +142,7 @@ def test_encoder_transformer(
         tt.csv_test, bow, rules, tt.length, tokenized=eval(tt.tokenized)
         )
     test_dataloader = DataLoader(
-        test_dataset, batch_size = tt.batch_size, pin_memory = True, num_workers=4
+        test_dataset, batch_size = tt.batch_size, pin_memory = True, num_workers= tt.numworkers
         )
     model.to(DEVICE)
     vaccuracy1 : to.Tensor = to.Tensor([0]).to(DEVICE)

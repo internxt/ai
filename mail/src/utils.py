@@ -117,6 +117,7 @@ def bpeBOW(fpath: str, outputDir: str,outputMerges: str,breaks=8000)-> dict:
     full_text = ""
     csvs = pd.read_csv(fpath)
     files_list = csvs["path"]
+    random.shuffle(files_list)
     for path in tqdm(files_list):
         try:
             with open(path,"r", encoding='utf-8') as f:
