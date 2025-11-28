@@ -8,7 +8,8 @@ class traintic(BaseModel):
     nlayers: int
     hidden_dim: int = 512
     number_heads: int = 8
-    length: int 
+    numworkers: int = 4
+    length: int
     batch_size: int
     epochs: int = 100
     lr: float = 1e-5
@@ -28,6 +29,7 @@ class testic(BaseModel):
     nlayers: int
     hidden_dim: int = 512
     number_heads: int = 8
+    numworkers: int = 4
     length: int 
     batch_size: int
     name : str = ""

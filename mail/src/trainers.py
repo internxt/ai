@@ -3,12 +3,46 @@ from tqdm.auto import tqdm
 import torch as to
 from torch import nn
 from torch.utils.data import DataLoader
+from torch.optim.lr_scheduler import SequentialLR
 from torch.utils.tensorboard import SummaryWriter
 from pydanticmodels import traintic, testic
 
-from utils import batch_scores, statsWriter, loadJSON
+from utils import batch_scores, statsWriter, loadJSON, cosine_schedule
 from dataset import tokenDataset
 from constants import DEVICE
+
+def model_epoch(model: nn.Module, loss_fun: nn.Module,dataloader: DataLoader, nloader: int,
+                scores: to.Tensor, train: bool, optimizer: to.optim.Optimizer = None,
+                schedule: SequentialLR = None):
+    """ A model epoch iteration might be for training or testing epochs
+
+    Args:
+        model (to.nn.Module): model to optimize 
+        optimizer (to.optim.Optimizer): optimizer for the model
+        schedule (SequentialLR): scheduler for the optimizer
+        dataloader (DataLoader): dataloader for the data
+        nloader (int): number of steps in epoch
+        scores (to.Tensor): tensor to store scores 
+    """
+    for _, data in enumerate(tqdm(dataloader)):
+        tokens, attention, label, _ , _= data
+        label = label.to(DEVICE)
+        tokens = tokens.to(DEVICE)
+        attention = attention.to(DEVICE)
+        if train:
+            optimizer.zero_grad()
+        pred_label = model(tokens, attention)
+        loss = loss_fun.forward(pred_label,1.*label)
+        [acc,rec,pre,fsc] = batch_scores(pred_label,label)
+        scores[0,0] += loss/nloader; scores[0,1] += loss**2/nloader
+        scores[1,0] += acc/nloader; scores[1,1] += acc**2/nloader
+        scores[2,0] += rec/nloader; scores[2,1] += rec**2/nloader
+        scores[3,0] += pre/nloader; scores[3,1] += pre**2/nloader
+        scores[4,0] += fsc/nloader; scores[4,1] += fsc**2/nloader
+        if train:
+            loss.backward()
+            optimizer.step()
+            schedule.step()
 
 def train_encoder_transformer(
         model : nn.Module, tc : traintic):
@@ -42,83 +76,38 @@ def train_encoder_transformer(
     val_dataloader =  DataLoader(
         val_dataset, batch_size = tc.batch_size, shuffle = False, pin_memory = True, num_workers = tc.numworkers
         )
+    nloader = len(train_dataloader)
+    nvloader = len(val_dataloader)
+    totalsteps = nloader*tc.epochs
     pvloss = to.Tensor([2]).to(DEVICE)
-    pacc =  to.Tensor([0]).to(DEVICE)
     ptloss = to.Tensor([2]).to(DEVICE)
     loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
-    optimizer  = to.optim.Adam(model.parameters(),lr=tc.lr,weight_decay=0.01)
+    optimizer  = to.optim.Adam(model.parameters(),lr=tc.lr)
+    schedule = cosine_schedule(optimizer,int(0.1*totalsteps),totalsteps)
     for i in range(tc.epochs):
         model.train()
-        total_loss : to.Tensor = to.Tensor([0]).to(DEVICE)
-        accuracy1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        accuracy2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        recall1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        recall2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        precision1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        precision2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        fscore1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        fscore2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-        nloader = len(train_dataloader)
-        for _, data in enumerate(tqdm(train_dataloader)):
-            tokens, attention, label, _ , _= data
-            label = label.to(DEVICE)
-            tokens = tokens.to(DEVICE)
-            attention = attention.to(DEVICE)
-            optimizer.zero_grad()
-            pred_label = model(tokens, attention)
-            loss      = loss_fun.forward(pred_label,1.*label)
-            [acc,rec,pre,fsc] = batch_scores(pred_label,label)
-            accuracy1  += acc/nloader; accuracy2 += acc**2/nloader; recall1 += rec/nloader
-            recall2 += rec**2/nloader; precision1 += pre/nloader; precision2 += pre**2/nloader
-            fscore1 += fsc/nloader; fscore2 += fsc**2/nloader; total_loss += loss/nloader
-            loss.backward()
-            optimizer.step()
-                
-        statsWriter(writer,i,nloader,"train",total_loss,
-                    accuracy1,accuracy2,recall1,recall2,precision1,precision2,fscore1,fscore2)
+        scores = to.zeros([5,2]).to(DEVICE)
+        model_epoch(model, loss_fun, train_dataloader, nloader, scores, True, optimizer, schedule)
+        statsWriter(writer,i,nloader,"train",scores)
         model.eval()
         with to.no_grad():
-            total_vloss : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vaccuracy1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vaccuracy2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vrecall1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vrecall2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vprecision1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vprecision2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vfscore1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            vfscore2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-            nvloader = len(val_dataloader)
-            for _, vdata in enumerate(tqdm(val_dataloader)):
-                try:
-                    vtokens, vattention, vlabel,_ , _ = vdata
-                    vlabel= vlabel.to(DEVICE)
-                    vtokens = vtokens.to(DEVICE)
-                    vattention = vattention.to(DEVICE)
-                    vpred_label = model(vtokens,vattention)
-                    vloss = loss_fun.forward(vpred_label,1.*vlabel)
-                    [acc,rec,pre,fsc] = batch_scores(vpred_label,vlabel)
-                    vaccuracy1  += acc/nvloader; vaccuracy2 += acc**2/nvloader; vrecall1 += rec/nvloader
-                    vrecall2 += rec**2/nvloader; vprecision1 += pre/nvloader; vprecision2 += pre**2/nvloader
-                    vfscore1 += fsc/nvloader; vfscore2 += fsc**2/nvloader; total_vloss += vloss/nvloader
-                except:
-                    pass
-        if total_vloss < pvloss or vaccuracy1/(vaccuracy2-vaccuracy1**2)**0.5 > pacc:
+            vscores = to.zeros([5,2]).to(DEVICE)
+            model_epoch(model, loss_fun, val_dataloader, nvloader, vscores, False)
+        if vscores[0,0] < pvloss :
             to.save(model.state_dict(), "data/pt_models/{}.pt".format(name))
-            pvloss = total_vloss
-            pacc = vaccuracy1/(vaccuracy2-vaccuracy1**2)**0.5
-        statsWriter(writer,i,nvloader,"validation",total_vloss,
-                    vaccuracy1,vaccuracy2,vrecall1,vrecall2,vprecision1,vprecision2,vfscore1,vfscore2)
-        epsilon = to.abs(total_loss-ptloss)
-        ptloss = total_loss
+            pvloss = vscores[0,0]
+        statsWriter(writer, i, nvloader, "validation", vscores)
+        epsilon = to.abs(scores[0,0]-ptloss)
+        ptloss = scores[0,0]
         writer.add_scalar('train/Error', epsilon.detach().item(),(i+1)*len(train_dataloader)+1)
         print("Epoch: {}, train_loss: {},  val_loss: {}, train_accuracy : {} ± {}, val_accuracy : {} ± {} ".format(
-            i, 
-            round(total_loss.item(),5),
-            round(total_vloss.item(),5),
-            round(accuracy1.item(),5),
-            round((1.96*(accuracy2-accuracy1**2)**0.5).item(),5),
-            round(vaccuracy1.item(),5),
-            round((1.96*(vaccuracy2-vaccuracy1**2)**0.5).item(),5),))
+            i,
+            round(scores[0,0].item(),5),
+            round(vscores[0,0].item(),5),
+            round(scores[1,0].item(),5),
+            round((1.96*scores[1,1]).item(),5),
+            round(vscores[1,0].item(),5),
+            round((1.96*vscores[1,1]).item(),5),))
         if epsilon.detach().item() < tc.eps:
             print("Error tolerance met. Finishing training...")
             break 
@@ -139,55 +128,28 @@ def test_encoder_transformer(
     rules = loadJSON(tt.bowrules)
     os.makedirs("data/pt_models",exist_ok=True)
     test_dataset    = tokenDataset(
-        tt.csv_test, bow, rules, tt.length, tokenized=eval(tt.tokenized)
+        tt.csv_test, bow, rules, tt.length, tokenized = eval(tt.tokenized)
         )
     test_dataloader = DataLoader(
         test_dataset, batch_size = tt.batch_size, pin_memory = True, num_workers= tt.numworkers
         )
+    nvloader = len(test_dataloader)
     model.to(DEVICE)
-    vaccuracy1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    vaccuracy2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    vrecall1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    vrecall2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    vprecision1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    vprecision2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    vfscore1 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    vfscore2 : to.Tensor = to.Tensor([0]).to(DEVICE)
-    loss_fun = nn.CrossEntropyLoss()
+    loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     with to.no_grad():
-        total_vloss : to.Tensor = to.Tensor([0]).to(DEVICE)
-        nloader = len(test_dataloader)
-        for _, vdata in enumerate(tqdm(test_dataloader)):
-            try:
-                vtokens, vattention, vlabel, _, _ = vdata
-                volabel = vlabel.to(DEVICE)
-                vtokens = vtokens.to(DEVICE)
-                vattention = vattention.to(DEVICE)
-                vpred_label = model(vtokens,vattention)
-                vloss = loss_fun.forward(vpred_label,1.*volabel)
-                total_vloss += vloss/len(test_dataloader)
-                [acc,rec,pre,fsc] = batch_scores(vpred_label,volabel)
-                vaccuracy1  += acc/nloader; vaccuracy2 += acc**2/nloader; vrecall1 += rec/nloader
-                vrecall2 += rec**2/nloader; vprecision1 += pre/nloader; vprecision2 += pre**2/nloader
-                vfscore1 += fsc/nloader; vfscore2 += fsc**2/nloader; total_vloss += vloss/nloader
-            except:
-                pass
-        vacc_std  =(vaccuracy2-vaccuracy1**2)**0.5
-        vrec_std  =(vrecall2-vrecall1**2)**0.5
-        vprec_std =(vprecision2-vprecision1**2)**0.5
-        vf_std    =(vfscore2-vfscore1**2)**0.5
+        vscores = to.zeros([5,2]).to(DEVICE)
+        model_epoch(model, loss_fun, test_dataloader, nvloader, vscores, False)
         print(" test_loss: {},  test_acc: {} ± {}, test_recall : {} ± {}, test_prec : {} ± {} , test_f : {} ± {}  ".format(
-            round(total_vloss.item(),5),
-            round(vaccuracy1.item(),5),
-            round(1.96*vacc_std.item(),5),
-            round(vrecall1.item(),5),
-            round(1.96*vrec_std.item(),5),
-            round((vprecision1).item(),5),
-            round((1.96*vprec_std).item(),5),
-            round((vfscore1).item(),5),
-            round((1.96*vf_std).item(),5),
-            ))
-    return total_vloss
+                round(vscores[0,0].item(),5),
+                round(vscores[1,0].item(),5),
+                round((1.96*vscores[1,1]).item(),5),
+                round(vscores[2,0].item(),5),
+                round((1.96*vscores[2,1]).item(),5),
+                round(vscores[3,0].item(),5),
+                round((1.96*vscores[3,1]).item(),5),
+                round(vscores[4,0].item(),5),
+                round((1.96*vscores[4,1]).item(),5),))
+    return vscores[0,0]
 
 def pretrain_encoder(
         model: nn.Module, tc: traintic):
@@ -210,10 +172,10 @@ def pretrain_encoder(
     train_dataset    = tokenDataset (tc.csv_train, bow, ru, tc.length, True, tokenized = eval(tc.tokenized))
     val_dataset      = tokenDataset (tc.csv_val, bow, ru, tc.length, True, tokenized = eval(tc.tokenized))
     train_dataloader = DataLoader(
-        train_dataset, batch_size= tc.batch_size, shuffle=True, num_workers=4, pin_memory=True
+        train_dataset, batch_size= tc.batch_size, shuffle=True, num_workers=tc.numworkers, pin_memory=True
         )
     val_dataloader =  DataLoader(
-        val_dataset ,batch_size = tc.batch_size, shuffle=False, pin_memory=True, num_workers=4
+        val_dataset ,batch_size = tc.batch_size, shuffle=False, pin_memory=True, num_workers=tc.numworkers
         )
     pvloss = to.Tensor([2]).to(DEVICE)
     ptloss = to.Tensor([2]).to(DEVICE)

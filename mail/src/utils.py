@@ -8,6 +8,39 @@ import pandas as pd
 import wikipedia
 from tokenizer import  bpeTokenizer_train
 
+from torch.optim.lr_scheduler import CosineAnnealingLR, SequentialLR, LinearLR
+
+def cosine_schedule(optimizer : to.optim.Optimizer, num_warmup_steps: int , num_training_steps: int) -> SequentialLR :
+    """ Cosine scheduler with linear warmup for optimizer
+
+    Args:
+        optimizer (to.optim.Optimizer): Pytorch optimizer
+        num_warmup_steps (int): warmup steps 
+        num_training_steps (int): number maximum of training steps
+
+    Returns:
+        SequentialLR: learning rate schedule
+    """
+    warmup_scheduler = LinearLR(
+        optimizer,
+        start_factor=0.001,
+        end_factor=1.0,
+        total_iters=num_warmup_steps
+    )
+
+    cosine_scheduler = CosineAnnealingLR(
+        optimizer,
+        T_max=num_training_steps - num_warmup_steps,
+        eta_min=0
+        )
+
+    scheduler = SequentialLR(
+        optimizer,
+        schedulers=[warmup_scheduler, cosine_scheduler],
+        milestones=[num_warmup_steps]
+    )
+    return scheduler
+
 def dataset_augmentation(csvfolders: str, cuts=2):
     """Increases the size of the sample datasets by adding cut versions of the txt files
 
@@ -185,20 +218,20 @@ def batch_scores(prediction_d:to.Tensor, target_d:to.Tensor)-> list:
         fscore = 0
     return [accuracy, recall, precision, fscore]
 
-def statsWriter(writer, i:int, nloader:int, case: str, total_loss: to.Tensor, accuracy1: to.Tensor, accuracy2: to.Tensor,
-                recall1: to.Tensor, recall2: to.Tensor, precision1: to.Tensor, precision2: to.Tensor,
-                fscore1: to.Tensor, fscore2: to.Tensor):
+def statsWriter(writer, i:int, nloader:int, case: str, scores: to.Tensor):
     """ Helps with writing all the relevant information form the training process into the logger
     """
-    acc_std  =(accuracy2-accuracy1**2)**0.5
-    rec_std  =(recall2-recall1**2)**0.5
-    prec_std =(precision2-precision1**2)**0.5
-    f_std    =(fscore2-fscore1**2)**0.5
-    writer.add_scalar(case+"/MeanCrossEntropy",total_loss.detach().item(),(i+1)*nloader+1)
-    writer.add_scalar(case+"/Accuracy",accuracy1.detach().item(),(i+1)*nloader+1)
-    writer.add_scalar(case+"/Recall",recall1.detach().item(),(i+1)*nloader+1)
-    writer.add_scalar(case+"/Precision",precision1.detach().item(),(i+1)*nloader+1)
-    writer.add_scalar(case+"/Fscore",fscore1.detach().item(),(i+1)*nloader+1)
+    loss_std =(scores[0,1]-scores[0,0]**2)**0.5
+    acc_std  =(scores[1,1]-scores[1,0]**2)**0.5
+    rec_std  =(scores[2,1]-scores[2,0]**2)**0.5
+    prec_std =(scores[3,1]-scores[3,0]**2)**0.5
+    f_std    =(scores[4,1]-scores[4,0]**2)**0.5
+    writer.add_scalar(case+"/MCE",scores[0,0].detach().item(),(i+1)*nloader+1)
+    writer.add_scalar(case+"/Accuracy",scores[1,0].detach().item(),(i+1)*nloader+1)
+    writer.add_scalar(case+"/Recall",scores[2,0].detach().item(),(i+1)*nloader+1)
+    writer.add_scalar(case+"/Precision",scores[3,0].detach().item(),(i+1)*nloader+1)
+    writer.add_scalar(case+"/Fscore",scores[4,0].detach().item(),(i+1)*nloader+1)
+    writer.add_scalar(case+"/MCE_std",loss_std.detach().item(),(i+1)*nloader+1)
     writer.add_scalar(case+"/Accuracy_std",acc_std.detach().item(),(i+1)*nloader+1)
     writer.add_scalar(case+"/Recall_std",rec_std.detach().item(),(i+1)*nloader+1)
     writer.add_scalar(case+"/Precision_std",prec_std.detach().item(),(i+1)*nloader+1)
