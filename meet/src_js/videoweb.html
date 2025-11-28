@@ -17,10 +17,12 @@
       </div>
     </div>
     <div class="media">
-        <h3>Original Image</h3>
-        <video id="video" autoplay></video>
-        <h3>Processed Image</h3>
-        <canvas id="decoded"></canvas>
+        <table>
+            <th></th><h3>Original Image</h3> </th>
+            <th><h3>Processed Image</h3></th>
+            <td><video id="video" autoplay></video></td>
+            <td><canvas id="decoded"></canvas></td>
+        </table>
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
     <script src="channels.js"></script>
     <script src="videoweb.js" type="module"></script>
