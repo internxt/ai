@@ -97,7 +97,7 @@ def train_encoder_transformer(
         epsilon = to.abs(scores[0,0]-ptloss)
         ptloss = scores[0,0]
         writer.add_scalar('train/Error', epsilon.detach().item(),(i+1)*len(train_dataloader)+1)
-        report_stats(i,scores,vscores)
+        report_stats(i,vscores,scores)
         if epsilon.detach().item() < tc.eps:
             print("Error tolerance met. Finishing training...")
             break
