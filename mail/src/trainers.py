@@ -7,7 +7,7 @@ from torch.optim.lr_scheduler import SequentialLR
 from torch.utils.tensorboard import SummaryWriter
 from pydanticmodels import traintic, testic
 
-from utils import batch_scores, statsWriter, loadJSON, cosine_schedule
+from utils import batch_scores, statsWriter, loadJSON, cosine_schedule, report_stats
 from dataset import tokenDataset
 from constants import DEVICE
 
@@ -60,9 +60,6 @@ def train_encoder_transformer(
     name = tc.name
     if tc.name == "":
         name = "prueba"
-    name=name+"_nl_{}_s_{}_d_{}_h_{}_l_{}".format(
-        tc.nlayers, len(bow), tc.hidden_dim, tc.number_heads, tc.length
-        )
     writer = SummaryWriter("data/runs/"+name)
     train_dataset    = tokenDataset(
         tc.csv_train, bow,rules, tc.length, tokenized = eval(tc.tokenized), masking=True
@@ -79,8 +76,8 @@ def train_encoder_transformer(
     nloader = len(train_dataloader)
     nvloader = len(val_dataloader)
     totalsteps = nloader*tc.epochs
-    pvloss = to.Tensor([2]).to(DEVICE)
-    ptloss = to.Tensor([2]).to(DEVICE)
+    pvloss = to.Tensor([to.inf]).to(DEVICE)
+    ptloss = to.Tensor([to.inf]).to(DEVICE)
     loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     optimizer  = to.optim.Adam(model.parameters(),lr=tc.lr)
     schedule = cosine_schedule(optimizer,int(0.1*totalsteps),totalsteps)
@@ -100,17 +97,10 @@ def train_encoder_transformer(
         epsilon = to.abs(scores[0,0]-ptloss)
         ptloss = scores[0,0]
         writer.add_scalar('train/Error', epsilon.detach().item(),(i+1)*len(train_dataloader)+1)
-        print("Epoch: {}, train_loss: {},  val_loss: {}, train_accuracy : {} ± {}, val_accuracy : {} ± {} ".format(
-            i,
-            round(scores[0,0].item(),5),
-            round(vscores[0,0].item(),5),
-            round(scores[1,0].item(),5),
-            round((1.96*scores[1,1]).item(),5),
-            round(vscores[1,0].item(),5),
-            round((1.96*vscores[1,1]).item(),5),))
+        report_stats(i,scores,vscores)
         if epsilon.detach().item() < tc.eps:
             print("Error tolerance met. Finishing training...")
-            break 
+            break
 
 def test_encoder_transformer(
         model:nn.Module, tt: testic ):
@@ -139,16 +129,7 @@ def test_encoder_transformer(
     with to.no_grad():
         vscores = to.zeros([5,2]).to(DEVICE)
         model_epoch(model, loss_fun, test_dataloader, nvloader, vscores, False)
-        print(" test_loss: {},  test_acc: {} ± {}, test_recall : {} ± {}, test_prec : {} ± {} , test_f : {} ± {}  ".format(
-                round(vscores[0,0].item(),5),
-                round(vscores[1,0].item(),5),
-                round((1.96*vscores[1,1]).item(),5),
-                round(vscores[2,0].item(),5),
-                round((1.96*vscores[2,1]).item(),5),
-                round(vscores[3,0].item(),5),
-                round((1.96*vscores[3,1]).item(),5),
-                round(vscores[4,0].item(),5),
-                round((1.96*vscores[4,1]).item(),5),))
+        report_stats(0,vscores)
     return vscores[0,0]
 
 def pretrain_encoder(

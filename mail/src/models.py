@@ -13,6 +13,17 @@ class languageEmbedding(nn.Module):
     def forward(self,indexes: to.Tensor):
         return self.inputEmbedding[indexes]+self.pE
 
+class feedForward(nn.Module):
+
+    def __init__(self,model_dimension):
+        super(feedForward,self).__init__()
+        self.sequence = nn.Sequential(nn.Linear(model_dimension,model_dimension*4),
+                                      nn.GELU(),
+                                      nn.Linear(model_dimension*4,model_dimension))
+
+    def forward(self,x: to.Tensor):
+        return self.sequence(x)
+
 class tranEncoderx1(nn.Module):
 
     def __init__(self,model_dimension:int, nheads:int):
@@ -54,26 +65,15 @@ class tranDecoderx1(nn.Module):
         x = self.normfeed(self.dropout3(x)+w)
         return x
 
-class feedForward(nn.Module):
-
-    def __init__(self,model_dimension):
-        super(feedForward,self).__init__()
-        self.sequence = nn.Sequential(nn.Linear(model_dimension,model_dimension*4),
-                                      nn.GELU(),
-                                      nn.Linear(model_dimension*4,model_dimension))
-
-    def forward(self,x: to.Tensor):
-        return self.sequence(x)
-
 class spamClassifier(nn.Module):
 
-    def __init__(self,tokens_length:int, model_dimension: int):
+    def __init__(self,tokens_length:int, model_dimension: int, classes: int = 2):
         super(spamClassifier,self).__init__()
         self.dropout = nn.Dropout(0.1)
         self.classifier = nn.Sequential(nn.Conv1d(tokens_length,1,3,padding=1),
                                         nn.GELU(),
                                         nn.Flatten(),
-                                        nn.Linear(model_dimension, 2))
+                                        nn.Linear(model_dimension, classes))
 
     def forward(self,x):
         return self.classifier(self.dropout(x))
@@ -95,11 +95,11 @@ class preEncoderNaive(nn.Module):
 
 class spamDetectorNaive(nn.Module):
 
-    def __init__(self,n_layers: int,bow_size:int,model_size:int, nheads: int, tokens_length:int):
+    def __init__(self,n_layers: int,bow_size:int,model_size: int, nheads: int, tokens_length: int, classe: int = 2):
         super(spamDetectorNaive,self).__init__()
-        self.embedding = languageEmbedding(bow_size,tokens_length,model_size)
+        self.embedding = languageEmbedding(bow_size, tokens_length, model_size)
         self.layers = nn.ModuleList([tranEncoderx1(model_size, nheads) for i in range(n_layers)])
-        self.classifier = spamClassifier(tokens_length,model_size)
+        self.classifier = spamClassifier(tokens_length, model_size, classe)
     
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
@@ -129,13 +129,13 @@ class preTransformer(nn.Module):
         return x
 
 class spamDetectorSMS(nn.Module):
-    def __init__(self,n_layers: int,bow_size:int,model_size:int, nheads: int, tokens_length:int):
+    def __init__(self,n_layers: int,bow_size:int,model_size:int, nheads: int, tokens_length:int, classe: int = 2):
         super(spamDetectorSMS,self).__init__()
         self.embedding  = languageEmbedding(bow_size,tokens_length,model_size)
         self.memory =  nn.Parameter(2*to.rand([1,tokens_length,model_size])-1)
         self.layers_encoder = nn.ModuleList([tranEncoderx1(model_size,nheads)for _ in range(n_layers)])
         self.layers_decoder = nn.ModuleList([tranDecoderx1(model_size,nheads) for _ in range(n_layers)])
-        self.classifier = spamClassifier(tokens_length,model_size)
+        self.classifier = spamClassifier(tokens_length,model_size,classe)
     
     def forward(self,x :to.Tensor, a: to.Tensor):
         x = self.embedding(x)
@@ -164,13 +164,13 @@ class preEncoder(nn.Module):
 
 class spamDetector(nn.Module):
 
-    def __init__(self,n_layers: int, tokens_length: int, model_dimension:int, nheads:int, bowsize:int):
+    def __init__(self,n_layers: int, tokens_length: int, model_dimension:int, nheads:int, bowsize:int, classe : int = 2):
         super(spamDetector,self).__init__()
         self.pE = nn.Parameter(positional_encoding(tokens_length,model_dimension),requires_grad=False)
         self.embedding = nn.Embedding(bowsize,model_dimension)
         encoder_layer = nn.TransformerEncoderLayer(d_model=model_dimension, nhead=nheads)
-        self.transformer =  nn.TransformerEncoder(encoder_layer, num_layers=n_layers) 
-        self.classifier = spamClassifier(tokens_length,model_dimension)
+        self.transformer =  nn.TransformerEncoder(encoder_layer, num_layers=n_layers)
+        self.classifier = spamClassifier(tokens_length,model_dimension,classe )
     
     def forward(self,x:to.Tensor):
         x = x.long()
@@ -269,7 +269,7 @@ class spam_CNN(nn.Module):
 class HRM(nn.Module):
 
     def __init__(self,n_layers: int,bow_size:int,model_size:int, 
-                 nheads: int, tokens_length:int, lcycle : int =2, hcycle: int=2):
+                 nheads: int, tokens_length:int, lcycle : int =2, hcycle: int=2, classe :int = 2):
         super(HRM,self).__init__()
         self.embedding  = languageEmbedding(bow_size,tokens_length,model_size)
         self.hTF = nn.ModuleList([tranEncoderx1(model_size,nheads)for _ in range(n_layers)])
@@ -282,7 +282,7 @@ class HRM(nn.Module):
             to.zeros([1,tokens_length,model_size]),
             to.ones([1,tokens_length,model_size]),
         ),requires_grad=False)
-        self.classifier = spamClassifier(tokens_length,model_size)
+        self.classifier = spamClassifier(tokens_length,model_size,classe)
         self.lcycles =  lcycle
         self.hcycles =  hcycle
 

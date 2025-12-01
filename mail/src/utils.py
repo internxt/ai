@@ -237,6 +237,56 @@ def statsWriter(writer, i:int, nloader:int, case: str, scores: to.Tensor):
     writer.add_scalar(case+"/Precision_std",prec_std.detach().item(),(i+1)*nloader+1)
     writer.add_scalar(case+"/Fscore_std",f_std.detach().item(),(i+1)*nloader+1)
 
+def report_stats(epoch: int, vscores: to.Tensor, scores: to.Tensor = None, p: int = 3):
+    """Prints stats for the current epoch
+
+    Args:
+        epoch (int): epoch index
+        scores (to.Tensor): tensor containing training scores
+        scores (to.Tensor): tensor containing validation scores
+        p (int): report significance digits
+    """
+
+    vloss_std =(vscores[0,1]-vscores[0,0]**2)**0.5
+    vacc_std  =(vscores[1,1]-vscores[1,0]**2)**0.5
+    vrec_std  =(vscores[2,1]-vscores[2,0]**2)**0.5
+    vprec_std =(vscores[3,1]-vscores[3,0]**2)**0.5
+    vf_std    =(vscores[4,1]-vscores[4,0]**2)**0.5
+    if scores != None:
+        loss_std =(scores[0,1]-scores[0,0]**2)**0.5
+        acc_std  =(scores[1,1]-scores[1,0]**2)**0.5
+        rec_std  =(scores[2,1]-scores[2,0]**2)**0.5
+        prec_std =(scores[3,1]-scores[3,0]**2)**0.5
+        f_std    =(scores[4,1]-scores[4,0]**2)**0.5
+        print('Epoch: {}'.format(epoch))
+        print('*'*10)
+        print('train_loss: {}± {},  val_loss: {} ± {}'.format(
+            round(scores[0,0].item(),p), round(1.96*loss_std.item(),p),
+            round(vscores[0,0].item(),p), round(1.96*vloss_std.item(),p)))
+        print('train_acc: {}± {},  val_acc: {} ± {}'.format(
+            round(scores[1,0].item(),p), round(1.96*acc_std.item(),p),
+            round(vscores[1,0].item(),p), round(1.96*vacc_std.item(),p)))
+        print('train_recc: {}± {},  val_recc: {} ± {}'.format(
+            round(scores[2,0].item(),p), round(1.96*rec_std.item(),p),
+            round(vscores[2,0].item(),p), round(1.96*vrec_std.item(),p)))
+        print('train_prec: {}± {},  val_prec: {} ± {}'.format(
+            round(scores[3,0].item(),p), round(1.96*prec_std.item(),p),
+            round(vscores[3,0].item(),p), round(1.96*vprec_std.item(),p)))
+        print('train_f: {}± {},  val_f: {} ± {}'.format(
+            round(scores[4,0].item(),p), round(1.96*f_std.item(),p),
+            round(vscores[4,0].item(),p), round(1.96*vf_std.item(),p)))
+    else:
+        print("Test_loss: {},  test_acc: {} ± {}, test_recall : {} ± {}, test_prec : {} ± {} , test_f : {} ± {}  ".format(
+        round(vscores[0,0].item(),p),
+        round(vscores[1,0].item(),p),
+        round((1.96*vacc_std).item(),p),
+        round(vscores[2,0].item(),p),
+        round((1.96*vrec_std).item(),p),
+        round(vscores[3,0].item(),p),
+        round((1.96*vprec_std).item(),p),
+        round(vscores[4,0].item(),5),
+        round((1.96*vf_std).item(),p),))
+    
 def build_csv(folderJsonpath: str,build=True):
     """Builds csv for training, validation and testing
 

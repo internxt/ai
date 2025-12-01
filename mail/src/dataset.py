@@ -427,7 +427,7 @@ class tokenDataset(Dataset):
             mask_tokens[args1] = int(self.dictionary["<mask>"])
             mask_tokens[args2] = (to.randint(self.bowsize,(len(args2),))[:,None]).long()
         attention_mask_mask = to.Tensor([
-            -1e10 if (x == self.dictionary["<pad>"] or x == self.dictionary["<mask>"])
+            -1e6 if (x == self.dictionary["<pad>"] or x == self.dictionary["<mask>"])
                                     else 0 for x in mask_tokens
                                     ])
         nlabel = 0

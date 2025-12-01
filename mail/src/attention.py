@@ -6,6 +6,7 @@ class SDPAttention(nn.Module):
     def __init__(self):
         super(SDPAttention,self).__init__()
         self.softmax = nn.Softmax(-1)
+        self.dropout = nn.Dropout(0.1)
 
     
     def forward(self, Q : to.Tensor,K : to.Tensor ,V : to.Tensor, A: to.Tensor, DK : float):
@@ -22,7 +23,7 @@ class SDPAttention(nn.Module):
         """
         K = K.permute(0,1,3,2)
         x = to.matmul(Q,K)/DK**0.5 + A
-        x = to.matmul(self.softmax(x),V)
+        x = to.matmul(self.dropout(self.softmax(x)),V)
         return x
     
 class MHAttention(nn.Module):
@@ -34,10 +35,10 @@ class MHAttention(nn.Module):
         self.dimension = model_dimension
         self.ldim = int(model_dimension//nheads)
         assert self.ldim*nheads == self.dimension
-        self.Wq = nn.Parameter(to.rand([nheads,self.dimension,self.ldim])*2*(self.dimension)**-2-(self.dimension)**-2)
-        self.Wk = nn.Parameter(to.rand([nheads,self.dimension,self.ldim])*2*(self.dimension)**-2-(self.dimension)**-2)
-        self.Wv = nn.Parameter(to.rand([nheads,self.dimension,self.ldim])*2*(self.dimension)**-2-(self.dimension)**-2)
-        self.Wo = nn.Linear(model_dimension, model_dimension,bias=False)
+        self.Wq = nn.Linear(model_dimension, model_dimension, bias = False)
+        self.Wk = nn.Linear(model_dimension, model_dimension, bias = False)
+        self.Wv = nn.Linear(model_dimension, model_dimension, bias = False)
+        self.Wo = nn.Linear(model_dimension, model_dimension, bias = False)
 
     def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
         """ Scaled dot product attention mechanism 
@@ -51,14 +52,10 @@ class MHAttention(nn.Module):
             to.Tensor: Attention output 1xDMODEL
         """
         BQ, TQ, _ = Q.shape
-        BK, TK, _ = K.shape
         BV, TV, _ = V.shape
-        Q = Q.reshape(BQ,1,TQ,self.dimension)
-        V = V.reshape(BV,1,TV,self.dimension)
-        K = K.reshape(BK,1,TK,self.dimension)
-        Q_proj = to.matmul(Q,self.Wq)
-        K_proj = to.matmul(K,self.Wk)
-        V_proj = to.matmul(V,self.Wv)
+        Q_proj = self.Wq(Q).view(BQ,TQ,self.nheads,self.ldim).transpose(1, 2)
+        K_proj = self.Wk(K).view(BQ,TQ,self.nheads,self.ldim).transpose(1, 2)
+        V_proj = self.Wv(V).view(BQ,TQ,self.nheads,self.ldim).transpose(1, 2)
         A = A.repeat([1,TQ]).reshape([BQ,TQ,TQ]).transpose(1,2)[:,None,:,:]
         x = self.attention(Q_proj, K_proj, V_proj,A,self.ldim)
         x = x.transpose(1,2).reshape([BV,TV,self.dimension])
