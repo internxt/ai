@@ -1,0 +1,47 @@
+{
+    "bowpath":   "/path/to/your/bow.json",
+    "bowrules":  "/path/to/your/bow/rules.json",
+    "nlayers": 1,
+    "hidden_dim": 32,
+    "number_heads": 2,
+    "length": 25,
+    "mode": "spam_nav",
+    "pretraining": {
+        "csv_train": "/path/to/your/training.csv",
+        "csv_val":   "/path/to/your/validation.csv",
+        "numworkers" : 8,
+        "batch_size": 40,
+        "epochs": 4,
+        "lr": 1e-04,
+        "eps": 1e-07,
+        "name": "preprueba",
+        "tokenized": "True",
+        "checkpoint": ""
+    },
+    "training": {
+        "csv_train": "/path/to/your/training.csv",
+        "csv_val":   "/path/to/your/validation.csv",
+        "numworkers" : 8,
+        "batch_size": 40,
+        "epochs": 40,
+        "lr": 1e-05,
+        "eps": 1e-07,
+        "name": "prueba",
+        "tokenized": "True",
+        "checkpoint": "",
+        "precheckpoint": "/path/to/your/preprueba.pt"
+    },
+    "testing": {
+        "csv_test":  "/path/to/your/testing.csv",
+        "numworkers": 8,
+        "batch_size": 40,
+        "tokenized": "True",
+        "checkpoint":  "/path/to/your/prueba.pt"
+    },
+    "exporting": {
+        "checkpoint": "/path/to/your/prueba.pt",
+        "ouputonnx": "/dir/where/onnx/is/saved",
+        "opset": 20,
+        "name": "pruebaonnx"   
+    }
+}
