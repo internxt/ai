@@ -108,7 +108,7 @@ def training(config: str):
         elif cf.mode=="hrm":
             print("The model does not need pretraining")
         del premod
-    train_encoder_transformer(model,cf.training)
+    train_encoder_transformer(model,cf)
 
 @click.command()
 @click.option('--config',help = "Path to your testing JSON config file",required=True)
@@ -145,34 +145,35 @@ def onnExport(config: str):
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
-    os.makedirs(cf.training.ouputonnx,exist_ok=True)
-    outputname = os.path.join(cf.training.ouputonnx,cf.training.name+".onnx")
+    os.makedirs(cf.exporting.ouputonnx,exist_ok=True)
+    outputname = os.path.join(cf.exporting.ouputonnx,cf.exporting.name+".onnx")
     model = None
     if cf.mode == "spam_nav":
-        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "cnn":
-        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     try:
-        model.load_state_dict(to.load(cf.training.checkpoint,weights_only=True,map_location=to.device('cpu')))
-        print("CHECKPOINT LOADED: "+ cf.training.checkpoint)
+        model.load_state_dict(to.load(cf.exporting.checkpoint,weights_only=True,map_location=to.device('cpu')))
+        print("CHECKPOINT LOADED: "+ cf.exporting.checkpoint)
     except Exception as e:
         print("Model not loaded because: "+ e.__str__)
     model.eval()
-    dummy_input = to.zeros([1,cf.length]).long()
+    dummy_input = (to.zeros([1,cf.length]).long(), to.ones([1,cf.length]))
     to.onnx.export(
         model,
         dummy_input, outputname,
-        input_names=['input'],
+        input_names=['input','attention'],
         output_names= ['output'],
-        opset_version=cf.training.opset,
+        opset_version=cf.exporting.opset,
         dynamic_axes={
         "input": {0:"batch",1:"ntokens"}, 
         "output": {0:"batch",1:"label"}
         },
+        dynamo=False,
         do_constant_folding=True
     )
 

@@ -11,3 +11,5 @@ optimum==1.26.1
 wikipedia==1.4.0
 scikit-learn==1.7.0
 pydantic==2.12.4
+onnxruntime==1.23.2
+onnxscript==0.5.6

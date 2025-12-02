@@ -24,16 +24,19 @@ class traintic(BaseModel):
     tokenized: str = True
     checkpoint: str = ""
     precheckpoint: str = ""
-    ouputonnx: str
-    opset : int
 
 class testic(BaseModel):
     csv_test: str
     numworkers: int = 4
     batch_size: int
-    name : str = ""
     tokenized: str = True
     checkpoint: str
+
+class exportic(BaseModel):
+    checkpoint: str = ""
+    ouputonnx: str
+    opset : int
+    name: str = "prueba"
 
 class configall(BaseModel):
     bowpath: str
@@ -46,3 +49,4 @@ class configall(BaseModel):
     pretraining: pretraintic
     training: traintic
     testing: testic
+    exporting: exportic
