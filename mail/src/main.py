@@ -17,7 +17,7 @@ def preTraining(config: str):
     """RoBERTa pre-training phase
     """
     configjson = loadJSON(config)
-    cf = traintic(**configjson)
+    cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     if cf.mode == "spam":
         model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
@@ -30,9 +30,9 @@ def preTraining(config: str):
     elif cf.mode == "hrm":
         print("HRM does not need pretraining")
         return
-    if len(cf.precheckpoint)> 0:
+    if len(cf.pretraining.checkpoint)> 0:
         try:
-            model.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
+            model.load_state_dict(to.load(cf.pretraining.checkpoint,weights_only=True))
             print("CHECKPOINT LOADED")
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
@@ -44,7 +44,7 @@ def training(config: str):
     """ RoBERTa model training phase
     """
     configjson = loadJSON(config)
-    cf = traintic(**configjson)
+    cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     loaded = False
     if cf.mode == "spam":
@@ -57,58 +57,58 @@ def training(config: str):
         model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
-    if len(cf.checkpoint)> 0:
+    if len(cf.training.checkpoint)> 0:
         try:
-            model.load_state_dict(to.load(cf.checkpoint, weights_only=True))
+            model.load_state_dict(to.load(cf.training.checkpoint, weights_only=True))
             loaded = True
-            print("CHECKPOINT LOADED: "+ cf.checkpoint)
+            print("CHECKPOINT LOADED: "+ cf.training.checkpoint)
         except Exception as error:
             print(f"Error loading the model : {error.__str__()}")
-    if len(cf.precheckpoint) > 0 and loaded is False:
+    if len(cf.training.precheckpoint) > 0 and loaded is False:
         premod=None
         if cf.mode == "spam":
             premod = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
             try:
-                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
+                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.transformer = premod.transformer
-                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "spam_nav":
             premod = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
             try:
-                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
+                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.layers = premod.layers
-                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "transformer":
             premod = preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
             try:
-                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
+                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.memory = premod.memory
                 model.layers_decoder = premod.layers_decoder
                 model.layers_encoder = premod.layers_encoder
-                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "cnn":
             premod =  prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
             try:
-                premod.load_state_dict(to.load(cf.precheckpoint,weights_only=True))
+                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
                 model.tham = premod.encoder
                 model.tspam = premod.encoder
-                print("PRE-TRAINED MODEL LOADED: "+ cf.precheckpoint)
+                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode=="hrm":
             print("The model does not need pretraining")
         del premod
-    train_encoder_transformer(model,cf)
+    train_encoder_transformer(model,cf.training)
 
 @click.command()
 @click.option('--config',help = "Path to your testing JSON config file",required=True)
@@ -116,7 +116,7 @@ def testing(config:str):
     """ Testing models phase
     """
     configjson = loadJSON(config)
-    cf = testic(**configjson)
+    cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     model= None
     if cf.mode == "spam":
@@ -129,10 +129,10 @@ def testing(config:str):
         model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
-    if len(cf.checkpoint)> 0:
+    if len(cf.testing.checkpoint)> 0:
         try:
-            model.load_state_dict(to.load(cf.checkpoint,weights_only=True))
-            print("CHECKPOINT LOADED: "+ cf.checkpoint)
+            model.load_state_dict(to.load(cf.testing.checkpoint,weights_only=True))
+            print("CHECKPOINT LOADED: "+ cf.testing.checkpoint)
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
     test_encoder_transformer(model,cf)
@@ -143,10 +143,10 @@ def onnExport(config: str):
     """ Exports Onnx models, only for spam_nav 
     """
     configjson = loadJSON(config)
-    cf = traintic(**configjson)
+    cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
-    os.makedirs(cf.ouputonnx,exist_ok=True)
-    outputname = os.path.join(cf.ouputonnx,cf.name+".onnx")
+    os.makedirs(cf.training.ouputonnx,exist_ok=True)
+    outputname = os.path.join(cf.training.ouputonnx,cf.training.name+".onnx")
     model = None
     if cf.mode == "spam_nav":
         model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
@@ -157,18 +157,18 @@ def onnExport(config: str):
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
     try:
-        model.load_state_dict(to.load(cf.checkpoint,weights_only=True,map_location=to.device('cpu')))
-        print("CHECKPOINT LOADED: "+ cf.checkpoint)
+        model.load_state_dict(to.load(cf.training.checkpoint,weights_only=True,map_location=to.device('cpu')))
+        print("CHECKPOINT LOADED: "+ cf.training.checkpoint)
     except Exception as e:
         print("Model not loaded because: "+ e.__str__)
     model.eval()
     dummy_input = to.zeros([1,cf.length]).long()
     to.onnx.export(
-        model, 
+        model,
         dummy_input, outputname,
         input_names=['input'],
         output_names= ['output'],
-        opset_version=cf.opset,
+        opset_version=cf.training.opset,
         dynamic_axes={
         "input": {0:"batch",1:"ntokens"}, 
         "output": {0:"batch",1:"label"}
@@ -197,7 +197,7 @@ def tokentexts(paths: str, size :int, config: str):
     """ Tokenizes folders with .txt files. The paths csv must have two columns, "ifolder" and "ofolder"
     """
     configjson = loadJSON(config)
-    cf = traintic(**configjson)
+    cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     ru = loadJSON(cf.bowrules)
     print("*"*20)
