@@ -16,17 +16,23 @@ def main():
 def preTraining(config: str):
     """RoBERTa pre-training phase
     """
+    num_gpus = 1
+    if DEVICE == "cuda":
+        num_gpus = to.cuda.device_count()
+        print(f"Number of available GPUs: {num_gpus}")
+        for i in range(num_gpus):
+            print(f"GPU {i}: {to.cuda.get_device_name(i)}")
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     if cf.mode == "spam":
-        model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
+        model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads)
     elif cf.mode == "spam_nav":
-        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
-        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "cnn":
-        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
         print("HRM does not need pretraining")
         return
@@ -36,27 +42,33 @@ def preTraining(config: str):
             print("CHECKPOINT LOADED")
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
-    pretrain_encoder(model,cf)
+    pretrain_encoder(model,cf,num_gpus)
 
 @click.command()
 @click.option('--config',help = "Path to your config JSON",required=True)
 def training(config: str):
     """ RoBERTa model training phase
     """
+    num_gpus = 1
+    if DEVICE == "cuda":
+        num_gpus = to.cuda.device_count()
+        print(f"Number of available GPUs: {num_gpus}")
+        for i in range(num_gpus):
+            print(f"GPU {i}: {to.cuda.get_device_name(i)}")
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     loaded = False
     if cf.mode == "spam":
-        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo)).to(DEVICE)
+        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo))
     elif cf.mode == "spam_nav":
-        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "cnn":
-        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     if len(cf.training.checkpoint)> 0:
         try:
             model.load_state_dict(to.load(cf.training.checkpoint, weights_only=True))
@@ -67,7 +79,7 @@ def training(config: str):
     if len(cf.training.precheckpoint) > 0 and loaded is False:
         premod=None
         if cf.mode == "spam":
-            premod = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads).to(DEVICE)
+            premod = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads)
             try:
                 premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
@@ -76,7 +88,7 @@ def training(config: str):
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "spam_nav":
-            premod = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+            premod = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
             try:
                 premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
@@ -85,7 +97,7 @@ def training(config: str):
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "transformer":
-            premod = preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+            premod = preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
             try:
                 premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
@@ -96,7 +108,7 @@ def training(config: str):
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "cnn":
-            premod =  prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+            premod =  prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
             try:
                 premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
                 model.embedding = premod.embedding
@@ -108,34 +120,40 @@ def training(config: str):
         elif cf.mode=="hrm":
             print("The model does not need pretraining")
         del premod
-    train_encoder_transformer(model,cf)
+    train_encoder_transformer(model,cf,num_gpus)
 
 @click.command()
 @click.option('--config',help = "Path to your testing JSON config file",required=True)
 def testing(config:str):
     """ Testing models phase
     """
+    num_gpus = 1
+    if DEVICE == "cuda":
+        num_gpus = to.cuda.device_count()
+        print(f"Number of available GPUs: {num_gpus}")
+        for i in range(num_gpus):
+            print(f"GPU {i}: {to.cuda.get_device_name(i)}")
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     model= None
     if cf.mode == "spam":
-        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo)).to(DEVICE)
+        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo))
     elif cf.mode == "spam_nav":
-        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length).to(DEVICE)
+        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "cnn":
-        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length).to(DEVICE)
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     if len(cf.testing.checkpoint)> 0:
         try:
             model.load_state_dict(to.load(cf.testing.checkpoint,weights_only=True))
             print("CHECKPOINT LOADED: "+ cf.testing.checkpoint)
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
-    test_encoder_transformer(model,cf)
+    test_encoder_transformer(model, cf, num_gpus)
 
 @click.command()
 @click.option('--config',help = "Path of the JSON config file",required=True)

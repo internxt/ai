@@ -45,14 +45,19 @@ def model_epoch(model: nn.Module, loss_fun: nn.Module,dataloader: DataLoader, nl
             schedule.step()
 
 def train_encoder_transformer(
-        model : nn.Module, tc : configall):
+        model : nn.Module, tc : configall, ng: int =1):
     """ Train the autoencoder
 
     Args:
         model (nn.Module): model to train
         tc (traintic): pydantic model with all the training info
+        numgpus (int): number of gpus
     """
-    
+    if ng > 1:
+        print(f"Using DataParallel with {ng} GPUs")
+        model = nn.DataParallel(model)
+    else:
+        print("Using single GPU")
     os.makedirs("data/pt_models",exist_ok=True)
     bow = loadJSON(tc.bowpath)
     rules = loadJSON(tc.bowrules)
@@ -68,10 +73,10 @@ def train_encoder_transformer(
         tc.training.csv_val, bow, rules, tc.length, tokenized = eval(tc.training.tokenized)
         )
     train_dataloader = DataLoader(
-        train_dataset, batch_size = tc.training.batch_size, shuffle = True, num_workers = tc.training.numworkers, pin_memory = True
+        train_dataset, batch_size = tc.training.batch_size*ng, shuffle = True, num_workers = tc.training.numworkers*ng, pin_memory = True
         )
     val_dataloader =  DataLoader(
-        val_dataset, batch_size = tc.training.batch_size, shuffle = False, pin_memory = True, num_workers = tc.training.numworkers
+        val_dataset, batch_size = tc.training.batch_size*ng, shuffle = False, pin_memory = True, num_workers = tc.training.numworkers*ng
         )
     nloader = len(train_dataloader)
     nvloader = len(val_dataloader)
@@ -103,17 +108,20 @@ def train_encoder_transformer(
             break
 
 def test_encoder_transformer(
-        model:nn.Module, tt: configall):
-    """ Train the autoencoder
+        model:nn.Module, tt: configall, ng: int):
+    """ Test the transformers
 
     Args:
-        model (nn.Module): model to train
-        csv_test (str): path to the csv of testing, it must contain two columns, 
-        the path of the text files and the label of the text
-        token_length (int): length of the token-vector
-        batch_size (int): size of the batch 
-        tokenized (bool, optional): If tokens instead of text is used as input. Defaults to True
+        model (nn.Module): model to test
+        tt (configall): pydantic model with all the relevant info
+        ng (int): number of gpus
     """
+    if ng > 1:
+        print(f"Using DataParallel with {ng} GPUs")
+        model = nn.DataParallel(model)
+    else:
+        print("Using single GPU")
+    model.to(DEVICE)
     bow = loadJSON(tt.bowpath)
     rules = loadJSON(tt.bowrules)
     os.makedirs("data/pt_models",exist_ok=True)
@@ -121,25 +129,30 @@ def test_encoder_transformer(
         tt.testing.csv_test, bow, rules, tt.length, tokenized = eval(tt.testing.tokenized)
         )
     test_dataloader = DataLoader(
-        test_dataset, batch_size = tt.testing.batch_size, pin_memory = True, num_workers= tt.testing.numworkers
+        test_dataset, batch_size = ng*tt.testing.batch_size, pin_memory = True, num_workers= ng*tt.testing.numworkers
         )
     nvloader = len(test_dataloader)
-    model.to(DEVICE)
     loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     with to.no_grad():
         vscores = to.zeros([5,2]).to(DEVICE)
         model_epoch(model, loss_fun, test_dataloader, nvloader, vscores, False)
         report_stats(0,vscores)
-    return vscores[0,0]
 
 def pretrain_encoder(
-        model: nn.Module, tc: configall):
+        model: nn.Module, tc: configall, ng: int):
     """ Train the autoencoder
 
     Args:
         model (nn.Module): model to train
         tc (traintic): configuration for training
+        ng (int): number of gpus
     """
+    if ng > 1:
+        print(f"Using DataParallel with {ng} GPUs")
+        model = nn.DataParallel(model)
+    else:
+        print("Using single GPU")
+    model.to(DEVICE)
     os.makedirs("data/pt_models",exist_ok=True)
     bow = loadJSON(tc.bowpath)
     ru = loadJSON(tc.bowrules)
