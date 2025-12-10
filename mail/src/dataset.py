@@ -1,13 +1,14 @@
+#%%
 import os
 import numpy as np
 import pandas as pd
 import torch as to
 from tqdm import tqdm
-from deep_translator import GoogleTranslator
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, DataLoader
 from tokenizer import bpeTokenizer_forward
+from transformers import pipeline
 
-def translate(folder: str,outfolder: str,source: str="auto",target:str = "en"):
+def translate(folder: str,outfolder: str,source: str="en",target:str = "es", nsentences: int = 40):
     """ Translate all .txt files in a selected folder and writes the translation
     into a desired folder. 
 
@@ -16,22 +17,25 @@ def translate(folder: str,outfolder: str,source: str="auto",target:str = "en"):
         outfolder (str): path where the translated files will be saved
         source (str, optional): language of origin . Defaults to "auto".
         target (str, optional): target language. Defaults to "en".
+        nsentences (int, optional): max number of sentences per file.
     """
+    task = "translation_"+source+"_to_"+target
+    model_name ="Helsinki-NLP/opus-mt-"+source+"-"+target
+    pipe = pipeline(task, model=model_name, device=0)
+
     os.makedirs(outfolder,exist_ok=True)
-    in_files = [os.path.join(folder,file) for file in os.listdir(folder) if file.endswith(".txt")]
-    in_files.sort()
-    out_files =[os.path.join(outfolder,file) for file in os.listdir(folder) if file.endswith(".txt")]
-    out_files.sort()
-    for i, path in enumerate(tqdm(in_files)):
-        if not os.path.exists(out_files[i]):
-            with open(path,"r",encoding="utf-8") as f:
-                texto = f.read()
-                texto = texto.replace("\n"," ")
-                text = " ".join(texto.split())
-            translated = GoogleTranslator(source=source, target=target).translate(text[:4999])
-            with open(out_files[i],"w") as g:
-                if (translated is not None):
-                    g.write(translated)
+    datacl = translateloader(folder, outfolder, nsentences)
+    datald = DataLoader(datacl, 120, num_workers = 4, pin_memory = True)
+    for _, data in enumerate(tqdm(datald)):
+        in_text, out_files, run = data
+        in_text = np.array(in_text).transpose()
+        for i, r in enumerate(run):
+            if r is True:
+                out_texts = pipe(list(in_text[i]))
+                ftext = "".join([out_texts[j]["translation_text"] +". " for j , _ in enumerate(out_texts) if in_text[i][j] != ""])[:-2]
+                with open(out_files[i],"w") as g:
+                    if (ftext is not None):
+                        g.write(ftext)
 
 def building_telegram_folder(csv_path: str, output_dir:str):
     """ Breaks down the dataset found at:
@@ -464,3 +468,38 @@ class tokenDatasetX(Dataset):
             for j in range(self.size):
                 g.write(str(tokens[j])+" ")
         return tokens
+
+class translateloader(Dataset):
+
+    def __init__(self, folder_in,folder_out,sent_len):
+        super().__init__()
+        self.in_files = [os.path.join(folder_in,file) for file in os.listdir(folder_in) if file.endswith(".txt")]
+        self.in_files.sort()
+        self.out_files =[os.path.join(folder_out,file) for file in os.listdir(folder_in) if file.endswith(".txt")]
+        self.out_files.sort()
+        self.slen = sent_len
+
+    def __len__(self):
+        return len(self.in_files)
+    
+    def __getitem__(self, index):
+        if not os.path.exists(self.out_files[index]):
+            with open(self.in_files[index],"r",encoding="utf-8") as f:
+                try :
+                    texto = f.read()
+                    texto = texto.replace("\n"," ")
+                    if texto[0] == " ":
+                        texto = texto[1:]
+                    textblock = texto.split(".")
+                    if textblock[-1] == "":
+                        textblock = textblock[:-1]
+                    if len(textblock) < self.slen:
+                        remain = self.slen - len(textblock)
+                        textblock += [""]*remain
+                    return textblock, self.out_files[index], True
+                except:
+                    return [""]*self.slen, self.out_files[index], False
+        else:
+            return [""]*self.slen, self.out_files[index], False
+
+# %%

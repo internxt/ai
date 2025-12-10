@@ -7,7 +7,7 @@ class languageEmbedding(nn.Module):
 
     def __init__(self,language_size: int, tokens_lenght: int,model_dimension:int):
         super(languageEmbedding,self).__init__()
-        self.pE = nn.Parameter(positional_encoding(tokens_lenght,model_dimension),requires_grad=False)
+        self.pE = nn.Parameter(positional_encoding(tokens_lenght,model_dimension),requires_grad=True)
         self.inputEmbedding = nn.Parameter(2*to.rand([language_size,model_dimension])-1)
     
     def forward(self,indexes: to.Tensor):
