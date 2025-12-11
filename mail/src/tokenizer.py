@@ -149,31 +149,3 @@ def bpeTokenizer_forward(text:str,max_len:int, vocab:dict, rules:dict)-> list:
     else:
         tokens = tokens[:max_len]
     return tokens
-
-def svm_tokens(text:str,max_len:int, vocab:dict, rules:dict, tokenized :bool = True):
-    """Generates a vector with the word density of the text on the BoW set
-
-    Args:
-        text (str): text to be processed 
-        max_len (int): max length of tokens
-        vocab (dict): dictionary of the BOW
-        rules (dict): rules to merge 
-        tokenized (bool): Is the text tokenized
-
-    Returns:
-        to.Tensor: vector density 
-    """
-    if tokenized == False:
-        tokens = np.array(bpeTokenizer_forward(text,max_len,vocab,rules))
-    else:
-        splittext  = text.split(" ")[:-1]
-        tokens = np.array(splittext).astype(int)
-    whitetok = BOW["</w>"]
-    index = np.argwhere(tokens==whitetok)
-    clear_tokens = np.delete(tokens,index)
-    clen = len(clear_tokens)
-    den_vector = to.zeros(BOWSIZE)
-    for i in range(clen):
-        den_vector[clear_tokens[i]] += 1
-    den_vector /=clen
-    return den_vector
