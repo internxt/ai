@@ -1,4 +1,3 @@
-#%%
 import os
 import numpy as np
 import pandas as pd
@@ -6,9 +5,9 @@ import torch as to
 from tqdm import tqdm
 from torch.utils.data import Dataset, DataLoader
 from tokenizer import bpeTokenizer_forward
-from transformers import pipeline
+from transformers import pipeline, RobertaTokenizer
 
-def translate(folder: str,outfolder: str,source: str="en",target:str = "es", nsentences: int = 40):
+def translate(folder: str,outfolder: str,source: str="en",target:str = "es", nsentences: int = 20, batch_size: int = 10):
     """ Translate all .txt files in a selected folder and writes the translation
     into a desired folder. 
 
@@ -18,23 +17,24 @@ def translate(folder: str,outfolder: str,source: str="en",target:str = "es", nse
         source (str, optional): language of origin . Defaults to "auto".
         target (str, optional): target language. Defaults to "en".
         nsentences (int, optional): max number of sentences per file.
+        batch_size (int, optional): batch size of translations
     """
     task = "translation_"+source+"_to_"+target
     model_name ="Helsinki-NLP/opus-mt-"+source+"-"+target
-    pipe = pipeline(task, model=model_name, device=0)
+    pipe = pipeline(task, model=model_name, device="cuda:0")
 
     os.makedirs(outfolder,exist_ok=True)
     datacl = translateloader(folder, outfolder, nsentences)
-    datald = DataLoader(datacl, 120, num_workers = 4, pin_memory = True)
+    datald = DataLoader(datacl, batch_size, num_workers = 8, pin_memory = True)
     for _, data in enumerate(tqdm(datald)):
-        in_text, out_files, run = data
+        in_text, out_files, _, run = data
         in_text = np.array(in_text).transpose()
         for i, r in enumerate(run):
-            if r is True:
+            if r :
                 out_texts = pipe(list(in_text[i]))
                 ftext = "".join([out_texts[j]["translation_text"] +". " for j , _ in enumerate(out_texts) if in_text[i][j] != ""])[:-2]
                 with open(out_files[i],"w") as g:
-                    if (ftext is not None):
+                    if ftext != "":
                         g.write(ftext)
 
 def building_telegram_folder(csv_path: str, output_dir:str):
@@ -441,6 +441,36 @@ class tokenDataset(Dataset):
             nlabel =  to.Tensor([0,1])
         return tokens.long(), attention_mask, nlabel, mask_tokens.long(), attention_mask_mask
 
+class hugFaceDataset(Dataset):
+    def __init__(self, filecsv, max_length=128):
+        self.text_csv = pd.read_csv(filecsv)
+        self.tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
+        self.max_length = max_length
+
+    def __len__(self):
+        return len(self.text_csv)
+
+    def __getitem__(self, idx):
+        path = self.text_csv.iloc[idx]["path"]
+        tlabel = self.text_csv.iloc[idx]["label"] 
+        text = ""
+        with open(path,"r", encoding='utf-8',
+                 errors='ignore') as f:
+            text = f.read()
+        encoding = self.tokenizer(
+            text,
+            truncation=True,
+            padding="max_length",
+            max_length=self.max_length,
+            return_tensors="pt"
+        )
+        label = [0.0, 1.0] if tlabel=="spam" else [1.0, 0.0]
+        return {
+            "input_ids": encoding["input_ids"].squeeze(0),
+            "attention_mask": encoding["attention_mask"].squeeze(0),
+            "label": to.tensor(label)
+        }
+
 class tokenDatasetX(Dataset):
 
     def __init__(self, input_folder: str, output_folder :str,
@@ -475,6 +505,14 @@ class translateloader(Dataset):
         super().__init__()
         self.in_files = [os.path.join(folder_in,file) for file in os.listdir(folder_in) if file.endswith(".txt")]
         self.in_files.sort()
+        self.full_text = []
+        print("Loading dataset")
+        for index, _ in enumerate(self.in_files):
+            with open(self.in_files[index],"r",encoding="utf-8") as f:
+                try:
+                    self.full_text.append(f.read())
+                except:
+                    self.full_text.append("")
         self.out_files =[os.path.join(folder_out,file) for file in os.listdir(folder_in) if file.endswith(".txt")]
         self.out_files.sort()
         self.slen = sent_len
@@ -484,22 +522,21 @@ class translateloader(Dataset):
     
     def __getitem__(self, index):
         if not os.path.exists(self.out_files[index]):
-            with open(self.in_files[index],"r",encoding="utf-8") as f:
-                try :
-                    texto = f.read()
-                    texto = texto.replace("\n"," ")
-                    if texto[0] == " ":
-                        texto = texto[1:]
-                    textblock = texto.split(".")
-                    if textblock[-1] == "":
-                        textblock = textblock[:-1]
-                    if len(textblock) < self.slen:
-                        remain = self.slen - len(textblock)
-                        textblock += [""]*remain
-                    return textblock, self.out_files[index], True
-                except:
-                    return [""]*self.slen, self.out_files[index], False
+            texto = self.full_text[index]
+            try :
+                texto = texto.replace("\n"," ")
+                if texto[0] == " ":
+                    texto = texto[1:]
+                textblock = texto.split(".")
+                if textblock[-1] == "":
+                    textblock = textblock[:-1]
+                if len(textblock) < self.slen:
+                    remain = self.slen - len(textblock)
+                    textblock += [""]*remain
+                return textblock[:self.slen], self.out_files[index], self.in_files[index],  True
+            except:
+                return [""]*self.slen, self.out_files[index], self.in_files[index],  False
         else:
-            return [""]*self.slen, self.out_files[index], False
+            return [""]*self.slen, self.out_files[index], self.in_files[index], False
 
 # %%

@@ -5,15 +5,15 @@ from torch import nn
 from torch.utils.data import DataLoader
 from torch.optim.lr_scheduler import SequentialLR
 from torch.utils.tensorboard import SummaryWriter
-from pydanticmodels import traintic, testic, pretraintic, configall
+from pydanticmodels import configall
 
 from utils import batch_scores, statsWriter, loadJSON, cosine_schedule, report_stats
-from dataset import tokenDataset
+from dataset import tokenDataset, hugFaceDataset
 from constants import DEVICE
 
 def model_epoch(model: nn.Module, loss_fun: nn.Module,dataloader: DataLoader, nloader: int,
                 scores: to.Tensor, train: bool, optimizer: to.optim.Optimizer = None,
-                schedule: SequentialLR = None):
+                schedule: SequentialLR = None, mode: str = "spam_nav"):
     """ A model epoch iteration might be for training or testing epochs
 
     Args:
@@ -22,17 +22,23 @@ def model_epoch(model: nn.Module, loss_fun: nn.Module,dataloader: DataLoader, nl
         schedule (SequentialLR): scheduler for the optimizer
         dataloader (DataLoader): dataloader for the data
         nloader (int): number of steps in epoch
-        scores (to.Tensor): tensor to store scores 
+        scores (to.Tensor): tensor to store scores
+        mode (str): transformer model
     """
     for _, data in enumerate(tqdm(dataloader)):
-        tokens, attention, label, _ , _= data
-        label = label.to(DEVICE)
-        tokens = tokens.to(DEVICE)
-        attention = attention.to(DEVICE)
+        if mode != "huggingface":
+            tokens, attention, label, _ , _= data
+            tokens = tokens.to(DEVICE)
+            attention = attention.to(DEVICE)
+            label = label.to(DEVICE)
+        else:
+            tokens = data["input_ids"].to(DEVICE)
+            attention = data["attention_mask"].to(DEVICE)
+            label = data["label"].to(DEVICE)
         if train:
             optimizer.zero_grad()
         pred_label = model(tokens, attention)
-        loss = loss_fun.forward(pred_label,1.*label)
+        loss = loss_fun(pred_label, 1*label)
         [acc,rec,pre,fsc] = batch_scores(pred_label,label)
         scores[0,0] += loss/nloader; scores[0,1] += loss**2/nloader
         scores[1,0] += acc/nloader; scores[1,1] += acc**2/nloader
@@ -59,19 +65,25 @@ def train_encoder_transformer(
     else:
         print("Using single GPU")
     os.makedirs("data/pt_models",exist_ok=True)
-    bow = loadJSON(tc.bowpath)
-    rules = loadJSON(tc.bowrules)
+    if tc.mode != "huggingface":
+        bow = loadJSON(tc.bowpath)
+        rules = loadJSON(tc.bowrules)
     model.to(DEVICE)
     name = tc.training.name
     if tc.training.name == "":
         name = "prueba"
     writer = SummaryWriter("data/runs/"+name)
-    train_dataset    = tokenDataset(
-        tc.training.csv_train, bow,rules, tc.length, tokenized = eval(tc.training.tokenized), masking=True
-        )
-    val_dataset      = tokenDataset(
-        tc.training.csv_val, bow, rules, tc.length, tokenized = eval(tc.training.tokenized)
-        )
+    if tc.mode != "huggingface":
+        train_dataset    = tokenDataset(
+            tc.training.csv_train, bow,rules, tc.length, tokenized = eval(tc.training.tokenized), masking=True
+            )
+        val_dataset      = tokenDataset(
+            tc.training.csv_val, bow, rules, tc.length, tokenized = eval(tc.training.tokenized)
+            )
+    else:
+        train_dataset = hugFaceDataset(tc.training.csv_train, tc.length)
+        val_dataset = hugFaceDataset(tc.training.csv_val, tc.length)
+
     train_dataloader = DataLoader(
         train_dataset, batch_size = tc.training.batch_size*ng, shuffle = True, num_workers = tc.training.numworkers*ng, pin_memory = True
         )
@@ -89,12 +101,12 @@ def train_encoder_transformer(
     for i in range(tc.training.epochs):
         model.train()
         scores = to.zeros([5,2]).to(DEVICE)
-        model_epoch(model, loss_fun, train_dataloader, nloader, scores, True, optimizer, schedule)
+        model_epoch(model, loss_fun, train_dataloader, nloader, scores, True, optimizer, schedule, tc.mode)
         statsWriter(writer,i,nloader,"train",scores)
         model.eval()
         with to.no_grad():
             vscores = to.zeros([5,2]).to(DEVICE)
-            model_epoch(model, loss_fun, val_dataloader, nvloader, vscores, False)
+            model_epoch(model, loss_fun, val_dataloader, nvloader, vscores, False, mode = tc.mode)
         if vscores[0,0] < pvloss :
             to.save(model.state_dict(), "data/pt_models/{}.pt".format(name))
             pvloss = vscores[0,0]
@@ -125,17 +137,20 @@ def test_encoder_transformer(
     bow = loadJSON(tt.bowpath)
     rules = loadJSON(tt.bowrules)
     os.makedirs("data/pt_models",exist_ok=True)
-    test_dataset    = tokenDataset(
-        tt.testing.csv_test, bow, rules, tt.length, tokenized = eval(tt.testing.tokenized)
-        )
+    if tt.mode != "huggingface":
+        test_dataset    = tokenDataset(
+            tt.testing.csv_test, bow, rules, tt.length, tokenized = eval(tt.testing.tokenized)
+            )
+    else:
+        test_dataset = hugFaceDataset(tt.testing.csv_test,tt.length)
     test_dataloader = DataLoader(
         test_dataset, batch_size = ng*tt.testing.batch_size, pin_memory = True, num_workers= ng*tt.testing.numworkers
-        )
+    )
     nvloader = len(test_dataloader)
     loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     with to.no_grad():
         vscores = to.zeros([5,2]).to(DEVICE)
-        model_epoch(model, loss_fun, test_dataloader, nvloader, vscores, False)
+        model_epoch(model, loss_fun, test_dataloader, nvloader, vscores, False, mode = tt.mode)
         report_stats(0,vscores)
 
 def pretrain_encoder(

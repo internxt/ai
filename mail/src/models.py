@@ -2,6 +2,7 @@ import torch as to
 from torch import nn
 from attention import MHAttention
 from utils import positional_encoding
+from transformers import RobertaModel
 
 class languageEmbedding(nn.Module):
 
@@ -221,51 +222,6 @@ class GaussianMixtureI(nn.Module):
         x = self.logprob_instance(x)
         return to.argmax(x,dim=1)
 
-class prespam_CNN(nn.Module):
-
-    def __init__(self,n_layers: int,bowsize:int,model_dimension:int,nheads:int,tokens_length :int):
-        super(prespam_CNN,self).__init__()
-        self.embedding  = languageEmbedding(bowsize,tokens_length,model_dimension)
-        self.encoder    =  nn.ModuleList([tranEncoderx1(model_dimension,nheads) for i in range(n_layers)])
-        self.classi     = nn.Linear(model_dimension,bowsize)
-    
-    def forward(self, x: to.Tensor, a: to.Tensor):
-        x = self.embedding(x)
-        for layer in self.encoder:
-            x = layer(x,a)
-        x = self.classi(x)
-        return x
-
-class spam_CNN(nn.Module):
-
-    def __init__(self,n_layers: int,bow_size:int,model_size:int, nheads: int, tokens_length:int):
-        super(spam_CNN,self).__init__()
-        self.embedding  = languageEmbedding(bow_size,tokens_length,model_size)
-        self.tham  =  nn.ModuleList([tranEncoderx1(model_size,nheads) for i in range(n_layers)])
-        self.tspam =  nn.ModuleList([tranEncoderx1(model_size,nheads)for i in range(n_layers)])
-        self.rspam = nn.Sequential(nn.Linear(model_size,1,bias=False),
-                                    nn.GELU(),
-                                    nn.Flatten(1),
-                                    nn.Linear(tokens_length,1),
-                                    nn.GELU())
-        self.rham= nn.Sequential(nn.Linear(model_size,1,bias=False),
-                                    nn.GELU(),
-                                    nn.Flatten(1),
-                                    nn.Linear(tokens_length,1),
-                                    nn.GELU())
-        
-    def forward(self, x: to.Tensor, a: to.Tensor):
-        x = self.embedding(x)
-        y = to.clone(x)
-        for layer in self.tham:
-            y = layer(y,a)
-        y = self.rham(y)
-        z = to.clone(x)
-        for layer in self.tspam:
-            z = layer(z,a)
-        z = self.rspam(z)
-        return to.concat((y,z),dim=1)
-
 class HRM(nn.Module):
 
     def __init__(self,n_layers: int,bow_size:int,model_size:int, 
@@ -308,3 +264,22 @@ class HRM(nn.Module):
             self.zh = nn.Parameter(z_H.detach())
             self.zl = nn.Parameter(z_L.detach())
         return self.classifier(z_H)
+
+class RobertaForSpamClassification(nn.Module):
+    def __init__(self, max_size = 128,nlayers: int = 12, nclasses: int = 2):
+        super().__init__()
+        assert nlayers <= 12 and nlayers > 0 
+        self.roberta = RobertaModel.from_pretrained("roberta-base")
+        self.roberta.encoder.layer = self.roberta.encoder.layer[:nlayers]
+        self.dropout = nn.Dropout(0.1)
+        self.classifier = nn.Sequential(nn.Conv1d(max_size,1,3,padding=1),
+                                        nn.GELU(),
+                                        nn.Flatten(),
+                                        nn.Linear(self.roberta.config.hidden_size, nclasses))
+
+    def forward(self, input_ids, attention_mask):
+        outputs = self.roberta(input_ids=input_ids, attention_mask=attention_mask,)
+        cls_output = outputs.last_hidden_state  
+        x = self.dropout(cls_output)
+        logits = self.classifier(x)
+        return logits

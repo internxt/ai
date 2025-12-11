@@ -1,31 +1,30 @@
-# Current performance (2025/06/22)
+# Current performance (2025/12/11)
 
 <center>
 
 | **Metric** | **Value** |
 |:-----------------------|:--|
-|Cross-entropy loss in testing|  0.15987|
-|Accuracy in testing  | 0.96887 ± 0.04367|
-|Recall in testing    | 0.97202 ± 0.04505|
-|Precision in testing | 0.99057 ± 0.02749|
-|F score in testing   | 0.98101 ± 0.02694|
+|Accuracy in testing  | 0.90952 ± 0.25333|
+|Recall in testing    | 0.88361 ± 0.39681|
+|Precision in testing | 0.95021 ± 0.30936|
+|F score in testing   | 0.90412 ± 0.32834|
+|Inference time       | 0.5 s |
+|Model's size         | 271 MB|
 
  </center>
 
 # Code presentation
 
-In this repo we can find several scripts regarding python:
+In this repo we can find several scripts at src regarding python to create [transformers](https://arxiv.org/abs/1706.03762) for binary spam detection:
  - **models.py**: Pytorch modules representing the transformer architecture needed by the RoBERTa model
   - **attention.py**: Pytorch modules representing the transformer attention mechanisms layers
  - **loss.py**: Pytorch modules with custom loss functions, so long, it is an empty script
- - **dataset.py**: pytorch dataset management modules. They create batches to execute the gradient descent algorithms.
+ - **dataset.py**: pytorch dataset management modules. They create batches to execute the gradient descent algorithms
  - **tokenizer.py**: Here is our own implementation of the BPE tokenizer to generate bag of words (BoW) and their corresponding merge-rules
- - **constants.py**: Constants to be used for all the framework, such as maximum token size, number of heads for the attention mechanisms, model dimension, BoW JSON and size, etc...
- - **trainer.py**: Contains functions with the optimization adn testing routines
+ - **constants.py**: Constants to be used for all the framework, such as computational device and others
+ - **trainer.py**: Contains functions with the training and testing routines
  - **utils.py**: Miscelanious functions to help other modules
- - **main_stream.py**: A CLI (*in development*) that uses your camera to show the input image and the output image after passing by the autoencoder and the brightness enhancement routine
- - **main.py**: A CLI to train and test the transformer-encoders a.k.a RoBERTa
- - **onnx_export.py**: A script to convert the pt models into onnx models to be used on browsers
+ - **main.py**: A CLI to train, test and export the spam-detector-transformers
 
 # Used datasets 
 
@@ -34,10 +33,10 @@ From all the datasets that are going to be mentioned, we have spam messages (ema
 
 |Category   |ham   |spam  |
 |:----------|:-----|:-----|
-|Total      |64245 |106631|  
-|Training   |42839 |45021 |
-|Testing    |9655  |49643 |
-|Validation |11751 |11967 |
+|Total      |159736 |182902|  
+|Training   |113254 |112647|
+|Testing    |19107  |31794 |
+|Validation |27375  |38461 |
 
 </center>
 
@@ -122,15 +121,23 @@ EMAIL- Gives out whether the message contains an email id or not.
 PHONE - Gives out whether the message contains a phone number or not.
 Python code for extraction of the above listed dataset attributes is attached. The snapshot of this dataset is also attached. Frequency chart of the attributes are also attached.
 
+# GPT generated data
+
+Using the chatGPT api, we could generate 'ham' and 'spam' datasets from different topics, length and nature. In total, 20720 ham messages and 18320 spam messages were generated. These messages were used only for training purposes and have not been added to testing nor validation phases, this, in order to prevent our model to be a detector of 'AI-spam-generated messages'. 
 
 # Model
 
-The model used for this application is a transformer, following the RoBERTa  architecture and training heuristic. 
+In this repository 5 possible models can be used:
+
+- "spam": A Pytorch RoBERTa model usign its transformer module, nonetheless, is not compatible with onnx
+- "spam_nav": A naive approximation to a [RoBERTa](https://arxiv.org/abs/1907.11692) model for spam detection
+- "huggingFace": A RoBERTa pretrained model from hugging face, finetuned for spam detection
+- "HRM" : A HRM model, check [here](https://arxiv.org/abs/2506.21734). This model is not compatible with onnx
+- "transformer": A spam detector using the full-transformer architecture. [Here](https://ieeexplore.ieee.org/document/9433507)
 
 ## RoBERTa
-The model consists of three modules that can de decoupled depending on the needs of the user. This model is inspired in this [paper](https://arxiv.org/pdf/2407.03990v1) where variational autoencoders are used to encode and decoded faces. Nonetheless, we add an additional layer to infer the best gamma correction factor. Our proposed network can be summarized with the following picture:
 
-![full_network](figures/architechture.png)
+![full_network](../figures/architechture.png)
 
 In this case, we deciced to use a model with size 256 with 4 heads and 2 layers. Also, the maximum zise of a token vector is 160. These parameters were chosen to ensure a high accuracy using the lowest ammount of parameters. The classification layer performs firstly a max pool operation followed by a linear layer, GeLU layer, linear Layer and a softmax layer to obtain the corresponding probabilities. 
 
@@ -154,7 +161,6 @@ Since we are working on a classification problem, the straightforward loss funct
 
 The CLI (command line interface) found at main_train.py can be invoked as:
 
-
     $(src) python main.py --help
 
 The output should be the following: 
@@ -167,71 +173,55 @@ The output should be the following:
     --help  Show this message and exit.
 
     Commands:
-    buildingbow  Builds a bag of words (BoW) and its rules
-    onnexport    Exports Onnx models, only for spam_nav
-    pretraining  RoBERTa pre-training phase
-    testing      Testing models phase
-    training     RoBERTa model training phase
+    buildfolders  Sorts messages into folders and builds training, testing...
+    buildingbow   Builds a bag of words (BoW) and its rules
+    exportonnx    Exports Onnx models, only for spam_nav
+    pretrain      RoBERTa pre-training phase
+    test          Testing models phase
+    tokentexts    Tokenizes folders with .txt files.
+    train         RoBERTa model training phase
 
 Each command has its own parameters, for example:
 
-    $(src) python main.py training --help
+    $(src) python main.py train --help
     
 Generates the following output:
 
-    Usage: main.py training [OPTIONS]
+    Usage: main.py train [OPTIONS]
 
     RoBERTa model training phase
 
     Options:
-    --t TEXT                Path to your csv for training  [required]
-    --v TEXT                Path to your csv for validation  [required]
-    --b INTEGER             Batch size for training
-    --nl INTEGER            number of layers
-    --lr FLOAT              Learning rate
-    --e INTEGER             Number of epochs for training
-    --n TEXT                Model pt file name
-    --r FLOAT               Error stoping criterion
-    --cpre TEXT             Path to a pretrained model pt file
-    --c TEXT                Path to a checkpoint pt file
-    --mode [spam|spam_nav]  model to train
-    --tk BOOLEAN            If true input csv are tokens instead of raw text
-    --help                  Show this message and exit.
+    --config TEXT  Path to your config JSON  [required]
+    --help         Show this message and exit.
 
+The arguments --config must be a JSON file with the configuration for the pretraining, training, testing and exporting routines. An example config file can be found in **/mail/src/data/config/jsons/mainconfig/config_example.json**. It is possible to set in which devices the models will run. It is possible to use more GPUS in case that the batches and the model are too large for a single GPU, in its current version, DP is being used to broadcast tensors, so no speed is gained from using it. In future, is is expected to use DDP instead.  
 
-The arguments --t and --v  are necessary to execute the program, the remaining ones are optional and their default values are:
-
-- --b: 100
-- --nl: 2
-- --lr: 5e-4
-- --e: 120
-- --n: "my model"
-- --r: 1e-8
-- --c: ""
-- --tk: True 
-
-The trainer and tester uses your GPU if possible, so be aware of it. The batch size and training figure size should be modified depending on your GPU capabilities. The default batch size was chosen using a NVIDIA GTX 1050 ti (4GB). As the trainer uses tqdm and  tensorboard loggers, you will see two new folders /runs and /pt_models, in the first one, all the training and validation scores are saved. In the second one, the best models during the validation phase are recorded. Examples to use the CLI:
+ As the trainer uses tqdm and  tensorboard loggers, you will see two new folders /runs and /pt_models, in the first one, all the training and validation scores are saved. In the second one, the best models during the validation phase are recorded. Examples to use the CLI:
 
 Example 1:
-    $ python main_train.py --t csvs/train.csv --v csvs/validation.csv --z csvs/test.csv
-
-Example 2:
-    $ python main_train.py --t csvs/train.csv --v csvs/validation.csv --z csvs/test.csv --b 50 --lr 1e-4 --n fist_model --r 1e-3 --e 10
+    $ python main_train.py --config /path/to/your/congif/file.json
 
 After these commands are executed you will see outputs like this one:
 
-    ********************
-    BOW path: /Your/path/vocab_6000.json  with size:  6000
-    ********************
-    100%|█████████████████████████████████████████████████████████████████████████| 612/612 [10:23<00:00,  1.02s/it]
-    100%|█████████████████████████████████████████████████████████████████████████| 218/218 [03:56<00:00,  1.09s/it]
-    Epoch: 0, train_loss: 0.31577,  val_loss: 0.24167, train_accuracy : 0.90238 ± 0.18291, val_accuracy : 0.9443 ± 0.04438 
-    100%|█████████████████████████████████████████████████████████████████████████| 612/612 [10:38<00:00,  1.04s/it]
-    100%|█████████████████████████████████████████████████████████████████████████| 218/218 [03:54<00:00,  1.08s/it]
-    Epoch: 1, train_loss: 0.14848,  val_loss: 0.17732, train_accuracy : 0.96707 ± 0.03493, val_accuracy : 0.95063 ± 0.04345 
-    100%|█████████████████████████████████████████████████████████████████████████| 612/612 [10:27<00:00,  1.03s/it]
-    100%|█████████████████████████████████████████████████████████████████████████| 218/218 [03:45<00:00,  1.03s/it]
+    Using single GPU
+    100%|██████████████████████████████████████████████████████████████| 5519/5519 [01:15<00:00, 73.33it/s]
+    100%|██████████████████████████████████████████████████████████████| 1776/1776 [00:16<00:00, 110.10it/s]
+    Epoch: 0
+    **********
+    train_loss: 0.409± 0.221,  val_loss: 0.738 ± 0.207
+    train_acc: 0.853± 0.211,  val_acc: 0.635 ± 0.147
+    train_recc: 0.839± 0.281,  val_recc: 0.545 ± 0.203
+    train_prec: 0.864± 0.239,  val_prec: 0.738 ± 0.217
+    train_f: 0.846± 0.246,  val_f: 0.621 ± 0.177
 
+When using this repo for the first time, it is expected that the user has some of the previous datasets. Each dataset must be contained in a folder and a JSON for building the training, validation and testing csvs must be set. An example of such JSON can be found at **mail/src/data/config/jsons/buildFolders/build_folder_example.json** once the JSON has been set, run:
+
+    python main.py buildfolders --jsonpath path/to/my/build/folder/script.json --build True
+
+This command may take a while since it parses and organizes all the datasets into subfolders: spam/ham. It also creates the corresponding csv files for training and testing required by the models. Once these folders are set but the csv want to be rebuilt, just run:
+
+     python main.py buildfolders --jsonpath path/to/my/build/folder/script.json --build False
 
 If you have docker installed on your computer, you can check the evolution of the training process deploying a tensorboard container with the following command:
 

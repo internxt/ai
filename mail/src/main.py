@@ -13,7 +13,7 @@ def main():
 
 @click.command()
 @click.option('--config',help = "Config JSON file path", required=True)
-def preTraining(config: str):
+def preTrain(config: str):
     """RoBERTa pre-training phase
     """
     num_gpus = 1
@@ -31,10 +31,11 @@ def preTraining(config: str):
         model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
         model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
-    elif cf.mode == "cnn":
-        model = prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
         print("HRM does not need pretraining")
+        return
+    elif cf.mode == "huggingface":
+        print("HuggingFace model is already pretrained")
         return
     if len(cf.pretraining.checkpoint)> 0:
         try:
@@ -46,7 +47,7 @@ def preTraining(config: str):
 
 @click.command()
 @click.option('--config',help = "Path to your config JSON",required=True)
-def training(config: str):
+def train(config: str):
     """ RoBERTa model training phase
     """
     num_gpus = 1
@@ -59,16 +60,17 @@ def training(config: str):
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     loaded = False
+    model = None
     if cf.mode == "spam":
         model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo))
     elif cf.mode == "spam_nav":
         model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
         model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
-    elif cf.mode == "cnn":
-        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+    elif cf.mode == "huggingface":
+        model = RobertaForSpamClassification(cf.length, cf.nlayers)
     if len(cf.training.checkpoint)> 0:
         try:
             model.load_state_dict(to.load(cf.training.checkpoint, weights_only=True))
@@ -107,16 +109,6 @@ def training(config: str):
                 print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
-        elif cf.mode == "cnn":
-            premod =  prespam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
-            try:
-                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
-                model.embedding = premod.embedding
-                model.tham = premod.encoder
-                model.tspam = premod.encoder
-                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
-            except Exception as error:
-                print(f"Error loading the model : {error.__str__()}")
         elif cf.mode=="hrm":
             print("The model does not need pretraining")
         del premod
@@ -124,7 +116,7 @@ def training(config: str):
 
 @click.command()
 @click.option('--config',help = "Path to your testing JSON config file",required=True)
-def testing(config:str):
+def test(config:str):
     """ Testing models phase
     """
     num_gpus = 1
@@ -143,10 +135,10 @@ def testing(config:str):
         model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
         model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
-    elif cf.mode == "cnn":
-        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+    elif cf.mode == "huggingface":
+        model = RobertaForSpamClassification(cf.length, cf.nlayers)
     if len(cf.testing.checkpoint)> 0:
         try:
             model.load_state_dict(to.load(cf.testing.checkpoint,weights_only=True))
@@ -157,7 +149,7 @@ def testing(config:str):
 
 @click.command()
 @click.option('--config',help = "Path of the JSON config file",required=True)
-def onnExport(config: str):
+def exportONNX(config: str):
     """ Exports Onnx models, only for spam_nav 
     """
     configjson = loadJSON(config)
@@ -170,17 +162,23 @@ def onnExport(config: str):
         model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
     elif cf.mode == "transformer":
         model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
-    elif cf.mode == "cnn":
-        model = spam_CNN(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+    elif cf.mode == "huggingface":
+        model = RobertaForSpamClassification(cf.length, cf.nlayers)
     try:
         model.load_state_dict(to.load(cf.exporting.checkpoint,weights_only=True,map_location=to.device('cpu')))
         print("CHECKPOINT LOADED: "+ cf.exporting.checkpoint)
     except Exception as e:
         print("Model not loaded because: "+ e.__str__)
     model.eval()
-    dummy_input = (to.zeros([1,cf.length]).long(), to.ones([1,cf.length]))
+    if cf.mode != "huggingface":
+        dummy_input = (to.zeros([1,cf.length]).long(), to.ones([1,cf.length]))
+    else:
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained("roberta-base")
+        input_m = tokenizer("Dummy input", return_tensors="pt", padding='max_length', max_length=cf.length)
+        dummy_input = (input_m['input_ids'], input_m['attention_mask'])
     to.onnx.export(
         model,
         dummy_input, outputname,
@@ -243,11 +241,11 @@ def buildFolders(jsonpath: str, build :int):
     print("*"*20)
     build_csv(jsonpath,build)
 
-main.add_command(training)
-main.add_command(preTraining)
-main.add_command(testing)
+main.add_command(train)
+main.add_command(preTrain)
+main.add_command(test)
 main.add_command(buildingBOW)
-main.add_command(onnExport)
+main.add_command(exportONNX)
 main.add_command(tokentexts)
 main.add_command(buildFolders)
 
