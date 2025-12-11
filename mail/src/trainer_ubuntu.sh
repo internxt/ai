@@ -4,6 +4,4 @@ python main.py pretraining --config $CONFIG
 python main.py training --config $CONFIG
 python main.py testing --config $CONFIG
 python main.py exportoonx --config $CONFIG 
-unset TRAINC
-unset TESTC
-unset PRETRAINC
+unset CONFIG
