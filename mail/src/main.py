@@ -6,16 +6,16 @@ from trainers import *
 from utils import *
 from pydanticmodels import *
 
+
 @click.group()
 def main():
-    """ CLI interface for training Spam classification using RoBERTa algorithm
-    """
+    """CLI interface for training Spam classification using RoBERTa algorithm"""
+
 
 @click.command()
-@click.option('--config',help = "Config JSON file path", required=True)
+@click.option("--config", help="Config JSON file path", required=True)
 def preTrain(config: str):
-    """RoBERTa pre-training phase
-    """
+    """RoBERTa pre-training phase"""
     num_gpus = 1
     if DEVICE == "cuda":
         num_gpus = to.cuda.device_count()
@@ -28,28 +28,32 @@ def preTrain(config: str):
     if cf.mode == "spam":
         model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads)
     elif cf.mode == "spam_nav":
-        model = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
+        model = preEncoderNaive(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "transformer":
-        model =  preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+        model = preTransformer(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "hrm":
         print("HRM does not need pretraining")
         return
     elif cf.mode == "huggingface":
         print("HuggingFace model is already pretrained")
         return
-    if len(cf.pretraining.checkpoint)> 0:
+    if len(cf.pretraining.checkpoint) > 0:
         try:
-            model.load_state_dict(to.load(cf.pretraining.checkpoint,weights_only=True))
+            model.load_state_dict(to.load(cf.pretraining.checkpoint, weights_only=True))
             print("CHECKPOINT LOADED")
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
-    pretrain_encoder(model,cf,num_gpus)
+    pretrain_encoder(model, cf, num_gpus)
+
 
 @click.command()
-@click.option('--config',help = "Path to your config JSON",required=True)
+@click.option("--config", help="Path to your config JSON", required=True)
 def train(config: str):
-    """ RoBERTa model training phase
-    """
+    """RoBERTa model training phase"""
     num_gpus = 1
     if DEVICE == "cuda":
         num_gpus = to.cuda.device_count()
@@ -62,63 +66,79 @@ def train(config: str):
     loaded = False
     model = None
     if cf.mode == "spam":
-        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo))
+        model = spamDetector(
+            cf.nlayers, cf.length, cf.hidden_dim, cf.number_heads, len(bo)
+        )
     elif cf.mode == "spam_nav":
-        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
+        model = spamDetectorNaive(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+        model = spamDetectorSMS(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(cf.length, cf.nlayers)
-    if len(cf.training.checkpoint)> 0:
+    if len(cf.training.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.training.checkpoint, weights_only=True))
             loaded = True
-            print("CHECKPOINT LOADED: "+ cf.training.checkpoint)
+            print("CHECKPOINT LOADED: " + cf.training.checkpoint)
         except Exception as error:
             print(f"Error loading the model : {error.__str__()}")
     if len(cf.training.precheckpoint) > 0 and loaded is False:
-        premod=None
+        premod = None
         if cf.mode == "spam":
             premod = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads)
             try:
-                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
+                premod.load_state_dict(
+                    to.load(cf.training.precheckpoint, weights_only=True)
+                )
                 model.embedding = premod.embedding
                 model.transformer = premod.transformer
-                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
+                print("PRE-TRAINED MODEL LOADED: " + cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "spam_nav":
-            premod = preEncoderNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
+            premod = preEncoderNaive(
+                cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            )
             try:
-                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
+                premod.load_state_dict(
+                    to.load(cf.training.precheckpoint, weights_only=True)
+                )
                 model.embedding = premod.embedding
                 model.layers = premod.layers
-                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
+                print("PRE-TRAINED MODEL LOADED: " + cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "transformer":
-            premod = preTransformer(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+            premod = preTransformer(
+                cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            )
             try:
-                premod.load_state_dict(to.load(cf.training.precheckpoint,weights_only=True))
+                premod.load_state_dict(
+                    to.load(cf.training.precheckpoint, weights_only=True)
+                )
                 model.embedding = premod.embedding
                 model.memory = premod.memory
                 model.layers_decoder = premod.layers_decoder
                 model.layers_encoder = premod.layers_encoder
-                print("PRE-TRAINED MODEL LOADED: "+ cf.training.precheckpoint)
+                print("PRE-TRAINED MODEL LOADED: " + cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
-        elif cf.mode=="hrm":
+        elif cf.mode == "hrm":
             print("The model does not need pretraining")
         del premod
-    train_encoder_transformer(model,cf,num_gpus)
+    train_encoder_transformer(model, cf, num_gpus)
+
 
 @click.command()
-@click.option('--config',help = "Path to your testing JSON config file",required=True)
-def test(config:str):
-    """ Testing models phase
-    """
+@click.option("--config", help="Path to your testing JSON config file", required=True)
+def test(config: str):
+    """Testing models phase"""
     num_gpus = 1
     if DEVICE == "cuda":
         num_gpus = to.cuda.device_count()
@@ -128,118 +148,160 @@ def test(config:str):
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
-    model= None
+    model = None
     if cf.mode == "spam":
-        model = spamDetector(cf.nlayers,cf.length, cf.hidden_dim, cf.number_heads,len(bo))
+        model = spamDetector(
+            cf.nlayers, cf.length, cf.hidden_dim, cf.number_heads, len(bo)
+        )
     elif cf.mode == "spam_nav":
-        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
+        model = spamDetectorNaive(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+        model = spamDetectorSMS(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(cf.length, cf.nlayers)
-    if len(cf.testing.checkpoint)> 0:
+    if len(cf.testing.checkpoint) > 0:
         try:
-            model.load_state_dict(to.load(cf.testing.checkpoint,weights_only=True))
-            print("CHECKPOINT LOADED: "+ cf.testing.checkpoint)
+            model.load_state_dict(to.load(cf.testing.checkpoint, weights_only=True))
+            print("CHECKPOINT LOADED: " + cf.testing.checkpoint)
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
     test_encoder_transformer(model, cf, num_gpus)
 
+
 @click.command()
-@click.option('--config',help = "Path of the JSON config file",required=True)
+@click.option("--config", help="Path of the JSON config file", required=True)
 def exportONNX(config: str):
-    """ Exports Onnx models, only for spam_nav 
-    """
+    """Exports Onnx models, only for spam_nav"""
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
-    os.makedirs(cf.exporting.ouputonnx,exist_ok=True)
-    outputname = os.path.join(cf.exporting.ouputonnx,cf.exporting.name+".onnx")
+    os.makedirs(cf.exporting.ouputonnx, exist_ok=True)
+    outputname = os.path.join(cf.exporting.ouputonnx, cf.exporting.name + ".onnx")
     model = None
     if cf.mode == "spam_nav":
-        model = spamDetectorNaive(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads ,cf.length)
+        model = spamDetectorNaive(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+        model = spamDetectorSMS(
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+        )
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(cf.length, cf.nlayers)
     try:
-        model.load_state_dict(to.load(cf.exporting.checkpoint,weights_only=True,map_location=to.device('cpu')))
-        print("CHECKPOINT LOADED: "+ cf.exporting.checkpoint)
+        model.load_state_dict(
+            to.load(
+                cf.exporting.checkpoint,
+                weights_only=True,
+                map_location=to.device("cpu"),
+            )
+        )
+        print("CHECKPOINT LOADED: " + cf.exporting.checkpoint)
     except Exception as e:
-        print("Model not loaded because: "+ e.__str__)
+        print("Model not loaded because: " + e.__str__)
     model.eval()
     if cf.mode != "huggingface":
-        dummy_input = (to.zeros([1,cf.length]).long(), to.ones([1,cf.length]))
+        dummy_input = (to.zeros([1, cf.length]).long(), to.ones([1, cf.length]))
     else:
         from transformers import AutoTokenizer
+
         tokenizer = AutoTokenizer.from_pretrained("roberta-base")
-        input_m = tokenizer("Dummy input", return_tensors="pt", padding='max_length', max_length=cf.length)
-        dummy_input = (input_m['input_ids'], input_m['attention_mask'])
+        input_m = tokenizer(
+            "Dummy input",
+            return_tensors="pt",
+            padding="max_length",
+            max_length=cf.length,
+        )
+        dummy_input = (input_m["input_ids"], input_m["attention_mask"])
     to.onnx.export(
         model,
-        dummy_input, outputname,
-        input_names=['input','attention'],
-        output_names= ['output'],
+        dummy_input,
+        outputname,
+        input_names=["input", "attention"],
+        output_names=["output"],
         opset_version=cf.exporting.opset,
         dynamic_axes={
-        "input": {0:"batch",1:"ntokens"}, 
-        "output": {0:"batch",1:"label"}
+            "input": {0: "batch", 1: "ntokens"},
+            "output": {0: "batch", 1: "label"},
         },
         dynamo=False,
-        do_constant_folding=True
+        do_constant_folding=True,
     )
 
-@click.command()
-@click.option('--vpath',help = "Path where the BoW csv and json will be saved",required=True)
-@click.option('--rpath',help = "Path where the BoW csv and json will be saved",required=True)
-@click.option('--csvpath',help = "Path to a csv with a 'path' column, whose instances are txt files paths",required=True)
-@click.option('--size',help = "Size of Bow",required=True,default=8000)
-def buildingBOW(vpath: str, rpath:str,csvpath:str,size:int):
-    """Builds a bag of words (BoW) and its rules
-    """
-    print("*"*20)
-    print("This process may need several hours to complete, dependign on the corpus size and BoW size")
-    print("*"*20)
-    _ = bpeBOW(csvpath,vpath,rpath,size)
 
 @click.command()
-@click.option('--paths',help = "CSV with the input and output paths of the tokenized text",required=True)
-@click.option('--size',help = "Number of tokens to represent the texts",default=500)
-@click.option('--config',help = "path to JSON train config files", required=True)
-def tokentexts(paths: str, size :int, config: str):
-    """ Tokenizes folders with .txt files. The paths csv must have two columns, "ifolder" and "ofolder"
-    """
+@click.option(
+    "--vpath", help="Path where the BoW csv and json will be saved", required=True
+)
+@click.option(
+    "--rpath", help="Path where the BoW csv and json will be saved", required=True
+)
+@click.option(
+    "--csvpath",
+    help="Path to a csv with a 'path' column, whose instances are txt files paths",
+    required=True,
+)
+@click.option("--size", help="Size of Bow", required=True, default=8000)
+def buildingBOW(vpath: str, rpath: str, csvpath: str, size: int):
+    """Builds a bag of words (BoW) and its rules"""
+    print("*" * 20)
+    print(
+        "This process may need several hours to complete, dependign on the corpus size and BoW size"
+    )
+    print("*" * 20)
+    _ = bpeBOW(csvpath, vpath, rpath, size)
+
+
+@click.command()
+@click.option(
+    "--paths",
+    help="CSV with the input and output paths of the tokenized text",
+    required=True,
+)
+@click.option("--size", help="Number of tokens to represent the texts", default=500)
+@click.option("--config", help="path to JSON train config files", required=True)
+def tokentexts(paths: str, size: int, config: str):
+    """Tokenizes folders with .txt files. The paths csv must have two columns, "ifolder" and "ofolder" """
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
     ru = loadJSON(cf.bowrules)
-    print("*"*20)
+    print("*" * 20)
     print("BOW path:", cf.bowpath, " with size: ", len(bo))
-    print("*"*20)
-    print("*"*20)
-    print("This process may need several hours to complete, dependign on the corpus size and BoW size")
-    print("*"*20)
+    print("*" * 20)
+    print("*" * 20)
+    print(
+        "This process may need several hours to complete, dependign on the corpus size and BoW size"
+    )
+    print("*" * 20)
     folders = pd.read_csv(paths)
     nfiles = len(folders)
     for i in range(nfiles):
         ifol = folders.iloc[i]["ifolder"]
         ofol = folders.iloc[i]["ofolder"]
-        tokenize_texts(ifol,ofol, bo, ru, size)
+        tokenize_texts(ifol, ofol, bo, ru, size)
+
 
 @click.command()
-@click.option('--jsonpath',help = "Json with all the required constants",required=True)
-@click.option('--build',help = "Sorts datasets if they are raw downloaded",default=True)
-def buildFolders(jsonpath: str, build :int):
-    """ Sorts messages into folders and builds training, testing and validation csvs. 
-    """
-    print("*"*20)
-    print("This process may need several hours to complete if '--build True', dependign on the corpus size and BoW size")
-    print("*"*20)
-    build_csv(jsonpath,build)
+@click.option("--jsonpath", help="Json with all the required constants", required=True)
+@click.option("--build", help="Sorts datasets if they are raw downloaded", default=True)
+def buildFolders(jsonpath: str, build: int):
+    """Sorts messages into folders and builds training, testing and validation csvs."""
+    print("*" * 20)
+    print(
+        "This process may need several hours to complete if '--build True', dependign on the corpus size and BoW size"
+    )
+    print("*" * 20)
+    build_csv(jsonpath, build)
+
 
 main.add_command(train)
 main.add_command(preTrain)

@@ -1,29 +1,32 @@
 from pydantic import BaseModel
 
+
 class pretraintic(BaseModel):
     csv_train: str
-    csv_val : str
+    csv_val: str
     numworkers: int = 4
     batch_size: int
     epochs: int = 100
     lr: float = 1e-5
     eps: float = 1e-7
-    name : str = ""
+    name: str = ""
     tokenized: str = True
     checkpoint: str = ""
 
+
 class traintic(BaseModel):
     csv_train: str
-    csv_val : str
+    csv_val: str
     numworkers: int = 4
     batch_size: int
     epochs: int = 100
     lr: float = 1e-5
     eps: float = 1e-7
-    name : str = ""
+    name: str = ""
     tokenized: str = True
     checkpoint: str = ""
     precheckpoint: str = ""
+
 
 class testic(BaseModel):
     csv_test: str
@@ -32,20 +35,22 @@ class testic(BaseModel):
     tokenized: str = True
     checkpoint: str
 
+
 class exportic(BaseModel):
     checkpoint: str = ""
     ouputonnx: str
-    opset : int
+    opset: int
     name: str = "prueba"
+
 
 class configall(BaseModel):
     bowpath: str
-    bowrules : str
+    bowrules: str
     nlayers: int
-    length: int 
+    length: int
     hidden_dim: int = 512
     number_heads: int = 8
-    mode : str = "spam_nav" # 'spam','spam_nav',"transformer","cnn","hrm"
+    mode: str = "spam_nav"  # 'spam','spam_nav',"transformer","cnn","hrm"
     pretraining: pretraintic
     training: traintic
     testing: testic

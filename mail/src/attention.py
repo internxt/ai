@@ -1,47 +1,23 @@
 import torch as to
 from torch import nn
 
-class SDPAttention(nn.Module):
 
-    def __init__(self):
-        super(SDPAttention,self).__init__()
-        self.softmax = nn.Softmax(-1)
-        self.dropout = nn.Dropout(0.1)
-
-    
-    def forward(self, Q : to.Tensor,K : to.Tensor ,V : to.Tensor, A: to.Tensor, DK : float):
-        """ Scaled dot product attention mechanism 
-
-        Args:
-            Q (to.Tensor): Queries, expected shape BxHxLxDK
-            K (to.Tensor): Keys, expected shape BxHxLxDK
-            V (to.Tensor): Values, expected shape BxHxLxDK
-            A (to.Tensor): Attention mask, expecter shape BxHxLxL
-
-        Returns:
-            to.Tensor: Attention output, expected shape BxHxDKx1
-        """
-        K = K.permute(0,1,3,2)
-        x = to.matmul(Q,K)/DK**0.5 + A
-        x = to.matmul(self.dropout(self.softmax(x)),V)
-        return x
-    
 class MHAttention(nn.Module):
-
-    def __init__(self, model_dimension: int,nheads: int):
-        super(MHAttention,self).__init__()
-        self.attention = SDPAttention()
+    def __init__(self, model_dimension: int, nheads: int):
+        super(MHAttention, self).__init__()
         self.nheads = nheads
         self.dimension = model_dimension
-        self.ldim = int(model_dimension//nheads)
-        assert self.ldim*nheads == self.dimension
-        self.Wq = nn.Linear(model_dimension, model_dimension, bias = False)
-        self.Wk = nn.Linear(model_dimension, model_dimension, bias = False)
-        self.Wv = nn.Linear(model_dimension, model_dimension, bias = False)
-        self.Wo = nn.Linear(model_dimension, model_dimension, bias = False)
+        self.ldim = int(model_dimension // nheads)
+        self.softmax = nn.Softmax(-1)
+        self.dropout = nn.Dropout(0.1)
+        assert self.ldim * nheads == self.dimension
+        self.Wq = nn.Linear(model_dimension, model_dimension, bias=False)
+        self.Wk = nn.Linear(model_dimension, model_dimension, bias=False)
+        self.Wv = nn.Linear(model_dimension, model_dimension, bias=False)
+        self.Wo = nn.Linear(model_dimension, model_dimension, bias=False)
 
     def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
-        """ Scaled dot product attention mechanism 
+        """Scaled dot product attention mechanism
 
         Args:
             V (to.Tensor): Values in batch os size B, expected shape BxLxDMODEL
@@ -53,10 +29,69 @@ class MHAttention(nn.Module):
         """
         BQ, TQ, _ = Q.shape
         BV, TV, _ = V.shape
-        Q_proj = self.Wq(Q).view(BQ,TQ,self.nheads,self.ldim).transpose(1, 2)
-        K_proj = self.Wk(K).view(BQ,TQ,self.nheads,self.ldim).transpose(1, 2)
-        V_proj = self.Wv(V).view(BQ,TQ,self.nheads,self.ldim).transpose(1, 2)
-        A = A.repeat([1,TQ]).reshape([BQ,TQ,TQ]).transpose(1,2)[:,None,:,:]
-        x = self.attention(Q_proj, K_proj, V_proj,A,self.ldim)
-        x = x.transpose(1,2).reshape([BV,TV,self.dimension])
+        Q_proj = self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        K_proj = self.Wk(K).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        V_proj = self.Wv(V).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        A = A.repeat([1, TQ]).reshape([BQ, TQ, TQ]).transpose(1, 2)[:, None, :, :]
+        K_proj = K_proj.permute(0, 1, 3, 2)
+        x = to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
+        x = to.matmul(self.dropout(self.softmax(x)), V_proj)
+        x = x.transpose(1, 2).reshape([BV, TV, self.dimension])
+        return self.Wo(x)
+
+
+class MHAttention_Alibi(nn.Module):
+    def __init__(self, model_dimension: int, nheads: int, length: int):
+        super(MHAttention_Alibi, self).__init__()
+        self.nheads = nheads
+        self.dimension = model_dimension
+        self.length = length
+        self.ldim = int(model_dimension // nheads)
+        self.softmax = nn.Softmax(-1)
+        self.dropout = nn.Dropout(0.1)
+        assert self.ldim * nheads == self.dimension
+        self.slope = nn.Parameter(
+            self.slopes(self.nheads, self.length), requires_grad=False
+        )
+        self.Wq = nn.Linear(model_dimension, model_dimension, bias=False)
+        self.Wk = nn.Linear(model_dimension, model_dimension, bias=False)
+        self.Wv = nn.Linear(model_dimension, model_dimension, bias=False)
+        self.Wo = nn.Linear(model_dimension, model_dimension, bias=False)
+
+    def slopes(self, nhead: int, length: int) -> to.Tensor:
+        """Computes the slopes to penalize the attention scores
+
+        Args:
+            nhead (int): number of heads
+            length (int): length of tokens input
+
+        Returns:
+            to.Tensor: slopes to penalize the attention
+        """
+        power_seq = 2 ** (-8 / nhead * to.arange(1, nhead + 1))
+        dist = to.abs(to.stack([to.arange(0, length) - j for j in range(length)]))
+        penalties = to.stack([power * dist for power in power_seq])
+        return penalties[None, :]
+
+    def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+        """Scaled dot product attention mechanism
+
+        Args:
+            V (to.Tensor): Values in batch os size B, expected shape BxLxDMODEL
+            K (to.Tensor): Keys in batch os size B, expected shape BxLxDMODEL
+            Q (to.Tensor): Queries in batch os size B, expected shape BxLxDMODEL
+            A (to.Tensor): Attention mask, expecter shape BxL
+        Returns:
+            to.Tensor: Attention output 1xDMODEL
+        """
+        BQ, TQ, _ = Q.shape
+        BV, TV, _ = V.shape
+        Q_proj = self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        K_proj = self.Wk(K).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        V_proj = self.Wv(V).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        A = A.repeat([1, TQ]).reshape([BQ, TQ, TQ]).transpose(1, 2)[:, None, :, :]
+        K_proj = K_proj.permute(0, 1, 3, 2)
+        x = (to.matmul(Q_proj, K_proj) + self.slope) / self.ldim**0.5 + A
+        x = to.matmul(self.dropout(self.softmax(x)), V_proj)
+        x = x.transpose(1, 2).reshape([BV, TV, self.dimension])
         return self.Wo(x)
