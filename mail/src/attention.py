@@ -69,7 +69,7 @@ class MHAttention_Alibi(nn.Module):
             to.Tensor: slopes to penalize the attention
         """
         power_seq = 2 ** (-8 / nhead * to.arange(1, nhead + 1))
-        dist = to.abs(to.stack([to.arange(0, length) - j for j in range(length)]))
+        dist = -to.abs(to.stack([to.arange(0, length) - j for j in range(length)]))
         penalties = to.stack([power * dist for power in power_seq])
         return penalties[None, :]
 
