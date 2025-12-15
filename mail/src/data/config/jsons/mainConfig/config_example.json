@@ -6,6 +6,8 @@
     "number_heads": 2,
     "length": 25,
     "mode": "spam_nav",
+    "pos_encoding": "abs",
+    "device": "cuda",
     "pretraining": {
         "csv_train": "/path/to/your/training.csv",
         "csv_val":   "/path/to/your/validation.csv",

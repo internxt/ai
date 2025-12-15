@@ -16,24 +16,25 @@ def main():
 @click.option("--config", help="Config JSON file path", required=True)
 def preTrain(config: str):
     """RoBERTa pre-training phase"""
+    configjson = loadJSON(config)
+    cf = configall(**configjson)
+    bo = loadJSON(cf.bowpath)
     num_gpus = 1
-    if DEVICE == "cuda":
+    device = cf.device
+    if device== "cuda":
         num_gpus = to.cuda.device_count()
         print(f"Number of available GPUs: {num_gpus}")
         for i in range(num_gpus):
             print(f"GPU {i}: {to.cuda.get_device_name(i)}")
-    configjson = loadJSON(config)
-    cf = configall(**configjson)
-    bo = loadJSON(cf.bowpath)
     if cf.mode == "spam":
         model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads)
     elif cf.mode == "spam_nav":
         model = preEncoderNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, cf.pos_encoding
         )
     elif cf.mode == "transformer":
         model = preTransformer(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, cf.pos_encoding
         )
     elif cf.mode == "hrm":
         print("HRM does not need pretraining")
@@ -47,7 +48,7 @@ def preTrain(config: str):
             print("CHECKPOINT LOADED")
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
-    pretrain_encoder(model, cf, num_gpus)
+    pretrain_encoder(model, cf, num_gpus, device)
 
 
 @click.command()
@@ -55,14 +56,15 @@ def preTrain(config: str):
 def train(config: str):
     """RoBERTa model training phase"""
     num_gpus = 1
-    if DEVICE == "cuda":
+    configjson = loadJSON(config)
+    cf = configall(**configjson)
+    bo = loadJSON(cf.bowpath)
+    device = cf.device
+    if device == "cuda":
         num_gpus = to.cuda.device_count()
         print(f"Number of available GPUs: {num_gpus}")
         for i in range(num_gpus):
             print(f"GPU {i}: {to.cuda.get_device_name(i)}")
-    configjson = loadJSON(config)
-    cf = configall(**configjson)
-    bo = loadJSON(cf.bowpath)
     loaded = False
     model = None
     if cf.mode == "spam":
@@ -71,14 +73,14 @@ def train(config: str):
         )
     elif cf.mode == "spam_nav":
         model = spamDetectorNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
         )
     elif cf.mode == "transformer":
         model = spamDetectorSMS(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
         )
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2, cf.pos_encoding)
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(cf.length, cf.nlayers)
     if len(cf.training.checkpoint) > 0:
@@ -132,7 +134,7 @@ def train(config: str):
         elif cf.mode == "hrm":
             print("The model does not need pretraining")
         del premod
-    train_encoder_transformer(model, cf, num_gpus)
+    train_encoder_transformer(model, cf, num_gpus, device)
 
 
 @click.command()
@@ -140,14 +142,15 @@ def train(config: str):
 def test(config: str):
     """Testing models phase"""
     num_gpus = 1
-    if DEVICE == "cuda":
+    configjson = loadJSON(config)
+    cf = configall(**configjson)
+    bo = loadJSON(cf.bowpath)
+    device = cf.device
+    if device == "cuda":
         num_gpus = to.cuda.device_count()
         print(f"Number of available GPUs: {num_gpus}")
         for i in range(num_gpus):
             print(f"GPU {i}: {to.cuda.get_device_name(i)}")
-    configjson = loadJSON(config)
-    cf = configall(**configjson)
-    bo = loadJSON(cf.bowpath)
     model = None
     if cf.mode == "spam":
         model = spamDetector(
@@ -155,14 +158,14 @@ def test(config: str):
         )
     elif cf.mode == "spam_nav":
         model = spamDetectorNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
         )
     elif cf.mode == "transformer":
         model = spamDetectorSMS(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
         )
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2, cf.pos_encoding)
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(cf.length, cf.nlayers)
     if len(cf.testing.checkpoint) > 0:
@@ -171,7 +174,7 @@ def test(config: str):
             print("CHECKPOINT LOADED: " + cf.testing.checkpoint)
         except Exception as error:
             print(f"Error loading the model : {error.__str__}")
-    test_encoder_transformer(model, cf, num_gpus)
+    test_encoder_transformer(model, cf, num_gpus, device)
 
 
 @click.command()
@@ -186,14 +189,14 @@ def exportONNX(config: str):
     model = None
     if cf.mode == "spam_nav":
         model = spamDetectorNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
         )
     elif cf.mode == "transformer":
         model = spamDetectorSMS(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
         )
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length)
+        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2 , cf.pos_encoding)
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(cf.length, cf.nlayers)
     try:

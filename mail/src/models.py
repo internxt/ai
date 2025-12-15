@@ -1,22 +1,26 @@
 import torch as to
 from torch import nn
-from attention import MHAttention, MHAttention_Alibi
+from attention import MHAttention, MHAttention_Alibi, MHAttention_RoPE
 from utils import positional_encoding
 from transformers import RobertaModel
 
 
 class languageEmbedding(nn.Module):
     def __init__(
-        self, language_size: int, tokens_lenght: int, model_dimension: int, alibi: bool = False
+        self, language_size: int, tokens_lenght: int, model_dimension: int, posEnc: str = 'cos'
     ):
         super(languageEmbedding, self).__init__()
-        if alibi:
+        if "cos" == posEnc:
             self.pE = nn.Parameter(
-                to.zeros([tokens_lenght, model_dimension]), requires_grad=True
+                positional_encoding(tokens_lenght, model_dimension), requires_grad=False
+            )
+        elif "abs": 
+            self.pE = nn.Parameter(
+                positional_encoding(tokens_lenght, model_dimension), requires_grad=True
             )
         else:
             self.pE = nn.Parameter(
-                positional_encoding(tokens_lenght, model_dimension), requires_grad=True
+                to.zeros([tokens_lenght, model_dimension]), requires_grad=False
             )
         self.inputEmbedding = nn.Parameter(
             2 * to.rand([language_size, model_dimension]) - 1
@@ -41,13 +45,15 @@ class feedForward(nn.Module):
 
 class tranEncoderx1(nn.Module):
     def __init__(
-        self, model_dimension: int, nheads: int, length: int, alibi: bool = False
+        self, model_dimension: int, nheads: int, length: int, posEnc: str = 'cos'
     ):
         super(tranEncoderx1, self).__init__()
-        if alibi:
+        if posEnc == "alibi":
             self.multihead = MHAttention_Alibi(model_dimension, nheads, length)
+        elif posEnc == "rope":
+            self.multihead = MHAttention_RoPE(model_dimension, nheads, length)
         else:
-            self.multihead = MHAttention(model_dimension, nheads)
+            self.multihead = MHAttention(model_dimension,nheads)
         self.feed = feedForward(model_dimension)
         self.normAttention = nn.LayerNorm(model_dimension)
         self.normfeed = nn.LayerNorm(model_dimension)
@@ -64,17 +70,18 @@ class tranEncoderx1(nn.Module):
 
 class tranDecoderx1(nn.Module):
     def __init__(
-        self, model_dimension: int, nheads: int, length: int, alibi: bool = False
+        self, model_dimension: int, nheads: int, length: int, posEnc: str
     ):
         super(tranDecoderx1, self).__init__()
-        if alibi:
+        if posEnc == "alibi":
             self.multihead = MHAttention_Alibi(model_dimension, nheads, length)
+            self.multihead2 = MHAttention_Alibi(model_dimension, nheads, length)
+        elif posEnc == "rope":
+            self.multihead = MHAttention_RoPE(model_dimension, nheads, length)
+            self.multihead2 = MHAttention_RoPE(model_dimension, nheads, length)
         else:
             self.multihead = MHAttention(model_dimension, nheads)
-        if alibi:
-            self.multihead2 = MHAttention_Alibi(model_dimension, nheads, length)
-        else:
-            self.multihead2 = MHAttention(model_dimension, nheads)
+            self.multihead2 = MHAttention(model_dimension,nheads)
         self.feed = feedForward(model_dimension)
         self.normAttention = nn.LayerNorm(model_dimension)
         self.normAttention2 = nn.LayerNorm(model_dimension)
@@ -116,15 +123,15 @@ class preEncoderNaive(nn.Module):
         model_dimension: int,
         nheads: int,
         tokens_length: int,
-        alibi: bool = False,
+        posEnc : str = "cos",
     ):
         super(preEncoderNaive, self).__init__()
         self.embedding = languageEmbedding(
-            bowsize, tokens_length, model_dimension, alibi
+            bowsize, tokens_length, model_dimension, posEnc
         )
         self.layers = nn.ModuleList(
             [
-                tranEncoderx1(model_dimension, nheads, tokens_length, alibi)
+                tranEncoderx1(model_dimension, nheads, tokens_length, posEnc)
                 for i in range(n_layers)
             ]
         )
@@ -147,13 +154,13 @@ class spamDetectorNaive(nn.Module):
         nheads: int,
         tokens_length: int,
         classe: int = 2,
-        alibi: bool = False,
+        posEnc: str = 'scos'
     ):
         super(spamDetectorNaive, self).__init__()
-        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, alibi)
+        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
         self.layers = nn.ModuleList(
             [
-                tranEncoderx1(model_size, nheads, tokens_length, alibi)
+                tranEncoderx1(model_size, nheads, tokens_length, posEnc)
                 for i in range(n_layers)
             ]
         )
@@ -175,20 +182,20 @@ class preTransformer(nn.Module):
         model_size: int,
         nheads: int,
         tokens_length: int,
-        alibi: bool = False,
+        posEnc: str = 'cos',
     ):
         super(preTransformer, self).__init__()
-        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, alibi)
+        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
         self.memory = nn.Parameter(2 * to.rand([1, tokens_length, model_size]) - 1)
         self.layers_encoder = nn.ModuleList(
             [
-                tranEncoderx1(model_size, nheads, tokens_length, alibi)
+                tranEncoderx1(model_size, nheads, tokens_length, posEnc)
                 for i in range(n_layers)
             ]
         )
         self.layers_decoder = nn.ModuleList(
             [
-                tranDecoderx1(model_size, nheads, tokens_length, alibi)
+                tranDecoderx1(model_size, nheads, tokens_length, posEnc)
                 for _ in range(n_layers)
             ]
         )
@@ -214,20 +221,20 @@ class spamDetectorSMS(nn.Module):
         nheads: int,
         tokens_length: int,
         classe: int = 2,
-        alibi: bool = False,
+        posEnc: str = 'cos'
     ):
         super(spamDetectorSMS, self).__init__()
-        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, alibi)
+        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
         self.memory = nn.Parameter(2 * to.rand([1, tokens_length, model_size]) - 1)
         self.layers_encoder = nn.ModuleList(
             [
-                tranEncoderx1(model_size, nheads, tokens_length, alibi)
+                tranEncoderx1(model_size, nheads, tokens_length, posEnc)
                 for _ in range(n_layers)
             ]
         )
         self.layers_decoder = nn.ModuleList(
             [
-                tranDecoderx1(model_size, nheads, tokens_length, alibi)
+                tranDecoderx1(model_size, nheads, tokens_length, posEnc)
                 for _ in range(n_layers)
             ]
         )
@@ -356,19 +363,19 @@ class HRM(nn.Module):
         lcycle: int = 2,
         hcycle: int = 2,
         classe: int = 2,
-        alibi: bool = False,
+        posEnc: str = 'cos'
     ):
         super(HRM, self).__init__()
-        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, alibi)
+        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
         self.hTF = nn.ModuleList(
             [
-                tranEncoderx1(model_size, nheads, tokens_length, alibi)
+                tranEncoderx1(model_size, nheads, tokens_length, posEnc)
                 for _ in range(n_layers)
             ]
         )
         self.lTF = nn.ModuleList(
             [
-                tranEncoderx1(model_size, nheads, tokens_length, alibi)
+                tranEncoderx1(model_size, nheads, tokens_length, posEnc)
                 for _ in range(n_layers)
             ]
         )

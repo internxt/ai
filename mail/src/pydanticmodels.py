@@ -47,10 +47,12 @@ class configall(BaseModel):
     bowpath: str
     bowrules: str
     nlayers: int
-    length: int
+    length: int = 350
     hidden_dim: int = 512
     number_heads: int = 8
-    mode: str = "spam_nav"  # 'spam','spam_nav',"transformer","cnn","hrm"
+    device: str = "cuda"
+    pos_encoding: str = "cos"  # cos, abs, rope, alibi
+    mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm"
     pretraining: pretraintic
     training: traintic
     testing: testic

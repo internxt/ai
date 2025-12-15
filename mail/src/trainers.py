@@ -9,7 +9,7 @@ from pydanticmodels import configall
 
 from utils import batch_scores, statsWriter, loadJSON, cosine_schedule, report_stats
 from dataset import tokenDataset, hugFaceDataset
-from constants import DEVICE
+from constants import device
 
 
 def model_epoch(
@@ -37,13 +37,13 @@ def model_epoch(
     for _, data in enumerate(tqdm(dataloader)):
         if mode != "huggingface":
             tokens, attention, label, _, _ = data
-            tokens = tokens.to(DEVICE)
-            attention = attention.to(DEVICE)
-            label = label.to(DEVICE)
+            tokens = tokens.to(device)
+            attention = attention.to(device)
+            label = label.to(device)
         else:
-            tokens = data["input_ids"].to(DEVICE)
-            attention = data["attention_mask"].to(DEVICE)
-            label = data["label"].to(DEVICE)
+            tokens = data["input_ids"].to(device)
+            attention = data["attention_mask"].to(device)
+            label = data["label"].to(device)
         if train:
             optimizer.zero_grad()
         pred_label = model(tokens, attention)
@@ -65,13 +65,14 @@ def model_epoch(
             schedule.step()
 
 
-def train_encoder_transformer(model: nn.Module, tc: configall, ng: int = 1):
+def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device : str):
     """Train the autoencoder
 
     Args:
         model (nn.Module): model to train
         tc (traintic): pydantic model with all the training info
-        numgpus (int): number of gpus
+        ng (int): number of gpus
+        device (str): device to be used
     """
     if ng > 1:
         print(f"Using DataParallel with {ng} GPUs")
@@ -82,7 +83,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int = 1):
     if tc.mode != "huggingface":
         bow = loadJSON(tc.bowpath)
         rules = loadJSON(tc.bowrules)
-    model.to(DEVICE)
+    model.to(device)
     name = tc.training.name
     if tc.training.name == "":
         name = "prueba"
@@ -124,14 +125,14 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int = 1):
     nloader = len(train_dataloader)
     nvloader = len(val_dataloader)
     totalsteps = nloader * tc.training.epochs
-    pvloss = to.Tensor([to.inf]).to(DEVICE)
-    ptloss = to.Tensor([to.inf]).to(DEVICE)
+    pvloss = to.Tensor([to.inf]).to(device)
+    ptloss = to.Tensor([to.inf]).to(device)
     loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     optimizer = to.optim.Adam(model.parameters(), lr=tc.training.lr)
     schedule = cosine_schedule(optimizer, int(0.1 * totalsteps), totalsteps)
     for i in range(tc.training.epochs):
         model.train()
-        scores = to.zeros([5, 2]).to(DEVICE)
+        scores = to.zeros([5, 2]).to(device)
         model_epoch(
             model,
             loss_fun,
@@ -146,7 +147,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int = 1):
         statsWriter(writer, i, nloader, "train", scores)
         model.eval()
         with to.no_grad():
-            vscores = to.zeros([5, 2]).to(DEVICE)
+            vscores = to.zeros([5, 2]).to(device)
             model_epoch(
                 model, loss_fun, val_dataloader, nvloader, vscores, False, mode=tc.mode
             )
@@ -165,7 +166,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int = 1):
             break
 
 
-def test_encoder_transformer(model: nn.Module, tt: configall, ng: int):
+def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: str):
     """Test the transformers
 
     Args:
@@ -178,7 +179,7 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int):
         model = nn.DataParallel(model)
     else:
         print("Using single GPU")
-    model.to(DEVICE)
+    model.to(device)
     bow = loadJSON(tt.bowpath)
     rules = loadJSON(tt.bowrules)
     os.makedirs("data/pt_models", exist_ok=True)
@@ -201,14 +202,14 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int):
     nvloader = len(test_dataloader)
     loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     with to.no_grad():
-        vscores = to.zeros([5, 2]).to(DEVICE)
+        vscores = to.zeros([5, 2]).to(device)
         model_epoch(
             model, loss_fun, test_dataloader, nvloader, vscores, False, mode=tt.mode
         )
         report_stats(0, vscores)
 
 
-def pretrain_encoder(model: nn.Module, tc: configall, ng: int):
+def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device : str):
     """Train the autoencoder
 
     Args:
@@ -221,7 +222,7 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int):
         model = nn.DataParallel(model)
     else:
         print("Using single GPU")
-    model.to(DEVICE)
+    model.to(device)
     os.makedirs("data/pt_models", exist_ok=True)
     bow = loadJSON(tc.bowpath)
     ru = loadJSON(tc.bowrules)
@@ -259,20 +260,20 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int):
         pin_memory=True,
         num_workers=tc.pretraining.numworkers,
     )
-    pvloss = to.Tensor([2]).to(DEVICE)
-    ptloss = to.Tensor([2]).to(DEVICE)
+    pvloss = to.Tensor([2]).to(device)
+    ptloss = to.Tensor([2]).to(device)
     loss_fun = nn.CrossEntropyLoss()
     optimizer = to.optim.Adam(model.parameters(), lr=tc.pretraining.lr)
     for i in range(tc.pretraining.epochs):
         model.train()
-        total_loss: to.Tensor = to.Tensor([0]).to(DEVICE)
-        accuracy: to.Tensor = to.Tensor([0]).to(DEVICE)
+        total_loss: to.Tensor = to.Tensor([0]).to(device)
+        accuracy: to.Tensor = to.Tensor([0]).to(device)
         for _, data in enumerate(tqdm(train_dataloader)):
             tokens, _, _, masked_text, attention_mask = data
-            masked_text = masked_text.to(DEVICE)
-            attention_mask = attention_mask.to(DEVICE)
+            masked_text = masked_text.to(device)
+            attention_mask = attention_mask.to(device)
             lbatch = len(tokens)
-            olabel = to.zeros([lbatch, tc.length, len(bow)]).to(DEVICE)
+            olabel = to.zeros([lbatch, tc.length, len(bow)]).to(device)
             for k in range(lbatch):
                 for l in range(tc.length):
                     olabel[k][l][tokens[k][l]] = 1.0
@@ -298,13 +299,13 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int):
         )
         model.eval()
         with to.no_grad():
-            total_vloss: to.Tensor = to.Tensor([0]).to(DEVICE)
+            total_vloss: to.Tensor = to.Tensor([0]).to(device)
             for _, vdata in enumerate(tqdm(val_dataloader)):
                 vtokens, _, _, vmasked_text, vattention_mask = vdata
-                vmasked_text = vmasked_text.to(DEVICE)
-                vattention_mask = vattention_mask.to(DEVICE)
+                vmasked_text = vmasked_text.to(device)
+                vattention_mask = vattention_mask.to(device)
                 lbatch = len(vtokens)
-                volabel = to.zeros([lbatch, tc.length, len(bow)]).to(DEVICE)
+                volabel = to.zeros([lbatch, tc.length, len(bow)]).to(device)
                 for k in range(lbatch):
                     for l in range(tc.length):
                         volabel[k][l][vtokens[k][l]] = 1.0
