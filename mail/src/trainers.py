@@ -9,7 +9,6 @@ from pydanticmodels import configall
 
 from utils import batch_scores, statsWriter, loadJSON, cosine_schedule, report_stats
 from dataset import tokenDataset, hugFaceDataset
-from constants import device
 
 
 def model_epoch(
