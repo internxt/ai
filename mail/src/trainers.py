@@ -18,6 +18,7 @@ def model_epoch(
     nloader: int,
     scores: to.Tensor,
     train: bool,
+    device: str,
     optimizer: to.optim.Optimizer = None,
     schedule: SequentialLR = None,
     mode: str = "spam_nav",
@@ -76,6 +77,8 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device :
     if ng > 1:
         print(f"Using DataParallel with {ng} GPUs")
         model = nn.DataParallel(model)
+    elif ng == 0:
+        print("Using CPU")
     else:
         print("Using single GPU")
     os.makedirs("data/pt_models", exist_ok=True)
@@ -139,6 +142,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device :
             nloader,
             scores,
             True,
+            device,
             optimizer,
             schedule,
             tc.mode,
@@ -148,7 +152,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device :
         with to.no_grad():
             vscores = to.zeros([5, 2]).to(device)
             model_epoch(
-                model, loss_fun, val_dataloader, nvloader, vscores, False, mode=tc.mode
+                model, loss_fun, val_dataloader, nvloader, vscores, False, device, mode=tc.mode
             )
         if vscores[0, 0] < pvloss:
             to.save(model.state_dict(), "data/pt_models/{}.pt".format(name))
@@ -176,6 +180,8 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     if ng > 1:
         print(f"Using DataParallel with {ng} GPUs")
         model = nn.DataParallel(model)
+    elif ng == 0:
+        print("Using CPU")
     else:
         print("Using single GPU")
     model.to(device)
@@ -203,7 +209,7 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     with to.no_grad():
         vscores = to.zeros([5, 2]).to(device)
         model_epoch(
-            model, loss_fun, test_dataloader, nvloader, vscores, False, mode=tt.mode
+            model, loss_fun, test_dataloader, nvloader, vscores, False, device, mode=tt.mode
         )
         report_stats(0, vscores)
 
@@ -219,6 +225,8 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device : str):
     if ng > 1:
         print(f"Using DataParallel with {ng} GPUs")
         model = nn.DataParallel(model)
+    elif ng == 0:
+        print("Using CPU")
     else:
         print("Using single GPU")
     model.to(device)

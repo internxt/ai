@@ -19,13 +19,17 @@ def preTrain(config: str):
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
-    num_gpus = 1
+    num_gpus = 0
     device = cf.device
     if device== "cuda":
         num_gpus = to.cuda.device_count()
         print(f"Number of available GPUs: {num_gpus}")
         for i in range(num_gpus):
             print(f"GPU {i}: {to.cuda.get_device_name(i)}")
+    elif device.startswith("cuda:"):
+        idgpu = device[5:]
+        num_gpus = 1
+        print(f"GPU {idgpu}: {to.cuda.get_device_name(eval(idgpu))}")
     if cf.mode == "spam":
         model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads)
     elif cf.mode == "spam_nav":
@@ -55,7 +59,7 @@ def preTrain(config: str):
 @click.option("--config", help="Path to your config JSON", required=True)
 def train(config: str):
     """RoBERTa model training phase"""
-    num_gpus = 1
+    num_gpus = 0
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
@@ -65,6 +69,10 @@ def train(config: str):
         print(f"Number of available GPUs: {num_gpus}")
         for i in range(num_gpus):
             print(f"GPU {i}: {to.cuda.get_device_name(i)}")
+    elif device.startswith("cuda:"):
+        idgpu = device[5:]
+        num_gpus = 1
+        print(f"GPU {idgpu}: {to.cuda.get_device_name(eval(idgpu))}")
     loaded = False
     model = None
     if cf.mode == "spam":
@@ -151,6 +159,10 @@ def test(config: str):
         print(f"Number of available GPUs: {num_gpus}")
         for i in range(num_gpus):
             print(f"GPU {i}: {to.cuda.get_device_name(i)}")
+    elif device.startswith("cuda:"):
+        idgpu = device[5:]
+        num_gpus = 1
+        print(f"GPU {idgpu}: {to.cuda.get_device_name(eval(idgpu))}")
     model = None
     if cf.mode == "spam":
         model = spamDetector(
