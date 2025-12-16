@@ -23,7 +23,7 @@ def preTrain(config: str):
     bo = loadJSON(cf.bowpath)
     num_gpus = 0
     device = cf.device
-    if device== "cuda":
+    if device == "cuda":
         num_gpus = to.cuda.device_count()
         print(f"Number of available GPUs: {num_gpus}")
         for i in range(num_gpus):
@@ -36,11 +36,21 @@ def preTrain(config: str):
         model = preEncoder(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads)
     elif cf.mode == "spam_nav":
         model = preEncoderNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            cf.pos_encoding,
         )
     elif cf.mode == "transformer":
         model = preTransformer(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            cf.pos_encoding,
         )
     elif cf.mode == "hrm":
         print("HRM does not need pretraining")
@@ -83,16 +93,40 @@ def train(config: str):
         )
     elif cf.mode == "spam_nav":
         model = spamDetectorNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            cf.pos_encoding,
         )
     elif cf.mode == "transformer":
         model = spamDetectorSMS(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            cf.pos_encoding,
         )
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2, cf.pos_encoding)
+        model = HRM(
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            2,
+            2,
+            cf.pos_encoding,
+        )
     elif cf.mode == "huggingface":
-        model = RobertaForSpamClassification(cf.length, cf.nlayers,2, cf.hidden_dim, cf.number_heads)
+        model = RobertaForSpamClassification(
+            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads
+        )
     if len(cf.training.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.training.checkpoint, weights_only=True))
@@ -172,16 +206,40 @@ def test(config: str):
         )
     elif cf.mode == "spam_nav":
         model = spamDetectorNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            cf.pos_encoding,
         )
     elif cf.mode == "transformer":
         model = spamDetectorSMS(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            cf.pos_encoding,
         )
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2, cf.pos_encoding)
+        model = HRM(
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            2,
+            2,
+            cf.pos_encoding,
+        )
     elif cf.mode == "huggingface":
-        model = RobertaForSpamClassification(cf.length, cf.nlayers,2, cf.hidden_dim, cf.number_heads)
+        model = RobertaForSpamClassification(
+            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads
+        )
     if len(cf.testing.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.testing.checkpoint, weights_only=True))
@@ -203,16 +261,40 @@ def exportONNX(config: str):
     model = None
     if cf.mode == "spam_nav":
         model = spamDetectorNaive(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            cf.pos_encoding,
         )
     elif cf.mode == "transformer":
         model = spamDetectorSMS(
-            cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, cf.pos_encoding
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            cf.pos_encoding,
         )
     elif cf.mode == "hrm":
-        model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2 , cf.pos_encoding)
+        model = HRM(
+            cf.nlayers,
+            len(bo),
+            cf.hidden_dim,
+            cf.number_heads,
+            cf.length,
+            2,
+            2,
+            2,
+            cf.pos_encoding,
+        )
     elif cf.mode == "huggingface":
-        model = RobertaForSpamClassification(cf.length, cf.nlayers,2, cf.hidden_dim, cf.number_heads)
+        model = RobertaForSpamClassification(
+            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads
+        )
     try:
         model.load_state_dict(
             to.load(
@@ -284,7 +366,7 @@ def buildBOW(vpath: str, rpath: str, csvpath: str, size: int):
     required=True,
 )
 @click.option("--size", help="Number of tokens to represent the texts", default=500)
-@click.option("--config", help="path to JSON train config files", required=True)
+@click.option("--config", help="Path to training JSON file", required=True)
 def tokentexts(paths: str, size: int, config: str):
     """Tokenizes folders with .txt files. The paths csv must have two columns, "ifolder" and "ofolder" """
     configjson = loadJSON(config)
@@ -322,17 +404,25 @@ def buildFolders(jsonpath: str, build: int):
 
 @click.command()
 @click.option("--tr_txt", help="Training .txt", required=True)
-@click.option("--out_dir", help="Folder where merges and vocab will be saved", required=True)
+@click.option(
+    "--out_dir", help="Folder where merges and vocab will be saved", required=True
+)
 @click.option("--size", help="tokenizer size", required=True)
 def buildTokensHF(tr_txt: str, out_dir: str, size: int):
     """Sorts messages into folders and builds training, testing and validation csvs."""
-    train_huggingFace_token(tr_txt, out_dir, size)
+    train_huggingFace_token(tr_txt, out_dir, eval(size))
 
 
 @click.command()
 @click.option("--in_terms", help="Path to JSON with wiki terms", required=True)
-@click.option("--out_folder", help="Folder where the wikipages are saved in txt files", required=True)
-@click.option("--out_txt", help="Path where .txt collapsing file will be saved", required=True)
+@click.option(
+    "--out_folder",
+    help="Folder where the wikipages are saved in txt files",
+    required=True,
+)
+@click.option(
+    "--out_txt", help="Path where .txt collapsing file will be saved", required=True
+)
 @click.option("--out_csv", help="Path where .csv file will be saved", required=True)
 @click.option("--lang", help="Wiki language", required=True)
 def buildWiki(in_terms: str, out_folder: str, out_txt: str, out_csv: str, lang: str):
@@ -345,9 +435,9 @@ def buildWiki(in_terms: str, out_folder: str, out_txt: str, out_csv: str, lang: 
 main.add_command(train)
 main.add_command(preTrain)
 main.add_command(test)
-main.add_command(buildBOW)
 main.add_command(exportONNX)
 main.add_command(tokentexts)
+main.add_command(buildBOW)
 main.add_command(buildFolders)
 main.add_command(buildTokensHF)
 main.add_command(buildWiki)

@@ -70,7 +70,7 @@ def scrap_wiki(terms: str, output_folder: str, lang: str):
         output_file (str): folder where the txt files will be saved
         lang (str): languages
     """
-    try :
+    try:
         wikipedia.set_lang(lang)
     except:
         print("Could not set language")
@@ -80,16 +80,16 @@ def scrap_wiki(terms: str, output_folder: str, lang: str):
     with open(terms) as f:
         terms = json.load(f)["terms"]
     for term in tqdm(terms):
-        results = wikipedia.search(term,results = 5)
+        results = wikipedia.search(term, results=5)
         for r in results:
             try:
                 page = wikipedia.page(r)
                 text = page.content
-                text = text.replace("==","")
+                text = text.replace("==", "")
                 title = page.title
-                out_file = os.path.join(output_file, title+".txt")
+                out_file = os.path.join(output_folder, title + ".txt")
                 if os.path.exists(out_file) is False:
-                    with open(out_file,"w") as f:
+                    with open(out_file, "w") as f:
                         f.write(text)
             except:
                 pass
@@ -102,11 +102,11 @@ def collapse_wikis(folder: str, output_file: str):
         folder (str): folder with all the wikis
         output_file (str): where the output txt file will be stored
     """
-    files = [os.path.join(folder,x) for x in os.listdir(folder)]
+    files = [os.path.join(folder, x) for x in os.listdir(folder)]
     text = ""
     for file in files:
-        try :
-            with open(file,"r") as f:
+        try:
+            with open(file, "r") as f:
                 texti = f.read()
                 texti = texti.replace("\n", " ")
                 texti = texti.replace("=", " ")
@@ -114,7 +114,7 @@ def collapse_wikis(folder: str, output_file: str):
         except:
             pass
     text = "".join([x + " " for x in text.split(" ")])
-    with open(output_file,"w") as g:
+    with open(output_file, "w") as g:
         g.write(text)
 
 
@@ -125,9 +125,9 @@ def create_wiki_csv(folder: str, output_file: str):
         folder (str): path to folder with txt files
         output_file (str): path/filename.csv
     """
-    files = [os.path.join(folder,x) for x in os.listdir(folder) if x.endswith(".txt")]
-    filepd = pd.DataFrame(files,columns=["path"])
-    filepd.to_csv(output_file,index=False)
+    files = [os.path.join(folder, x) for x in os.listdir(folder) if x.endswith(".txt")]
+    filepd = pd.DataFrame(files, columns=["path"])
+    filepd.to_csv(output_file, index=False)
 
 
 def building_telegram_folder(csv_path: str, output_dir: str):
@@ -625,7 +625,14 @@ class tokenDataset(Dataset):
 
 
 class hugFaceDataset(Dataset):
-    def __init__(self, filecsv, max_length=128, preTrain :bool = False, vocab: str = None, merges: str = None):
+    def __init__(
+        self,
+        filecsv,
+        max_length=128,
+        preTrain: bool = False,
+        vocab: str = None,
+        merges: str = None,
+    ):
         self.text_csv = pd.read_csv(filecsv)
         if preTrain:
             self.tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
@@ -754,8 +761,3 @@ class translateloader(Dataset):
                 )
         else:
             return [""] * self.slen, self.out_files[index], self.in_files[index], False
-
-
-scrap_wiki("/home/esteban/Documents/CDTI/code/ai/mail/src/data/config/jsons/wikipedia/en_terms.json",
-            "/home/esteban/Documents/CDTI/code/ai/mail/src/data/wikipedia/data_es", 
-            "es")
