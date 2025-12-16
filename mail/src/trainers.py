@@ -107,8 +107,8 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device :
             tokenized=eval(tc.training.tokenized),
         )
     else:
-        train_dataset = hugFaceDataset(tc.training.csv_train, tc.length)
-        val_dataset = hugFaceDataset(tc.training.csv_val, tc.length)
+        train_dataset = hugFaceDataset(tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules)
+        val_dataset = hugFaceDataset(tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules)
 
     train_dataloader = DataLoader(
         train_dataset,
@@ -197,7 +197,7 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
             tokenized=eval(tt.testing.tokenized),
         )
     else:
-        test_dataset = hugFaceDataset(tt.testing.csv_test, tt.length)
+        test_dataset = hugFaceDataset(tt.testing.csv_test, tt.length, tt.bowpath, tt.bowrules)
     test_dataloader = DataLoader(
         test_dataset,
         batch_size=ng * tt.testing.batch_size,

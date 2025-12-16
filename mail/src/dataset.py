@@ -629,12 +629,11 @@ class hugFaceDataset(Dataset):
         self,
         filecsv,
         max_length=128,
-        preTrain: bool = False,
-        vocab: str = None,
-        merges: str = None,
+        vocab: str = "",
+        merges: str = "",
     ):
         self.text_csv = pd.read_csv(filecsv)
-        if preTrain:
+        if vocab != "" and merges != "":
             self.tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
         else:
             self.tokenizer = RobertaTokenizer(vocab, merges)
