@@ -424,14 +424,28 @@ class HRM(nn.Module):
 
 
 class RobertaForSpamClassification(nn.Module):
-    def __init__(self, max_size=128, nlayers: int = 12, nclasses: int = 2):
+    def __init__(self, length: int  = 128, 
+                 nlayers: int = 12, 
+                 nclasses: int = 2, 
+                 hidden: int = 512, 
+                 nheads = 8, 
+                 vocab_s = 50265):
         super().__init__()
-        assert nlayers <= 12 and nlayers > 0
-        self.roberta = RobertaModel.from_pretrained("roberta-base")
-        self.roberta.encoder.layer = self.roberta.encoder.layer[:nlayers]
+        # self.roberta = RobertaModel.from_pretrained("roberta-base")
+        # self.roberta.encoder.layer = self.roberta.encoder.layer[:nlayers]
+        
+        self.roberta = RobertaModel(
+            vocab_size = vocab_s,
+            hidden_size = hidden,
+            num_attention_heads = nheads,
+            intermediate_size = int(4*hidden),
+            num_hidden_layers = nlayers,
+            max_position_embedding = length
+            ),
+        
         self.dropout = nn.Dropout(0.1)
         self.classifier = nn.Sequential(
-            nn.Conv1d(max_size, 1, 3, padding=1),
+            nn.Conv1d(length, 1, 3, padding=1),
             nn.GELU(),
             nn.Flatten(),
             nn.Linear(self.roberta.config.hidden_size, nclasses),

@@ -2,6 +2,7 @@ import numpy as np
 from collections import Counter
 import string
 from tqdm import trange
+from tokenizers import ByteLevelBPETokenizer
 from constants import PUNCTUATION, PUNCTUATIONR
 
 
@@ -153,3 +154,28 @@ def bpeTokenizer_forward(text: str, max_len: int, vocab: dict, rules: dict) -> l
     else:
         tokens = tokens[:max_len]
     return tokens
+
+
+def train_huggingFace_token(training_file: str, output_dir: str, size: int):
+    """Train a huffingFace tokenizer
+
+    Args:
+        training_file (str): input .txt file, each row should be a document
+        output_dir (str): dir where the merges and vocab will be saved
+        size (int): size of vocab
+    """
+    tokenizer = ByteLevelBPETokenizer()
+
+    tokenizer.train(
+        files=[training_file],
+        vocab_size=size,
+        min_frequency=2,
+        special_tokens=[
+            "<s>",
+            "<pad>",
+            "</s>",
+            "<unk>",
+            "<mask>",
+        ],
+    )
+    tokenizer.save_model(output_dir)

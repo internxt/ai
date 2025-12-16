@@ -1,7 +1,9 @@
 import os
+import json
 import numpy as np
 import pandas as pd
 import torch as to
+import wikipedia
 from tqdm import tqdm
 from torch.utils.data import Dataset, DataLoader
 from tokenizer import bpeTokenizer_forward
@@ -57,6 +59,75 @@ def translate(
                             g.write(ftext)
                 except:
                     print("Ommiting this text: ", out_files[i])
+
+
+def scrap_wiki(terms: str, output_file: str, lang: str):
+    """Given a JSON file with search terms, it saves in a folder all
+    wiki articles in different txt files.
+
+    Args:
+        terms (str): path to the JSON, must have a list attribute calles 'terms'
+        output_file (str): folder where the txt files will be saved
+        lang (str): languages
+    """
+    try :
+        wikipedia.set_lang(lang)
+    except:
+        print("Could not set language")
+        return
+    os.makedirs(output_file, exist_ok=True)
+
+    with open(terms) as f:
+        terms = json.load(f)["terms"]
+    for term in tqdm(terms):
+        results = wikipedia.search(term,results = 5)
+        for r in results:
+            try:
+                page = wikipedia.page(r)
+                text = page.content
+                text = text.replace("==","")
+                title = page.title
+                out_file = os.path.join(output_file, title+".txt")
+                if os.path.exists(out_file) is False:
+                    with open(out_file,"w") as f:
+                        f.write(text)
+            except:
+                pass
+
+
+def collapse_wikis(folder: str, output_file: str):
+    """Collapses wiki in a single txt so tokenizers can use it
+
+    Args:
+        folder (str): folder with all the wikis
+        output_file (str): where the output txt file will be stored
+    """
+    files = [os.path.join(folder,x) for x in os.listdir(folder)]
+    text = ""
+    for file in files:
+        try :
+            with open(file,"r") as f:
+                texti = f.read()
+                texti = texti.replace("\n", " ")
+                texti = texti.replace("=", " ")
+                text += texti + "\n"
+        except:
+            pass
+    text = "".join([x + " " for x in text.split(" ")])
+    with open(output_file,"w") as g:
+        g.write(text)
+
+
+def create_wiki_csv(folder: str, output_file: str):
+    """Creates a csv listing all txt files from a folder
+
+    Args:
+        folder (str): path to folder with txt files
+        output_file (str): path/filename.csv
+    """
+    files = [os.path.join(folder,x) for x in os.listdir(folder) if x.endswith(".txt")]
+    filepd = pd.DataFrame(files,columns=["path"])
+    filepd.to_csv(output_file,index=False)
 
 
 def building_telegram_folder(csv_path: str, output_dir: str):
@@ -554,9 +625,12 @@ class tokenDataset(Dataset):
 
 
 class hugFaceDataset(Dataset):
-    def __init__(self, filecsv, max_length=128):
+    def __init__(self, filecsv, max_length=128, preTrain :bool = False, vocab: str = None, merges: str = None):
         self.text_csv = pd.read_csv(filecsv)
-        self.tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
+        if preTrain:
+            self.tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
+        else:
+            self.tokenizer = RobertaTokenizer(vocab, merges)
         self.max_length = max_length
 
     def __len__(self):

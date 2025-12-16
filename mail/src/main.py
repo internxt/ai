@@ -90,7 +90,7 @@ def train(config: str):
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2, cf.pos_encoding)
     elif cf.mode == "huggingface":
-        model = RobertaForSpamClassification(cf.length, cf.nlayers)
+        model = RobertaForSpamClassification(cf.length, cf.nlayers,2, cf.hidden_dim, cf.number_heads)
     if len(cf.training.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.training.checkpoint, weights_only=True))
@@ -179,7 +179,7 @@ def test(config: str):
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2, cf.pos_encoding)
     elif cf.mode == "huggingface":
-        model = RobertaForSpamClassification(cf.length, cf.nlayers)
+        model = RobertaForSpamClassification(cf.length, cf.nlayers,2, cf.hidden_dim, cf.number_heads)
     if len(cf.testing.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.testing.checkpoint, weights_only=True))
@@ -210,7 +210,7 @@ def exportONNX(config: str):
     elif cf.mode == "hrm":
         model = HRM(cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, 2, 2, 2 , cf.pos_encoding)
     elif cf.mode == "huggingface":
-        model = RobertaForSpamClassification(cf.length, cf.nlayers)
+        model = RobertaForSpamClassification(cf.length, cf.nlayers,2, cf.hidden_dim, cf.number_heads)
     try:
         model.load_state_dict(
             to.load(
