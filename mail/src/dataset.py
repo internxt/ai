@@ -61,7 +61,7 @@ def translate(
                     print("Ommiting this text: ", out_files[i])
 
 
-def scrap_wiki(terms: str, output_file: str, lang: str):
+def scrap_wiki(terms: str, output_folder: str, lang: str):
     """Given a JSON file with search terms, it saves in a folder all
     wiki articles in different txt files.
 
@@ -75,7 +75,7 @@ def scrap_wiki(terms: str, output_file: str, lang: str):
     except:
         print("Could not set language")
         return
-    os.makedirs(output_file, exist_ok=True)
+    os.makedirs(output_folder, exist_ok=True)
 
     with open(terms) as f:
         terms = json.load(f)["terms"]
@@ -754,3 +754,8 @@ class translateloader(Dataset):
                 )
         else:
             return [""] * self.slen, self.out_files[index], self.in_files[index], False
+
+
+scrap_wiki("/home/esteban/Documents/CDTI/code/ai/mail/src/data/config/jsons/wikipedia/en_terms.json",
+            "/home/esteban/Documents/CDTI/code/ai/mail/src/data/wikipedia/data_es", 
+            "es")

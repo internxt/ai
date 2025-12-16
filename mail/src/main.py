@@ -5,6 +5,8 @@ from models import *
 from trainers import *
 from utils import *
 from pydanticmodels import *
+from tokenizer import *
+from dataset import *
 
 
 @click.group()
@@ -265,7 +267,7 @@ def exportONNX(config: str):
     required=True,
 )
 @click.option("--size", help="Size of Bow", required=True, default=8000)
-def buildingBOW(vpath: str, rpath: str, csvpath: str, size: int):
+def buildBOW(vpath: str, rpath: str, csvpath: str, size: int):
     """Builds a bag of words (BoW) and its rules"""
     print("*" * 20)
     print(
@@ -318,13 +320,37 @@ def buildFolders(jsonpath: str, build: int):
     build_csv(jsonpath, build)
 
 
+@click.command()
+@click.option("--tr_txt", help="Training .txt", required=True)
+@click.option("--out_dir", help="Folder where merges and vocab will be saved", required=True)
+@click.option("--size", help="tokenizer size", required=True)
+def buildTokensHF(tr_txt: str, out_dir: str, size: int):
+    """Sorts messages into folders and builds training, testing and validation csvs."""
+    train_huggingFace_token(tr_txt, out_dir, size)
+
+
+@click.command()
+@click.option("--in_terms", help="Path to JSON with wiki terms", required=True)
+@click.option("--out_folder", help="Folder where the wikipages are saved in txt files", required=True)
+@click.option("--out_txt", help="Path where .txt collapsing file will be saved", required=True)
+@click.option("--out_csv", help="Path where .csv file will be saved", required=True)
+@click.option("--lang", help="Wiki language", required=True)
+def buildWiki(in_terms: str, out_folder: str, out_txt: str, out_csv: str, lang: str):
+    """Sorts messages into folders and builds training, testing and validation csvs."""
+    scrap_wiki(in_terms, out_folder, lang)
+    collapse_wikis(out_folder, out_txt)
+    create_wiki_csv(out_folder, out_csv)
+
+
 main.add_command(train)
 main.add_command(preTrain)
 main.add_command(test)
-main.add_command(buildingBOW)
+main.add_command(buildBOW)
 main.add_command(exportONNX)
 main.add_command(tokentexts)
 main.add_command(buildFolders)
+main.add_command(buildTokensHF)
+main.add_command(buildWiki)
 
 if __name__ == "__main__":
     main()
