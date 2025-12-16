@@ -7,14 +7,18 @@ from transformers import RobertaModel
 
 class languageEmbedding(nn.Module):
     def __init__(
-        self, language_size: int, tokens_lenght: int, model_dimension: int, posEnc: str = 'cos'
+        self,
+        language_size: int,
+        tokens_lenght: int,
+        model_dimension: int,
+        posEnc: str = "cos",
     ):
         super(languageEmbedding, self).__init__()
         if "cos" == posEnc:
             self.pE = nn.Parameter(
                 positional_encoding(tokens_lenght, model_dimension), requires_grad=False
             )
-        elif "abs": 
+        elif "abs":
             self.pE = nn.Parameter(
                 positional_encoding(tokens_lenght, model_dimension), requires_grad=True
             )
@@ -45,7 +49,7 @@ class feedForward(nn.Module):
 
 class tranEncoderx1(nn.Module):
     def __init__(
-        self, model_dimension: int, nheads: int, length: int, posEnc: str = 'cos'
+        self, model_dimension: int, nheads: int, length: int, posEnc: str = "cos"
     ):
         super(tranEncoderx1, self).__init__()
         if posEnc == "alibi":
@@ -53,7 +57,7 @@ class tranEncoderx1(nn.Module):
         elif posEnc == "rope":
             self.multihead = MHAttention_RoPE(model_dimension, nheads, length)
         else:
-            self.multihead = MHAttention(model_dimension,nheads)
+            self.multihead = MHAttention(model_dimension, nheads)
         self.feed = feedForward(model_dimension)
         self.normAttention = nn.LayerNorm(model_dimension)
         self.normfeed = nn.LayerNorm(model_dimension)
@@ -69,9 +73,7 @@ class tranEncoderx1(nn.Module):
 
 
 class tranDecoderx1(nn.Module):
-    def __init__(
-        self, model_dimension: int, nheads: int, length: int, posEnc: str
-    ):
+    def __init__(self, model_dimension: int, nheads: int, length: int, posEnc: str):
         super(tranDecoderx1, self).__init__()
         if posEnc == "alibi":
             self.multihead = MHAttention_Alibi(model_dimension, nheads, length)
@@ -81,7 +83,7 @@ class tranDecoderx1(nn.Module):
             self.multihead2 = MHAttention_RoPE(model_dimension, nheads, length)
         else:
             self.multihead = MHAttention(model_dimension, nheads)
-            self.multihead2 = MHAttention(model_dimension,nheads)
+            self.multihead2 = MHAttention(model_dimension, nheads)
         self.feed = feedForward(model_dimension)
         self.normAttention = nn.LayerNorm(model_dimension)
         self.normAttention2 = nn.LayerNorm(model_dimension)
@@ -123,7 +125,7 @@ class preEncoderNaive(nn.Module):
         model_dimension: int,
         nheads: int,
         tokens_length: int,
-        posEnc : str = "cos",
+        posEnc: str = "cos",
     ):
         super(preEncoderNaive, self).__init__()
         self.embedding = languageEmbedding(
@@ -154,7 +156,7 @@ class spamDetectorNaive(nn.Module):
         nheads: int,
         tokens_length: int,
         classe: int = 2,
-        posEnc: str = 'scos'
+        posEnc: str = "scos",
     ):
         super(spamDetectorNaive, self).__init__()
         self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
@@ -182,7 +184,7 @@ class preTransformer(nn.Module):
         model_size: int,
         nheads: int,
         tokens_length: int,
-        posEnc: str = 'cos',
+        posEnc: str = "cos",
     ):
         super(preTransformer, self).__init__()
         self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
@@ -221,7 +223,7 @@ class spamDetectorSMS(nn.Module):
         nheads: int,
         tokens_length: int,
         classe: int = 2,
-        posEnc: str = 'cos'
+        posEnc: str = "cos",
     ):
         super(spamDetectorSMS, self).__init__()
         self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
@@ -363,7 +365,7 @@ class HRM(nn.Module):
         lcycle: int = 2,
         hcycle: int = 2,
         classe: int = 2,
-        posEnc: str = 'cos'
+        posEnc: str = "cos",
     ):
         super(HRM, self).__init__()
         self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
@@ -424,31 +426,31 @@ class HRM(nn.Module):
 
 
 class RobertaForSpamClassification(nn.Module):
-    def __init__(self, length: int  = 128, 
-                 nlayers: int = 12, 
-                 nclasses: int = 2, 
-                 hidden: int = 512, 
-                 nheads = 8, 
-                 vocab_s = 50265):
+    def __init__(
+        self,
+        length: int = 128,
+        nlayers: int = 12,
+        nclasses: int = 2,
+        hidden: int = 512,
+        nheads=8,
+        vocab_size=50265,
+    ):
         super().__init__()
-        # self.roberta = RobertaModel.from_pretrained("roberta-base")
-        # self.roberta.encoder.layer = self.roberta.encoder.layer[:nlayers]
-        
-        self.roberta = RobertaModel(
-            vocab_size = vocab_s,
-            hidden_size = hidden,
-            num_attention_heads = nheads,
-            intermediate_size = int(4*hidden),
-            num_hidden_layers = nlayers,
-            max_position_embedding = length
-            ),
-        
+        config = RobertaModel.from_pretrained("roberta-base").config
+        config.vocab_size = vocab_size
+        config.hidden_size = hidden
+        config.num_attention_heads = nheads
+        config.intermediate_size = int(4 * hidden)
+        config.num_hidden_layers = nlayers
+        config.max_position_embedding = length
+        self.roberta = RobertaModel(config)
+
         self.dropout = nn.Dropout(0.1)
         self.classifier = nn.Sequential(
             nn.Conv1d(length, 1, 3, padding=1),
             nn.GELU(),
             nn.Flatten(),
-            nn.Linear(self.roberta.config.hidden_size, nclasses),
+            nn.Linear(hidden, nclasses),
         )
 
     def forward(self, input_ids, attention_mask):

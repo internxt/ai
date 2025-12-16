@@ -65,7 +65,7 @@ def model_epoch(
             schedule.step()
 
 
-def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device : str):
+def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: str):
     """Train the autoencoder
 
     Args:
@@ -107,8 +107,12 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device :
             tokenized=eval(tc.training.tokenized),
         )
     else:
-        train_dataset = hugFaceDataset(tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules)
-        val_dataset = hugFaceDataset(tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules)
+        train_dataset = hugFaceDataset(
+            tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules
+        )
+        val_dataset = hugFaceDataset(
+            tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules
+        )
 
     train_dataloader = DataLoader(
         train_dataset,
@@ -152,7 +156,14 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device :
         with to.no_grad():
             vscores = to.zeros([5, 2]).to(device)
             model_epoch(
-                model, loss_fun, val_dataloader, nvloader, vscores, False, device, mode=tc.mode
+                model,
+                loss_fun,
+                val_dataloader,
+                nvloader,
+                vscores,
+                False,
+                device,
+                mode=tc.mode,
             )
         if vscores[0, 0] < pvloss:
             to.save(model.state_dict(), "data/pt_models/{}.pt".format(name))
@@ -197,7 +208,9 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
             tokenized=eval(tt.testing.tokenized),
         )
     else:
-        test_dataset = hugFaceDataset(tt.testing.csv_test, tt.length, tt.bowpath, tt.bowrules)
+        test_dataset = hugFaceDataset(
+            tt.testing.csv_test, tt.length, tt.bowpath, tt.bowrules
+        )
     test_dataloader = DataLoader(
         test_dataset,
         batch_size=ng * tt.testing.batch_size,
@@ -209,12 +222,19 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     with to.no_grad():
         vscores = to.zeros([5, 2]).to(device)
         model_epoch(
-            model, loss_fun, test_dataloader, nvloader, vscores, False, device, mode=tt.mode
+            model,
+            loss_fun,
+            test_dataloader,
+            nvloader,
+            vscores,
+            False,
+            device,
+            mode=tt.mode,
         )
         report_stats(0, vscores)
 
 
-def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device : str):
+def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
     """Train the autoencoder
 
     Args:

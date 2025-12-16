@@ -293,7 +293,7 @@ def exportONNX(config: str):
         )
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(
-            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads
+            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo)
         )
     try:
         model.load_state_dict(
