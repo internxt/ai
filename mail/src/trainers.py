@@ -83,8 +83,8 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     else:
         print("Using single GPU")
     os.makedirs("data/pt_models", exist_ok=True)
+    bow = loadJSON(tc.bowpath)
     if tc.mode != "huggingface":
-        bow = loadJSON(tc.bowpath)
         rules = pd.read_csv(tc.bowrules)
     model.to(device)
     name = tc.training.name
@@ -205,8 +205,8 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     else:
         print("Using single GPU")
     model.to(device)
+    bow = loadJSON(tt.bowpath)
     if tt.mode != "huggingface":
-        bow = loadJSON(tt.bowpath)
         rules = pd.read_csv(tt.bowrules)
     os.makedirs("data/pt_models", exist_ok=True)
     if tt.mode != "huggingface":
@@ -265,8 +265,8 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
         print("Using single GPU")
     model.to(device)
     os.makedirs("data/pt_models", exist_ok=True)
+    bow = loadJSON(tc.bowpath)
     if tc.mode != "huggingface":
-        bow = loadJSON(tc.bowpath)
         rules = pd.read_csv(tc.bowrules)
     name = tc.pretraining.name
     if tc.pretraining.name == "":

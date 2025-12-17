@@ -128,7 +128,7 @@ def train(config: str):
         )
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(
-            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo)
+            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo), cf.huggingface.pretrain
         )
     if len(cf.training.checkpoint) > 0:
         try:
