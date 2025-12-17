@@ -1,4 +1,5 @@
 import os
+import pandas as pd
 from tqdm.auto import tqdm
 import torch as to
 from torch import nn
@@ -84,7 +85,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     os.makedirs("data/pt_models", exist_ok=True)
     if tc.mode != "huggingface":
         bow = loadJSON(tc.bowpath)
-        rules = loadJSON(tc.bowrules)
+        rules = pd.read_csv(tc.bowrules)
     model.to(device)
     name = tc.training.name
     if tc.training.name == "":
@@ -108,10 +109,18 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
         )
     else:
         train_dataset = hugFaceDataset(
-            tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
+            tc.training.csv_train,
+            tc.length,
+            tc.bowpath,
+            tc.bowrules,
+            tc.huggingface.pretrain,
         )
         val_dataset = hugFaceDataset(
-            tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
+            tc.training.csv_val,
+            tc.length,
+            tc.bowpath,
+            tc.bowrules,
+            tc.huggingface.pretrain,
         )
 
     train_dataloader = DataLoader(
@@ -196,8 +205,9 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     else:
         print("Using single GPU")
     model.to(device)
-    bow = loadJSON(tt.bowpath)
-    rules = loadJSON(tt.bowrules)
+    if tt.mode != "huggingface":
+        bow = loadJSON(tt.bowpath)
+        rules = pd.read_csv(tt.bowrules)
     os.makedirs("data/pt_models", exist_ok=True)
     if tt.mode != "huggingface":
         test_dataset = tokenDataset(
@@ -209,7 +219,11 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
         )
     else:
         test_dataset = hugFaceDataset(
-            tt.testing.csv_test, tt.length, tt.bowpath, tt.bowrules, tc.huggingface.pretrain
+            tt.testing.csv_test,
+            tt.length,
+            tt.bowpath,
+            tt.bowrules,
+            tt.huggingface.pretrain,
         )
     test_dataloader = DataLoader(
         test_dataset,
@@ -251,8 +265,9 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
         print("Using single GPU")
     model.to(device)
     os.makedirs("data/pt_models", exist_ok=True)
-    bow = loadJSON(tc.bowpath)
-    rules = loadJSON(tc.bowrules)
+    if tc.mode != "huggingface":
+        bow = loadJSON(tc.bowpath)
+        rules = pd.read_csv(tc.bowrules)
     name = tc.pretraining.name
     if tc.pretraining.name == "":
         name = "prueba"
@@ -275,10 +290,18 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
         )
     else:
         train_dataset = hugFaceDataset(
-            tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
+            tc.training.csv_train,
+            tc.length,
+            tc.bowpath,
+            tc.bowrules,
+            tc.huggingface.pretrain,
         )
         val_dataset = hugFaceDataset(
-            tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
+            tc.training.csv_val,
+            tc.length,
+            tc.bowpath,
+            tc.bowrules,
+            tc.huggingface.pretrain,
         )
     train_dataloader = DataLoader(
         train_dataset,
@@ -303,9 +326,15 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
         total_loss: to.Tensor = to.Tensor([0]).to(device)
         accuracy: to.Tensor = to.Tensor([0]).to(device)
         for _, data in enumerate(tqdm(train_dataloader)):
-            tokens, _, _, masked_text, attention_mask = data
-            masked_text = masked_text.to(device)
-            attention_mask = attention_mask.to(device)
+            if tc.mode != "huggingface":
+                tokens, _, _, masked_text, attention_mask = data
+                tokens = tokens.to(device)
+                attention_mask = attention_mask.to(device)
+                masked_text = masked_text.to(device)
+            else:
+                tokens = data["input_ids"].to(device)
+                attention_mask = data["attention_mask_mask"].to(device)
+                masked_text = data["mask_tokens"].to(device)
             lbatch = len(tokens)
             olabel = to.zeros([lbatch, tc.length, len(bow)]).to(device)
             for k in range(lbatch):
@@ -335,9 +364,15 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
         with to.no_grad():
             total_vloss: to.Tensor = to.Tensor([0]).to(device)
             for _, vdata in enumerate(tqdm(val_dataloader)):
-                vtokens, _, _, vmasked_text, vattention_mask = vdata
-                vmasked_text = vmasked_text.to(device)
-                vattention_mask = vattention_mask.to(device)
+                if tc.mode != "huggingface":
+                    vtokens, _, _, vmasked_text, vattention_mask = vdata
+                    vtokens = vtokens.to(device)
+                    vattention_mask = vattention_mask.to(device)
+                    vmasked_text = vmasked_text.to(device)
+                else:
+                    vtokens = vdata["input_ids"].to(device)
+                    vattention_mask = vdata["attention_mask_mask"].to(device)
+                    vmasked_text = vdata["mask_tokens"].to(device)
                 lbatch = len(vtokens)
                 volabel = to.zeros([lbatch, tc.length, len(bow)]).to(device)
                 for k in range(lbatch):

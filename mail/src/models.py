@@ -425,6 +425,38 @@ class HRM(nn.Module):
         return self.classifier(z_H)
 
 
+class preRobertaForSpamClassification(nn.Module):
+    def __init__(
+        self,
+        length: int = 128,
+        nlayers: int = 12,
+        hidden: int = 512,
+        nheads: int = 8,
+        vocab_size: int = 50265,
+    ):
+        super().__init__()
+        config = RobertaModel.from_pretrained("roberta-base").config
+        config.vocab_size = vocab_size
+        config.hidden_size = hidden
+        config.num_attention_heads = nheads
+        config.intermediate_size = int(4 * hidden)
+        config.num_hidden_layers = nlayers
+        config.max_position_embedding = length
+        self.roberta = RobertaModel(config)
+        self.dropout = nn.Dropout(0.1)
+        self.classifier = nn.Sequential(nn.Linear(hidden, vocab_size))
+
+    def forward(self, input_ids, attention_mask):
+        outputs = self.roberta(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+        )
+        cls_output = outputs.last_hidden_state
+        x = self.dropout(cls_output)
+        logits = self.classifier(x)
+        return logits
+
+
 class RobertaForSpamClassification(nn.Module):
     def __init__(
         self,
@@ -434,7 +466,7 @@ class RobertaForSpamClassification(nn.Module):
         hidden: int = 512,
         nheads: int = 8,
         vocab_size: int = 50265,
-        pretrain: bool = True
+        pretrain: bool = True,
     ):
         super().__init__()
         if pretrain:

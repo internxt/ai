@@ -631,6 +631,7 @@ class hugFaceDataset(Dataset):
         max_length=128,
         vocab: str = "",
         merges: str = "",
+        masking: bool = False,
         pretrained: bool = False,
     ):
         self.text_csv = pd.read_csv(filecsv)
@@ -639,6 +640,10 @@ class hugFaceDataset(Dataset):
         else:
             self.tokenizer = RobertaTokenizer(vocab, merges)
         self.max_length = max_length
+        self.masking = masking
+        with open(vocab, "r") as openfile:
+            self.dictionary = json.load(openfile)
+        self.bowsize = len(self.dictionary)
 
     def __len__(self):
         return len(self.text_csv)
@@ -656,11 +661,32 @@ class hugFaceDataset(Dataset):
             max_length=self.max_length,
             return_tensors="pt",
         )
+        mask_tokens = to.clone(encoding["input_ids"].squeeze(0)).long()
+        if self.masking is True:
+            uniform = to.rand(len(mask_tokens))
+            selected1 = (uniform < 0.12).long()
+            selected2 = (uniform > 0.985).long()
+            args1 = to.argwhere(selected1 == 1)
+            args2 = to.argwhere(selected2 == 1)
+            mask_tokens[args1] = int(self.dictionary["<mask>"])
+            mask_tokens[args2] = (
+                to.randint(self.bowsize, (len(args2),))[:, None]
+            ).long()
+        attention_mask_mask = to.Tensor(
+            [
+                -1e-6
+                if (x == self.dictionary["<pad>"] or x == self.dictionary["<mask>"])
+                else 0
+                for x in mask_tokens
+            ]
+        )
         label = [0.0, 1.0] if tlabel == "spam" else [1.0, 0.0]
         return {
             "input_ids": encoding["input_ids"].squeeze(0),
             "attention_mask": encoding["attention_mask"].squeeze(0),
             "label": to.tensor(label),
+            "mask_tokens": mask_tokens.long(),
+            "attention_mask_mask": attention_mask_mask,
         }
 
 

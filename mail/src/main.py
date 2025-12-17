@@ -60,7 +60,7 @@ def preTrain(config: str):
             print("HuggingFace model is already pretrained")
             return
         else:
-            model = RobertaForSpamClassification(cf.length,cf.nlayers,2,cf.hidden_dim,cf.number_heads, len(bo))
+            model = preRobertaForSpamClassification(cf.length, cf.nlayers, cf.hidden_dim, cf.number_heads, len(bo))
     if len(cf.pretraining.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.pretraining.checkpoint, weights_only=True))
@@ -128,7 +128,7 @@ def train(config: str):
         )
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(
-            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads
+            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo)
         )
     if len(cf.training.checkpoint) > 0:
         try:
@@ -180,6 +180,17 @@ def train(config: str):
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "hrm":
             print("The model does not need pretraining")
+        elif cf.mode == "huggingface":
+            premod = preRobertaForSpamClassification(cf.length, cf.nlayers, cf.hidden_dim, cf.number_heads, len(bo))
+            try:
+                premod.load_state_dict(
+                    to.load(cf.training.precheckpoint, weights_only=True)
+                )
+                model.roberta = premod.roberta
+                print("PRE-TRAINED MODEL LOADED: " + cf.training.precheckpoint)
+            except Exception as error:
+                print(f"Error loading the model : {error.__str__()}")
+
         del premod
     train_encoder_transformer(model, cf, num_gpus, device)
 
@@ -241,7 +252,7 @@ def test(config: str):
         )
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(
-            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads
+            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo), cf.huggingface.pretrain
         )
     if len(cf.testing.checkpoint) > 0:
         try:
@@ -395,7 +406,7 @@ def tokentexts(paths: str, size: int, config: str):
 @click.command()
 @click.option("--jsonpath", help="Json with all the required constants", required=True)
 @click.option("--build", help="Sorts datasets if they are raw downloaded", default=True)
-def buildFolders(jsonpath: str, build: int):
+def buildFolders(jsonpath: str, build: bool):
     """Sorts messages into folders and builds training, testing and validation csvs."""
     print("*" * 20)
     print(
@@ -449,27 +460,6 @@ def collapseFolder(in_folder: str, out_txt: str):
     collapse_wikis(in_folder, out_txt)
 
 
-@click.command()
-@click.option("--config", help="Path to your train/test config JSON", required=True)
-@click.option("--datacon", help="Path to your dataset config JSON", required=True)
-@click.option("--build", help="Sorts datasets if they are raw downloaded", default=True)
-def full_pipeline(config: str, datacon: str, build: bool):
-    """Sorts messages into folders and builds training, testing and validation csvs."""
-    buildFolders(datacon, build)
-    print("*"*20)
-    print("Pretraining:")
-    print("*"*20)
-    preTrain(config)
-    print("*"*20)
-    print("Training:")
-    print("*"*20)
-    train(config)
-    print("*"*20)
-    print("Test:")
-    print("*"*20)
-    test(config)
-
-
 main.add_command(train)
 main.add_command(preTrain)
 main.add_command(test)
@@ -480,7 +470,6 @@ main.add_command(buildFolders)
 main.add_command(buildTokensHF)
 main.add_command(buildWiki)
 main.add_command(collapseFolder)
-main.add_command(full_pipeline)
 
 if __name__ == "__main__":
     main()

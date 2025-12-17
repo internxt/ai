@@ -323,7 +323,7 @@ def report_stats(epoch: int, vscores: to.Tensor, scores: to.Tensor = None, p: in
         )
 
 
-def build_csv(folderJsonpath: str, build=True):
+def build_csv(folderJsonpath: str, build: bool = True):
     """Builds csv for training, validation and testing
 
     Args:
