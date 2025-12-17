@@ -72,20 +72,17 @@ def bpeTokenizer_train(text: str, breaks: int = 25) -> list:
 
     Args:
         text (str): text to be processed
-        max_len (int): max length of tokens
-        final (bool, optional): if true, tokens are fixed to have max_len.
+        breaks (int): max length of tokens
 
     Returns:
-        list: at [0] a vcoabulary list at [1] the learned rules for merging at [2] the rules in csv format
+        list: at [0] a vocabulary list at [1] the learned rules for merging at [2] the rules in csv format
     """
-
     text_list = tokenize_en(text)
     broken_words = [list(word) + ["</w>"] for word in text_list]
     full_words = []
     for bword in broken_words:
         full_words += bword
     vocabulary = list(set(full_words))
-    merge_rules = {}
     merge_rules_csv = []
     fvocab = len(vocabulary)
     k = 0
@@ -94,9 +91,8 @@ def bpeTokenizer_train(text: str, breaks: int = 25) -> list:
         merge_pair = extract_pairs(full_words)
         if merge_pair == ():
             break
-        merge_rules[merge_pair[0] + " " + merge_pair[1]] = merge_pair[0] + merge_pair[1]
-        merge_rules_csv.append([k, merge_pair[0] + " " + merge_pair[1]])
         k += 1
+        merge_rules_csv.append([merge_pair[0], merge_pair[1]])
         vocabulary += [merge_pair[0] + merge_pair[1]]
         block = npf[:-1] + npf[1:]
         index = np.argwhere(block == merge_pair[0] + merge_pair[1])
@@ -104,10 +100,10 @@ def bpeTokenizer_train(text: str, breaks: int = 25) -> list:
         npf = np.delete(npf, index + 1)
         full_words = npf.tolist()
     vocabulary.remove("</w>")
-    return [vocabulary, merge_rules, merge_rules_csv]
+    return [vocabulary, merge_rules_csv]
 
 
-def bpeTokenizer_forward(text: str, max_len: int, vocab: dict, rules: dict) -> list:
+def bpeTokenizer_forward(text: str, max_len: int, vocab: dict, rules: list) -> list:
     """Executes the byte pair encoding. returns the tokens and the
     Vocabulary from the tokenization process
 

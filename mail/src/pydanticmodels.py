@@ -1,5 +1,7 @@
 from pydantic import BaseModel
 
+class hugface(BaseModel):
+    pretrain: bool
 
 class pretraintic(BaseModel):
     csv_train: str
@@ -53,6 +55,7 @@ class configall(BaseModel):
     device: str = "cuda"
     pos_encoding: str = "cos"  # cos, abs, rope, alibi
     mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm"
+    huggingface: hugface
     pretraining: pretraintic
     training: traintic
     testing: testic

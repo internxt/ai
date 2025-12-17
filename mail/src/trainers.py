@@ -108,10 +108,10 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
         )
     else:
         train_dataset = hugFaceDataset(
-            tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules
+            tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
         )
         val_dataset = hugFaceDataset(
-            tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules
+            tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
         )
 
     train_dataloader = DataLoader(
@@ -209,7 +209,7 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
         )
     else:
         test_dataset = hugFaceDataset(
-            tt.testing.csv_test, tt.length, tt.bowpath, tt.bowrules
+            tt.testing.csv_test, tt.length, tt.bowpath, tt.bowrules, tc.huggingface.pretrain
         )
     test_dataloader = DataLoader(
         test_dataset,
@@ -252,27 +252,34 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
     model.to(device)
     os.makedirs("data/pt_models", exist_ok=True)
     bow = loadJSON(tc.bowpath)
-    ru = loadJSON(tc.bowrules)
+    rules = loadJSON(tc.bowrules)
     name = tc.pretraining.name
     if tc.pretraining.name == "":
         name = "prueba"
     writer = SummaryWriter("data/runs/" + name)
-    train_dataset = tokenDataset(
-        tc.pretraining.csv_train,
-        bow,
-        ru,
-        tc.length,
-        True,
-        tokenized=eval(tc.pretraining.tokenized),
-    )
-    val_dataset = tokenDataset(
-        tc.pretraining.csv_val,
-        bow,
-        ru,
-        tc.length,
-        True,
-        tokenized=eval(tc.pretraining.tokenized),
-    )
+    if tc.mode != "huggingface":
+        train_dataset = tokenDataset(
+            tc.training.csv_train,
+            bow,
+            rules,
+            tc.length,
+            tokenized=eval(tc.training.tokenized),
+            masking=True,
+        )
+        val_dataset = tokenDataset(
+            tc.training.csv_val,
+            bow,
+            rules,
+            tc.length,
+            tokenized=eval(tc.training.tokenized),
+        )
+    else:
+        train_dataset = hugFaceDataset(
+            tc.training.csv_train, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
+        )
+        val_dataset = hugFaceDataset(
+            tc.training.csv_val, tc.length, tc.bowpath, tc.bowrules, tc.huggingface.pretrain
+        )
     train_dataloader = DataLoader(
         train_dataset,
         batch_size=tc.pretraining.batch_size,

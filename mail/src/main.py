@@ -56,8 +56,11 @@ def preTrain(config: str):
         print("HRM does not need pretraining")
         return
     elif cf.mode == "huggingface":
-        print("HuggingFace model is already pretrained")
-        return
+        if cf.huggingface.pretrain:
+            print("HuggingFace model is already pretrained")
+            return
+        else:
+            model = RobertaForSpamClassification(cf.length,cf.nlayers,2,cf.hidden_dim,cf.number_heads, len(bo))
     if len(cf.pretraining.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.pretraining.checkpoint, weights_only=True))
@@ -338,25 +341,25 @@ def exportONNX(config: str):
 
 @click.command()
 @click.option(
-    "--vpath", help="Path where the BoW csv and json will be saved", required=True
-)
-@click.option(
-    "--rpath", help="Path where the BoW csv and json will be saved", required=True
-)
-@click.option(
-    "--csvpath",
-    help="Path to a csv with a 'path' column, whose instances are txt files paths",
+    "--vpath",
+    help="Path where the BoW json and merges txt will be saved",
     required=True,
 )
-@click.option("--size", help="Size of Bow", required=True, default=8000)
-def buildBOW(vpath: str, rpath: str, csvpath: str, size: int):
+@click.option("--name", help="Custom name for the outputs", default="")
+@click.option(
+    "--csvpath",
+    help="Path to a txt with the corpus",
+    required=True,
+)
+@click.option("--size", help="Size of Bow", default=8000)
+def buildBOW(vpath: str, name: str, csvpath: str, size: int):
     """Builds a bag of words (BoW) and its rules"""
     print("*" * 20)
     print(
         "This process may need several hours to complete, dependign on the corpus size and BoW size"
     )
     print("*" * 20)
-    _ = bpeBOW(csvpath, vpath, rpath, size)
+    _ = bpeBOW(csvpath, vpath, name, size)
 
 
 @click.command()
@@ -432,6 +435,41 @@ def buildWiki(in_terms: str, out_folder: str, out_txt: str, out_csv: str, lang: 
     create_wiki_csv(out_folder, out_csv)
 
 
+@click.command()
+@click.option(
+    "--in_folder",
+    help="Folder where the wikipages are saved in txt files",
+    required=True,
+)
+@click.option(
+    "--out_txt", help="Path where .txt collapsing file will be saved", required=True
+)
+def collapseFolder(in_folder: str, out_txt: str):
+    """Sorts messages into folders and builds training, testing and validation csvs."""
+    collapse_wikis(in_folder, out_txt)
+
+
+@click.command()
+@click.option("--config", help="Path to your train/test config JSON", required=True)
+@click.option("--datacon", help="Path to your dataset config JSON", required=True)
+@click.option("--build", help="Sorts datasets if they are raw downloaded", default=True)
+def full_pipeline(config: str, datacon: str, build: bool):
+    """Sorts messages into folders and builds training, testing and validation csvs."""
+    buildFolders(datacon, build)
+    print("*"*20)
+    print("Pretraining:")
+    print("*"*20)
+    preTrain(config)
+    print("*"*20)
+    print("Training:")
+    print("*"*20)
+    train(config)
+    print("*"*20)
+    print("Test:")
+    print("*"*20)
+    test(config)
+
+
 main.add_command(train)
 main.add_command(preTrain)
 main.add_command(test)
@@ -441,6 +479,8 @@ main.add_command(buildBOW)
 main.add_command(buildFolders)
 main.add_command(buildTokensHF)
 main.add_command(buildWiki)
+main.add_command(collapseFolder)
+main.add_command(full_pipeline)
 
 if __name__ == "__main__":
     main()

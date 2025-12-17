@@ -121,8 +121,8 @@ def positional_encoding(length: int, model_dimension: int) -> to.Tensor:
     return positionalEnbedding
 
 
-def bpeBOW(fpath: str, outputDir: str, outputMerges: str, breaks=8000) -> dict:
-    """Uses the BPE tokenizer to generat tea Bag of words (BOW)
+def bpeBOW(fpath: str, outputDir: str, names: str = "", breaks = 8000) -> dict:
+    """Uses the BPE tokenizer to generate a Bag of words (BOW)
 
     Args:
         fpath (list): list with csvs, which have a column with paths to texts
@@ -135,19 +135,11 @@ def bpeBOW(fpath: str, outputDir: str, outputMerges: str, breaks=8000) -> dict:
     """
     result = {}
     full_text = ""
-    csvs = pd.read_csv(fpath)
-    files_list = csvs["path"]
-    random.shuffle(files_list)
-    for path in tqdm(files_list):
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                text = f.read()
-                full_text += text
-        except:
-            pass
+    with open(fpath,"r") as f:
+        full_text += f.read()
     print("full text size: ", len(full_text))
-    vocabulary, merge_rules, merge_rulescsv = bpeTokenizer_train(
-        full_text[:4000000], breaks
+    vocabulary, merge_rulescsv = bpeTokenizer_train(
+        full_text[:500000], breaks
     )
     resultcsv = []
     for i, word in enumerate(vocabulary):
@@ -164,23 +156,18 @@ def bpeBOW(fpath: str, outputDir: str, outputMerges: str, breaks=8000) -> dict:
     result["</s>"] = i + 4
     result["<pad>"] = i + 5
     json_vocab = json.dumps(result)
-    with open(outputDir, "w") as outfile:
+    vocab_out_name =  os.path.join(outputDir,"vocab"+names+".json")
+    vocab_out_name_txt =  os.path.join(outputDir,"vocab"+names+".txt")
+    merges_out_name = os.path.join(outputDir,"merges"+names+".txt")
+    with open(vocab_out_name, "w") as outfile:
         outfile.write(json_vocab)
-    json_rules = json.dumps(merge_rules)
-    with open(outputMerges, "w") as outfile2:
-        outfile2.write(json_rules)
     dfRules = pd.DataFrame(merge_rulescsv, columns=["index", "rule"])
     dfRules.to_csv(
-        outputMerges[:-4] + "csv", sep=",", header=False, index=False, encoding="utf-8"
+        merges_out_name, sep=" ", header=False, index=False, encoding="utf-8"
     )
-    dfVocab = pd.DataFrame(resultcsv, columns=["wtoken", "ntoken"])
-    dfVocab.to_csv(
-        outputDir[:-4] + "csv",
-        sep=",",
-        header=False,
-        index=False,
-        encoding="utf-8",
-        escapechar=".",
+    dfvocab = pd.DataFrame(vocabulary, columns=["word"])
+    dfvocab.to_csv(
+        vocab_out_name_txt, sep=",", header=False, index=False, encoding="utf-8"
     )
     return result
 

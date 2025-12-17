@@ -432,18 +432,22 @@ class RobertaForSpamClassification(nn.Module):
         nlayers: int = 12,
         nclasses: int = 2,
         hidden: int = 512,
-        nheads=8,
-        vocab_size=50265,
+        nheads: int = 8,
+        vocab_size: int = 50265,
+        pretrain: bool = True
     ):
         super().__init__()
-        config = RobertaModel.from_pretrained("roberta-base").config
-        config.vocab_size = vocab_size
-        config.hidden_size = hidden
-        config.num_attention_heads = nheads
-        config.intermediate_size = int(4 * hidden)
-        config.num_hidden_layers = nlayers
-        config.max_position_embedding = length
-        self.roberta = RobertaModel(config)
+        if pretrain:
+            self.roberta = RobertaModel.from_pretrained("roberta-base")
+        else:
+            config = RobertaModel.from_pretrained("roberta-base").config
+            config.vocab_size = vocab_size
+            config.hidden_size = hidden
+            config.num_attention_heads = nheads
+            config.intermediate_size = int(4 * hidden)
+            config.num_hidden_layers = nlayers
+            config.max_position_embedding = length
+            self.roberta = RobertaModel(config)
 
         self.dropout = nn.Dropout(0.1)
         self.classifier = nn.Sequential(

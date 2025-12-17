@@ -8,6 +8,9 @@
     "mode": "spam_nav",
     "pos_encoding": "abs",
     "device": "cuda",
+    "huggingface": {
+        "pretrain": "False"
+    },
     "pretraining": {
         "csv_train": "/path/to/your/training.csv",
         "csv_val":   "/path/to/your/validation.csv",
