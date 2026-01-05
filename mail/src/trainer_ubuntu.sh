@@ -1,9 +1,9 @@
 CONFIG="/home/ubuntu/mail/src/data/config/jsons/mainConfig/config_ubuntu_hf_token.json"
 FILES="/home/ubuntu/mail/src/data/config/jsons/buildFolders/build_ubuntu_raw_es.json"
-python main.py buildfolders --jsonpath $FILES --build False 
-python main.py pretrain --config $CONFIG
-python main.py train --config $CONFIG
-python main.py test --config $CONFIG
-python main.py exportonnx --config $CONFIG 
+poetry run cli buildfolders --jsonpath $FILES --build False 
+poetry run cli pretrain --config $CONFIG
+poetry run cli train --config $CONFIG
+poetry run cli test --config $CONFIG
+poetry run cli exportonnx --config $CONFIG 
 unset CONFIG
 unset FILES
