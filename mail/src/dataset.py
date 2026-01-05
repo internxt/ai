@@ -6,7 +6,7 @@ import torch as to
 import wikipedia
 from tqdm import tqdm
 from torch.utils.data import Dataset, DataLoader
-from tokenizer import bpeTokenizer_forward
+from .tokenizer import bpeTokenizer_forward
 from transformers import pipeline, RobertaTokenizer
 
 

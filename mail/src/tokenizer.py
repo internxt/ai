@@ -3,7 +3,7 @@ from collections import Counter
 import string
 from tqdm import trange
 from tokenizers import ByteLevelBPETokenizer
-from constants import PUNCTUATION, PUNCTUATIONR
+from .constants import PUNCTUATION, PUNCTUATIONR
 
 
 def remove_control_chars(stri: str) -> str:

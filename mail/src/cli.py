@@ -1,12 +1,12 @@
 import click
 import torch as to
-from constants import *
-from models import *
-from trainers import *
-from utils import *
-from pydanticmodels import *
-from tokenizer import *
-from dataset import *
+from .constants import *
+from .models import *
+from .trainers import *
+from .utils import *
+from .pydanticmodels import *
+from .tokenizer import *
+from .dataset import *
 
 
 @click.group()

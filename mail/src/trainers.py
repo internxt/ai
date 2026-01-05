@@ -6,10 +6,10 @@ from torch import nn
 from torch.utils.data import DataLoader
 from torch.optim.lr_scheduler import SequentialLR
 from torch.utils.tensorboard import SummaryWriter
-from pydanticmodels import configall
+from .pydanticmodels import configall
 
-from utils import batch_scores, statsWriter, loadJSON, cosine_schedule, report_stats
-from dataset import tokenDataset, hugFaceDataset
+from .utils import batch_scores, statsWriter, loadJSON, cosine_schedule, report_stats
+from .dataset import tokenDataset, hugFaceDataset
 
 
 def model_epoch(

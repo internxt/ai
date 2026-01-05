@@ -1,7 +1,7 @@
 import torch as to
 from torch import nn
-from attention import MHAttention, MHAttention_Alibi, MHAttention_RoPE
-from utils import positional_encoding
+from .attention import MHAttention, MHAttention_Alibi, MHAttention_RoPE
+from .utils import positional_encoding
 from transformers import RobertaModel
 
 

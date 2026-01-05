@@ -1,11 +1,11 @@
 import json
 import random
 import os
-from dataset import *
+from .dataset import *
 from tqdm import tqdm
 import torch as to
 import pandas as pd
-from tokenizer import bpeTokenizer_train
+from .tokenizer import bpeTokenizer_train
 
 from torch.optim.lr_scheduler import CosineAnnealingLR, SequentialLR, LinearLR
 
