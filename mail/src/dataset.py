@@ -557,7 +557,7 @@ class tokenDataset(Dataset):
         self,
         filescsv: str,
         bow: dict,
-        mergerules: dict,
+        mergerules: list,
         max_tokens: int = 400,
         masking: bool = False,
         transform=None,
@@ -696,7 +696,7 @@ class tokenDatasetX(Dataset):
         input_folder: str,
         output_folder: str,
         bow: dict,
-        mergerules: dict,
+        mergerules: list,
         out_tokens=400,
     ):
         self.inputfolder = input_folder
@@ -724,11 +724,14 @@ class tokenDatasetX(Dataset):
     def __getitem__(self, index):
         with open(self.input_paths[index], "r", encoding="utf-8", errors="ignore") as f:
             text = f.read()
-        tokens = bpeTokenizer_forward(text[:2500], self.size, self.bow, self.rules)
-        with open(self.output_paths[index], "w") as g:
-            for j in range(self.size):
-                g.write(str(tokens[j]) + " ")
-        return tokens
+        if os.path.exists(self.output_paths[index]) is False:
+            tokens = bpeTokenizer_forward(text[:2500], self.size, self.bow, self.rules)
+            with open(self.output_paths[index], "w") as g:
+                for j in range(self.size):
+                    g.write(str(tokens[j]) + " ")
+            return tokens
+        else:
+            return to.ones([self.size])
 
 
 class translateloader(Dataset):

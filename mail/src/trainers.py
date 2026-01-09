@@ -85,7 +85,9 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     os.makedirs("data/pt_models", exist_ok=True)
     bow = loadJSON(tc.bowpath)
     if tc.mode != "huggingface":
-        rules = pd.read_csv(tc.bowrules)
+        with open(tc.bowrules,"r") as f:
+            rules = f.read()
+            rules = rules.split("\n")[:-1]
     model.to(device)
     name = tc.training.name
     if tc.training.name == "":
@@ -207,7 +209,9 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     model.to(device)
     bow = loadJSON(tt.bowpath)
     if tt.mode != "huggingface":
-        rules = pd.read_csv(tt.bowrules)
+        with open(tt.bowrules,"r") as f:
+            rules = f.read()
+            rules = rules.split("\n")[:-1]
     os.makedirs("data/pt_models", exist_ok=True)
     if tt.mode != "huggingface":
         test_dataset = tokenDataset(
@@ -267,7 +271,9 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
     os.makedirs("data/pt_models", exist_ok=True)
     bow = loadJSON(tc.bowpath)
     if tc.mode != "huggingface":
-        rules = pd.read_csv(tc.bowrules)
+        with open(tc.bowrules,"r") as f:
+            rules = f.read()
+            rules = rules.split("\n")[:-1]
     name = tc.pretraining.name
     if tc.pretraining.name == "":
         name = "prueba"

@@ -386,7 +386,9 @@ def tokentexts(paths: str, size: int, config: str):
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
-    ru = loadJSON(cf.bowrules)
+    with open(cf.bowrules,"r") as f:
+        ru = f.read()
+        ru = ru.split("\n")[:-1]
     print("*" * 20)
     print("BOW path:", cf.bowpath, " with size: ", len(bo))
     print("*" * 20)

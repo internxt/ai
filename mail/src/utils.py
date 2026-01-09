@@ -82,7 +82,7 @@ def dataset_augmentation(csvfolders: str, cuts=2):
 
 
 def tokenize_texts(
-    input_folder: str, output_folder: str, bow: dict, rules: dict, size: int = 500
+    input_folder: str, output_folder: str, bow: dict, rules: list, size: int = 500
 ):
     """Tokenizes a group of texts in a folder
 
@@ -139,7 +139,7 @@ def bpeBOW(fpath: str, outputDir: str, names: str = "", breaks = 8000) -> dict:
         full_text += f.read()
     print("full text size: ", len(full_text))
     vocabulary, merge_rulescsv = bpeTokenizer_train(
-        full_text[:500000], breaks
+        full_text[:2000000], breaks
     )
     resultcsv = []
     for i, word in enumerate(vocabulary):
