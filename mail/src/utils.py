@@ -6,8 +6,61 @@ from tqdm import tqdm
 import torch as to
 import pandas as pd
 from .tokenizer import bpeTokenizer_train
+from .utils import translate
 
 from torch.optim.lr_scheduler import CosineAnnealingLR, SequentialLR, LinearLR
+
+
+def folders_translate(root: str, outroot: str, batchsize: int):
+    """Translate folder with subfolders with ham/spam folders into outroot
+
+    Args:
+        root (str): path to the input folder
+        outroot (str): path where translated folder will be saved
+        batchsize (int): batchsize for translator
+    """
+    folders = [
+        os.path.join(root, x)
+        for x in os.listdir(root)
+        if os.path.isdir(os.path.join(root, x))
+    ]
+    folders_es = [
+        os.path.join(outroot, x)
+        for x in os.listdir(root)
+        if os.path.isdir(os.path.join(root, x))
+    ]
+    folders.sort()
+    folders_es.sort()
+    for i, folder in enumerate(folders):
+        os.makedirs(folders_es[i], exist_ok=True)
+        subfolders_es = [
+            os.path.join(folders_es[i], x)
+            for x in os.listdir(folder)
+            if os.path.isdir(os.path.join(folder, x))
+        ]
+        subfolders = [
+            os.path.join(folder, x)
+            for x in os.listdir(folder)
+            if os.path.isdir(os.path.join(folder, x))
+        ]
+        subfolders.sort()
+        subfolders_es.sort()
+        for j, cases in enumerate(subfolders):
+            os.makedirs(subfolders_es[j], exist_ok=True)
+            casespam = os.path.join(cases, "spam")
+            casespam_es = os.path.join(subfolders_es[j], "spam")
+            print(casespam)
+            print(casespam_es)
+            print("*" * 20)
+            if os.path.exists(casespam):
+                translate(casespam, casespam_es, "en", "es", 13, batchsize)
+            casesham = os.path.join(cases, "ham")
+            casesham_es = os.path.join(subfolders_es[j], "ham")
+            print(casesham)
+            print(casesham_es)
+            print("*" * 20)
+            if os.path.exists(casesham):
+                translate(casesham, casesham_es, "en", "es", 20, batchsize)
 
 
 def cosine_schedule(
@@ -121,7 +174,7 @@ def positional_encoding(length: int, model_dimension: int) -> to.Tensor:
     return positionalEnbedding
 
 
-def bpeBOW(fpath: str, outputDir: str, names: str = "", breaks = 8000) -> dict:
+def bpeBOW(fpath: str, outputDir: str, names: str = "", breaks=8000) -> dict:
     """Uses the BPE tokenizer to generate a Bag of words (BOW)
 
     Args:
@@ -135,12 +188,10 @@ def bpeBOW(fpath: str, outputDir: str, names: str = "", breaks = 8000) -> dict:
     """
     result = {}
     full_text = ""
-    with open(fpath,"r") as f:
+    with open(fpath, "r") as f:
         full_text += f.read()
     print("full text size: ", len(full_text))
-    vocabulary, merge_rulescsv = bpeTokenizer_train(
-        full_text[:2000000], breaks
-    )
+    vocabulary, merge_rulescsv = bpeTokenizer_train(full_text[:2000000], breaks)
     resultcsv = []
     for i, word in enumerate(vocabulary):
         resultcsv.append([word, i])
@@ -156,9 +207,9 @@ def bpeBOW(fpath: str, outputDir: str, names: str = "", breaks = 8000) -> dict:
     result["</s>"] = i + 4
     result["<pad>"] = i + 5
     json_vocab = json.dumps(result)
-    vocab_out_name =  os.path.join(outputDir,"vocab"+names+".json")
-    vocab_out_name_txt =  os.path.join(outputDir,"vocab"+names+".txt")
-    merges_out_name = os.path.join(outputDir,"merges"+names+".txt")
+    vocab_out_name = os.path.join(outputDir, "vocab" + names + ".json")
+    vocab_out_name_txt = os.path.join(outputDir, "vocab" + names + ".txt")
+    merges_out_name = os.path.join(outputDir, "merges" + names + ".txt")
     with open(vocab_out_name, "w") as outfile:
         outfile.write(json_vocab)
     dfRules = pd.DataFrame(merge_rulescsv, columns=["index", "rule"])

@@ -425,7 +425,7 @@ def buildFolders(jsonpath: str, build: bool):
 )
 @click.option("--size", help="tokenizer size", required=True)
 def buildTokensHF(tr_txt: str, out_dir: str, size: int):
-    """Sorts messages into folders and builds training, testing and validation csvs."""
+    """Creates a custom vocab and merges for huggingFace models"""
     train_huggingFace_token(tr_txt, out_dir, eval(size))
 
 
@@ -442,10 +442,27 @@ def buildTokensHF(tr_txt: str, out_dir: str, size: int):
 @click.option("--out_csv", help="Path where .csv file will be saved", required=True)
 @click.option("--lang", help="Wiki language", required=True)
 def buildWiki(in_terms: str, out_folder: str, out_txt: str, out_csv: str, lang: str):
-    """Sorts messages into folders and builds training, testing and validation csvs."""
+    """Creates a corpus using wikipedia search terms"""
     scrap_wiki(in_terms, out_folder, lang)
     collapse_wikis(out_folder, out_txt)
     create_wiki_csv(out_folder, out_csv)
+
+
+@click.command()
+@click.option(
+    "--in_folder",
+    help="Folder to be translated",
+    required=True,
+)
+@click.option(
+    "--out_folder", help="Folder with the output translations ", required=True
+)
+@click.option(
+    "--batchsize", help="Size of the batch for deep translation",
+)
+def translateFolders(in_folder: str, out_folder: str, batchsize: int):
+    """Translates folder with subfolders with ham/spam subfolders """
+    folders_translate(in_folder, out_folder, eval(batchsize))
 
 
 @click.command()
@@ -458,7 +475,7 @@ def buildWiki(in_terms: str, out_folder: str, out_txt: str, out_csv: str, lang: 
     "--out_txt", help="Path where .txt collapsing file will be saved", required=True
 )
 def collapseFolder(in_folder: str, out_txt: str):
-    """Sorts messages into folders and builds training, testing and validation csvs."""
+    """ Collapses txt files from an input folder into a single txt"""
     collapse_wikis(in_folder, out_txt)
 
 
@@ -472,6 +489,7 @@ main.add_command(buildFolders)
 main.add_command(buildTokensHF)
 main.add_command(buildWiki)
 main.add_command(collapseFolder)
+main.add_command(translateFolders)
 
 if __name__ == "__main__":
     main()
