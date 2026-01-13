@@ -201,7 +201,7 @@ class spamDetectorNaive(nn.Module):
         tokens_length: int,
         classe: int = 2,
         posEnc: str = "cos",
-        relevant: bool = False
+        relevant: bool = True
     ):
         super(spamDetectorNaive, self).__init__()
         if relevant:
@@ -264,7 +264,7 @@ class preTransformer(nn.Module):
         return x
 
 
-class spamDetectorSMS(nn.Module):
+class spamTransformer(nn.Module):
     def __init__(
         self,
         n_layers: int,
@@ -275,7 +275,7 @@ class spamDetectorSMS(nn.Module):
         classe: int = 2,
         posEnc: str = "cos",
     ):
-        super(spamDetectorSMS, self).__init__()
+        super(spamTransformer, self).__init__()
         self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
         self.memory = nn.Parameter(2 * to.rand([1, tokens_length, model_size]) - 1)
         self.layers_encoder = nn.ModuleList(

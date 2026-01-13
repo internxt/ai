@@ -105,7 +105,7 @@ def train(config: str):
             cf.pos_encoding,
         )
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(
+        model = spamTransformer(
             cf.nlayers,
             len(bo),
             cf.hidden_dim,
@@ -229,7 +229,7 @@ def test(config: str):
             cf.pos_encoding,
         )
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(
+        model = spamTransformer(
             cf.nlayers,
             len(bo),
             cf.hidden_dim,
@@ -284,7 +284,7 @@ def exportONNX(config: str):
             cf.pos_encoding,
         )
     elif cf.mode == "transformer":
-        model = spamDetectorSMS(
+        model = spamTransformer(
             cf.nlayers,
             len(bo),
             cf.hidden_dim,

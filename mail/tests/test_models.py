@@ -19,7 +19,7 @@ def test_relevancies():
 
 
 def test_spamdetectornaive():
-    """Checks wheter the models output shapes are valid"""
+    """Checks whether the model output shapes are valid"""
     subject1 = spamDetectorNaive(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="cos")
     subject2 = spamDetectorNaive(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="abs")
     subject3 = spamDetectorNaive(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="alibi")
@@ -46,3 +46,20 @@ def test_spamdetectornaive():
     assert output6.shape == to.Size([BATCH, 2])
     assert output7.shape == to.Size([BATCH, 2])
     assert output8.shape == to.Size([BATCH, 2])
+
+
+def test_spamtransformer():
+    subject1 = spamTransformer(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="cos")
+    subject2 = spamTransformer(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="abs")
+    subject3 = spamTransformer(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="alibi")
+    subject4 = spamTransformer(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="rope")
+
+    output1 = subject1(INPUT_TOKENS, INPUT_ATTENTION)
+    output2 = subject2(INPUT_TOKENS, INPUT_ATTENTION)
+    output3 = subject3(INPUT_TOKENS, INPUT_ATTENTION)
+    output4 = subject4(INPUT_TOKENS, INPUT_ATTENTION)
+
+    assert output1.shape == to.Size([BATCH, 2])
+    assert output2.shape == to.Size([BATCH, 2])
+    assert output3.shape == to.Size([BATCH, 2])
+    assert output4.shape == to.Size([BATCH, 2])

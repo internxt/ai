@@ -29,14 +29,16 @@ class MHAttention(nn.Module):
         """
         BQ, TQ, _ = Q.shape
         BV, TV, _ = V.shape
+        BK, TK, _ = K.shape
+        BA, TA = A.shape
         Q_proj = self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
-        K_proj = self.Wk(K).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
-        V_proj = self.Wv(V).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
-        A = A.repeat([1, TQ]).reshape([BQ, TQ, TQ]).transpose(1, 2)[:, None, :, :]
+        K_proj = self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
+        V_proj = self.Wv(V).view(BV, TV, self.nheads, self.ldim).transpose(1, 2)
+        A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
         x = to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
         x = to.matmul(self.dropout(self.softmax(x)), V_proj)
-        x = x.transpose(1, 2).reshape([BV, TV, self.dimension])
+        x = x.transpose(1, 2).reshape([BA, TA, self.dimension])
         return self.Wo(x)
 
 
@@ -86,14 +88,16 @@ class MHAttention_Alibi(nn.Module):
         """
         BQ, TQ, _ = Q.shape
         BV, TV, _ = V.shape
+        BK, TK, _ = K.shape
+        BA, TA = A.shape
         Q_proj = self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
-        K_proj = self.Wk(K).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
-        V_proj = self.Wv(V).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
-        A = A.repeat([1, TQ]).reshape([BQ, TQ, TQ]).transpose(1, 2)[:, None, :, :]
+        K_proj = self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
+        V_proj = self.Wv(V).view(BV, TV, self.nheads, self.ldim).transpose(1, 2)
+        A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
         x = (to.matmul(Q_proj, K_proj) + self.slope) / self.ldim**0.5 + A
         x = to.matmul(self.dropout(self.softmax(x)), V_proj)
-        x = x.transpose(1, 2).reshape([BV, TV, self.dimension])
+        x = x.transpose(1, 2).reshape([BA, TA, self.dimension])
         return self.Wo(x)
 
 
@@ -144,6 +148,8 @@ class MHAttention_RoPE(nn.Module):
         """
         BQ, TQ, _ = Q.shape
         BV, TV, _ = V.shape
+        BK, TK, _ = K.shape
+        BA, TA = A.shape
         Q_proj = (
             1j
             * self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
@@ -151,13 +157,13 @@ class MHAttention_RoPE(nn.Module):
         )
         K_proj = (
             1j
-            * self.Wk(K).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+            * self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
             * self.rotation
         )
-        V_proj = self.Wv(V).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
-        A = A.repeat([1, TQ]).reshape([BQ, TQ, TQ]).transpose(1, 2)[:, None, :, :]
+        V_proj = self.Wv(V).view(BV, TV, self.nheads, self.ldim).transpose(1, 2)
+        A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
         x = to.matmul(Q_proj, K_proj).real / self.ldim**0.5 + A
         x = to.matmul(self.dropout(self.softmax(x)), V_proj)
-        x = x.transpose(1, 2).reshape([BV, TV, self.dimension])
+        x = x.transpose(1, 2).reshape([BA, TA, self.dimension])
         return self.Wo(x)
