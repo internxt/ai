@@ -674,7 +674,7 @@ class hugFaceDataset(Dataset):
             ).long()
         attention_mask_mask = to.Tensor(
             [
-                -1e-6
+                -1e6
                 if (x == self.dictionary["<pad>"] or x == self.dictionary["<mask>"])
                 else 0
                 for x in mask_tokens

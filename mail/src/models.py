@@ -5,13 +5,52 @@ from .utils import positional_encoding
 from transformers import RobertaModel
 
 
+class antirelevancies(nn.Module):
+    def __init__(self):
+        super(antirelevancies, self).__init__()
+        self.relu = nn.ReLU()
+
+    def forward(self, x: to.Tensor, m: to.Tensor) -> to.Tensor:
+        """x it is assumed to be the input for a transformer, ie, [batch,length,hidden] returns a vector of zeros of the same size of the input
+
+        Args:
+            x (to.Tensor): input for the transformer
+            m (to.Tensor): Binary mask
+
+        Returns:
+            to.Tensor: relevancies in shape [batch,length]
+        """
+        return self.relu(-1 * to.abs(m))
+
+
+class relevancies(nn.Module):
+    def __init__(self, length: int):
+        super(relevancies, self).__init__()
+        self.length = length
+        self.weights = nn.Linear(length, length, bias=False)
+
+    def forward(self, x: to.Tensor, m: to.Tensor) -> to.Tensor:
+        """x it is assumed to be the input for a transformer, ie, [batch,length,hidden] is the shape of the input
+
+        Args:
+            x (to.Tensor): input for the transformer
+            m (to.Tensor): Binary mask
+
+        Returns:
+            to.Tensor: relevancies in shape [batch,length]
+        """
+        x = self.weights(x.transpose(1,2))
+        x = to.sum(x**2,dim=1)
+        return  to.exp(m)* (1-to.exp(-x))
+
+
 class languageEmbedding(nn.Module):
     def __init__(
         self,
         language_size: int,
         tokens_lenght: int,
         model_dimension: int,
-        posEnc: str = "cos",
+        posEnc: str = "cos"
     ):
         super(languageEmbedding, self).__init__()
         if "cos" == posEnc:
@@ -126,11 +165,16 @@ class preEncoderNaive(nn.Module):
         nheads: int,
         tokens_length: int,
         posEnc: str = "cos",
+        relevant: bool = True,
     ):
         super(preEncoderNaive, self).__init__()
         self.embedding = languageEmbedding(
             bowsize, tokens_length, model_dimension, posEnc
         )
+        if relevant:
+            self.relevancies = relevancies(tokens_length)
+        else:
+            self.relevancies = antirelevancies()
         self.layers = nn.ModuleList(
             [
                 tranEncoderx1(model_dimension, nheads, tokens_length, posEnc)
@@ -156,9 +200,14 @@ class spamDetectorNaive(nn.Module):
         nheads: int,
         tokens_length: int,
         classe: int = 2,
-        posEnc: str = "scos",
+        posEnc: str = "cos",
+        relevant: bool = False
     ):
         super(spamDetectorNaive, self).__init__()
+        if relevant:
+            self.relevant = relevancies(tokens_length)
+        else:
+            self.relevant = antirelevancies()
         self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
         self.layers = nn.ModuleList(
             [
@@ -170,6 +219,7 @@ class spamDetectorNaive(nn.Module):
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
+        x = x * self.relevant(x,a)[:, :, None]
         for layer in self.layers:
             x = layer(x, a)
         x = self.classifier(x)
