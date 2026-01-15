@@ -16,15 +16,15 @@
 # Code presentation
 
 In this repo we can find several scripts at src regarding python to create [transformers](https://arxiv.org/abs/1706.03762) for binary spam detection:
- - **models.py**: Pytorch modules representing the transformer architecture needed by the RoBERTa model
-  - **attention.py**: Pytorch modules representing the transformer attention mechanisms layers
- - **loss.py**: Pytorch modules with custom loss functions, so long, it is an empty script
- - **dataset.py**: pytorch dataset management modules. They create batches to execute the gradient descent algorithms
- - **tokenizer.py**: Here is our own implementation of the BPE tokenizer to generate bag of words (BoW) and their corresponding merge-rules
- - **constants.py**: Constants to be used for all the framework, such as computational device and others
- - **trainer.py**: Contains functions with the training and testing routines
- - **utils.py**: Miscelanious functions to help other modules
- - **main.py**: A CLI to train, test and export the spam-detector-transformers
+ - **src.models.py**: Pytorch modules representing the transformer architecture needed by the RoBERTa model
+ - **src.attention.py**: Pytorch modules representing the transformer attention mechanisms layers
+ - **src.loss.py**: Pytorch modules with custom loss functions, so long, it is an empty script
+ - **src.dataset.py**: pytorch dataset management modules. They create batches to execute the gradient descent algorithms
+ - **src.tokenizer.py**: Here is our own implementation of the BPE tokenizer to generate bag of words (BoW) and their corresponding merge-rules
+ - **src.constants.py**: Constants to be used for all the framework, such as computational device and others
+ - **src.trainers.py**: Contains functions with the training and testing routines
+ - **src.utils.py**: Miscelanious functions to help other modules
+ - **src.cli.py**: A CLI to train, test and export the spam-detector-transformers
 
 # Used datasets 
 
@@ -149,7 +149,7 @@ The BPE was also implemented in cpp to be exported to JS using Emscripten.
 
 # Optimization routine 
 
-The [ADAM](https://arxiv.org/pdf/1412.6980) gradient descent routine is used to perform the optimizations. After several training loops, the learning rate of 5e-5 was found to be the most suitable for the current problem
+The [ADAM](https://arxiv.org/pdf/1412.6980) gradient descent routine is used to perform the optimizations. After several training loops, the learning rate around of 5e-5 was found to be the most suitable for the current problem
 
 # Loss function
 
@@ -157,15 +157,27 @@ Since we are working on a classification problem, the straightforward loss funct
 
     Loss(p,q) = - sum p(x) log(q(x))
 
+# Install
+
+Install poetry:
+
+    $ pip install poetry
+
+and execute
+
+    $ poetry install
+
+It will isntall all dependencies and required packages to use this repo. Take into consideration that python version must be >3.11
+
 # Trainer CLI
 
-The CLI (command line interface) found at main_train.py can be invoked as:
+The CLI (command line interface) found at cli.py can be invoked as:
 
-    $(src) python main.py --help
+    $ poetry run cli --help
 
 The output should be the following: 
 
-    Usage: main.py [OPTIONS] COMMAND [ARGS]...
+    Usage: cli [OPTIONS] COMMAND [ARGS]...
 
     CLI interface for training Spam classification using RoBERTa algorithm
 
@@ -173,21 +185,24 @@ The output should be the following:
     --help  Show this message and exit.
 
     Commands:
-    buildfolders  Sorts messages into folders and builds training, testing...
-    buildingbow   Builds a bag of words (BoW) and its rules
-    exportonnx    Exports Onnx models, only for spam_nav
-    pretrain      RoBERTa pre-training phase
-    test          Testing models phase
-    tokentexts    Tokenizes folders with .txt files.
-    train         RoBERTa model training phase
+    buildbow          Builds a bag of words (BoW) and its rules
+    buildfolders      Sorts messages into folders and builds training,...
+    buildtokenshf     Creates a custom vocab and merges for huggingFace models
+    buildwiki         Creates a corpus using wikipedia search terms
+    collapsefolder    Collapses txt files from an input folder into a...
+    exportonnx        Exports Onnx models, only for spam_nav
+    pretrain          RoBERTa pre-training phase
+    test              Testing models phase
+    tokentexts        Tokenizes folders with .txt files.
+    train             RoBERTa model training phase
+    translatefolders  Translates folder with subfolders with ham/spam...
 
 Each command has its own parameters, for example:
 
-    $(src) python main.py train --help
+    $ poetry run cli train --help
     
 Generates the following output:
-
-    Usage: main.py train [OPTIONS]
+    Usage: cli train [OPTIONS]
 
     RoBERTa model training phase
 
@@ -228,3 +243,22 @@ If you have docker installed on your computer, you can check the evolution of th
     $ docker run -p 8888:8888 -p 6006:6006 --rm -v your/path/to/your/runs:/logdir tensorflow/tensorflow tensorboard --logdir /logdir --bind_all 
 
 The tensorboard can be observed at http://localhost:6006
+
+# Tests
+
+Currently only shape related tests regarding models and attention mechanims have been implemented. To run the corresponding tests use:
+
+    $ poetry run pytest -s -v
+
+To check current coverage run:
+
+    $ poetry run coverage run -m pytest
+
+To have a in shell report run:
+
+    $ poetry run coverage report -m 
+
+To have a HTML report:
+
+    $ poetry run coverage html
+
