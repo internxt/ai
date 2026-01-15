@@ -167,7 +167,7 @@ and execute
 
     $ poetry install
 
-It will isntall all dependencies and required packages to use this repo. Take into consideration that python version must be >3.11
+It will install all dependencies and required packages to use this repo. Take into consideration that python version must be >3.11
 
 # Trainer CLI
 
@@ -214,8 +214,9 @@ The arguments --config must be a JSON file with the configuration for the pretra
 
  As the trainer uses tqdm and  tensorboard loggers, you will see two new folders /runs and /pt_models, in the first one, all the training and validation scores are saved. In the second one, the best models during the validation phase are recorded. Examples to use the CLI:
 
-Example 1:
-    $ python main_train.py --config /path/to/your/congif/file.json
+Example:
+
+    $ poetry run cli train --config /path/to/your/congif/file.json
 
 After these commands are executed you will see outputs like this one:
 
@@ -232,11 +233,11 @@ After these commands are executed you will see outputs like this one:
 
 When using this repo for the first time, it is expected that the user has some of the previous datasets. Each dataset must be contained in a folder and a JSON for building the training, validation and testing csvs must be set. An example of such JSON can be found at **mail/src/data/config/jsons/buildFolders/build_folder_example.json** once the JSON has been set, run:
 
-    python main.py buildfolders --jsonpath path/to/my/build/folder/script.json --build True
+    $ poetry run cli buildfolders --jsonpath path/to/my/build/folder/script.json --build True
 
 This command may take a while since it parses and organizes all the datasets into subfolders: spam/ham. It also creates the corresponding csv files for training and testing required by the models. Once these folders are set but the csv want to be rebuilt, just run:
 
-     python main.py buildfolders --jsonpath path/to/my/build/folder/script.json --build False
+    $ poetry run cli buildfolders --jsonpath path/to/my/build/folder/script.json --build False
 
 If you have docker installed on your computer, you can check the evolution of the training process deploying a tensorboard container with the following command:
 
