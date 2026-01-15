@@ -3,7 +3,7 @@ from .mocks import *
 
 
 def test_relevancies():
-    """Test the relevancies function"""
+    """Test the relevancies models"""
     subject = relevancies(LENGTH)
     output = subject(INPUT_EMBEDDED, INPUT_ATTENTION)
     batch, leng = output.shape
@@ -49,6 +49,7 @@ def test_spamdetectornaive():
 
 
 def test_spamtransformer():
+    """Checks whether the model output shapes are valid"""
     subject1 = spamTransformer(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="cos")
     subject2 = spamTransformer(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="abs")
     subject3 = spamTransformer(NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="alibi")
@@ -63,3 +64,14 @@ def test_spamtransformer():
     assert output2.shape == to.Size([BATCH, 2])
     assert output3.shape == to.Size([BATCH, 2])
     assert output4.shape == to.Size([BATCH, 2])
+
+def test_huggingface():
+    """ Test the huggingFace models, pretrained and not pretrained"""
+    subject1 = RobertaForSpamClassification(LENGTH, NLAYERS, 2, HIDDEN, HEADS, BOW_L,pretrain=False)
+    subject2 = RobertaForSpamClassification(512, NLAYERS, 2, 768, pretrain=True)
+
+    output1 = subject1(INPUT_TOKENS,INPUT_ATTENTION)
+    output2 = subject2(INPUT_TOKENS_HF,INPUT_ATTENTION_HF)
+
+    assert output1.shape == to.Size([BATCH, 2])
+    assert output2.shape == to.Size([BATCH, 2])

@@ -41,7 +41,7 @@ def preTrain(config: str):
             cf.hidden_dim,
             cf.number_heads,
             cf.length,
-            cf.pos_encoding,
+            cf.pos_encoding
         )
     elif cf.mode == "transformer":
         model = preTransformer(
@@ -152,7 +152,7 @@ def train(config: str):
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "spam_nav":
             premod = preEncoderNaive(
-                cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+                cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, cf.pos_encoding
             )
             try:
                 premod.load_state_dict(
@@ -165,7 +165,7 @@ def train(config: str):
                 print(f"Error loading the model : {error.__str__()}")
         elif cf.mode == "transformer":
             premod = preTransformer(
-                cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length
+                cf.nlayers, len(bo), cf.hidden_dim, cf.number_heads, cf.length, cf.pos_encoding
             )
             try:
                 premod.load_state_dict(

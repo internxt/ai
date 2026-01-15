@@ -37,3 +37,13 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry.scripts]
 cli = "src.cli:main" 
+
+[dependency-groups]
+dev = [
+    "coverage (>=7.13.1,<8.0.0)"
+]
+
+[tool.coverage.run]
+omit = [
+    "/tmp/*",
+]

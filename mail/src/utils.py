@@ -92,48 +92,6 @@ def cosine_schedule(
     return scheduler
 
 
-def dataset_augmentation(csvfolders: str, cuts=2):
-    """Increases the size of the sample datasets by adding cut versions of the txt files
-
-    Args:
-        csvfolders (str): _description_
-        cuts (int, optional): _description_. Defaults to 1.
-    """
-    pdfolders = pd.read_csv(csvfolders)
-    nfiles = len(pdfolders)
-    for i in range(nfiles):
-        ifolder = pdfolders.iloc[i]["ifolder"]
-        ofolder = pdfolders.iloc[i]["ofolder"]
-        os.makedirs(ofolder, exist_ok=True)
-        ifiles = [x for x in os.listdir(ifolder) if x.endswith(".txt")]
-        print("*" * 20)
-        print("Increasing the size of {}".format(ifolder))
-        print("*" * 20)
-        for file in tqdm(ifiles):
-            try:
-                fullfile = os.path.join(ifolder, file)
-                with open(fullfile, "r") as f:
-                    text = f.read()
-                lt = len(text)
-                if lt > 25:
-                    root = file.replace(".txt", "")
-                    if lt > 400:
-                        for i in range(cuts + 1):
-                            fileout = os.path.join(
-                                ofolder, root + "_" + str(i + 1) + ".txt"
-                            )
-                            cutind = int((i + 1) * lt / (cuts + 1))
-                            with open(fileout, "w") as g:
-                                g.write(text[:cutind])
-                    else:
-                        fileout = os.path.join(ofolder, root + "_" + str(0) + ".txt")
-                        with open(fileout, "w") as g:
-                            g.write(text)
-
-            except:
-                pass
-
-
 def tokenize_texts(
     input_folder: str, output_folder: str, bow: dict, rules: list, size: int = 500
 ):

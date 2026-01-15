@@ -145,7 +145,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     pvloss = to.Tensor([to.inf]).to(device)
     ptloss = to.Tensor([to.inf]).to(device)
     loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
-    optimizer = to.optim.Adam(model.parameters(), lr=tc.training.lr)
+    optimizer = to.optim.AdamW(model.parameters(), lr=tc.training.lr)
     schedule = cosine_schedule(optimizer, int(0.1 * totalsteps), totalsteps)
     for i in range(tc.training.epochs):
         model.train()
@@ -326,7 +326,7 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
     pvloss = to.Tensor([2]).to(device)
     ptloss = to.Tensor([2]).to(device)
     loss_fun = nn.CrossEntropyLoss()
-    optimizer = to.optim.Adam(model.parameters(), lr=tc.pretraining.lr)
+    optimizer = to.optim.AdamW(model.parameters(), lr=tc.pretraining.lr)
     for i in range(tc.pretraining.epochs):
         model.train()
         total_loss: to.Tensor = to.Tensor([0]).to(device)

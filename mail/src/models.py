@@ -100,8 +100,8 @@ class tranEncoderx1(nn.Module):
         self.feed = feedForward(model_dimension)
         self.normAttention = nn.LayerNorm(model_dimension)
         self.normfeed = nn.LayerNorm(model_dimension)
-        self.dropout1 = nn.Dropout(p=0.1)
-        self.dropout2 = nn.Dropout(p=0.1)
+        self.dropout1 = nn.Dropout(p=0.3)
+        self.dropout2 = nn.Dropout(p=0.3)
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         y = self.multihead(x, x, x, a)
@@ -127,9 +127,9 @@ class tranDecoderx1(nn.Module):
         self.normAttention = nn.LayerNorm(model_dimension)
         self.normAttention2 = nn.LayerNorm(model_dimension)
         self.normfeed = nn.LayerNorm(model_dimension)
-        self.dropout1 = nn.Dropout(p=0.1)
-        self.dropout2 = nn.Dropout(p=0.1)
-        self.dropout3 = nn.Dropout(p=0.1)
+        self.dropout1 = nn.Dropout(p=0.3)
+        self.dropout2 = nn.Dropout(p=0.3)
+        self.dropout3 = nn.Dropout(p=0.3)
 
     def forward(self, x: to.Tensor, y: to.Tensor, ax: to.Tensor, ay: to.Tensor):
         w = self.multihead(x, x, x, ax)
@@ -142,18 +142,21 @@ class tranDecoderx1(nn.Module):
 
 
 class spamClassifier(nn.Module):
-    def __init__(self, tokens_length: int, model_dimension: int, classes: int = 2):
+    def __init__(self, model_dimension: int, classes: int = 2):
         super(spamClassifier, self).__init__()
-        self.dropout = nn.Dropout(0.1)
         self.classifier = nn.Sequential(
-            nn.Conv1d(tokens_length, 1, 3, padding=1),
+            nn.Linear(model_dimension,model_dimension//2),
             nn.GELU(),
-            nn.Flatten(),
-            nn.Linear(model_dimension, classes),
+            nn.Dropout(0.3),
+            nn.Linear(model_dimension//2,model_dimension//4),
+            nn.GELU(),
+            nn.Dropout(0.3),
+            nn.Linear(model_dimension//4, classes),
         )
 
     def forward(self, x):
-        return self.classifier(self.dropout(x))
+        x = to.mean(x,dim=1)
+        return self.classifier(x)
 
 
 class preEncoderNaive(nn.Module):
@@ -185,6 +188,7 @@ class preEncoderNaive(nn.Module):
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
+        x = x * self.relevant(x,a)[:, :, None]
         for layer in self.layers:
             x = layer(x, a)
         x = self.classifier(x)
@@ -215,7 +219,7 @@ class spamDetectorNaive(nn.Module):
                 for i in range(n_layers)
             ]
         )
-        self.classifier = spamClassifier(tokens_length, model_size, classe)
+        self.classifier = spamClassifier(model_size, classe)
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
@@ -290,7 +294,7 @@ class spamTransformer(nn.Module):
                 for _ in range(n_layers)
             ]
         )
-        self.classifier = spamClassifier(tokens_length, model_size, classe)
+        self.classifier = spamClassifier(model_size, classe)
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
@@ -339,7 +343,7 @@ class spamDetector(nn.Module):
             d_model=model_dimension, nhead=nheads
         )
         self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=n_layers)
-        self.classifier = spamClassifier(tokens_length, model_dimension, classe)
+        self.classifier = spamClassifier(model_dimension, classe)
 
     def forward(self, x: to.Tensor):
         x = x.long()
@@ -347,61 +351,6 @@ class spamDetector(nn.Module):
         x = self.transformer(x)
         x = self.classifier(x)
         return x
-
-
-class GaussianMixtureI(nn.Module):
-    def __init__(self, nclusters: int, nfeatures: int):
-        super(GaussianMixtureI, self).__init__()
-        self.ncluster = nclusters
-        self.nfeatures = nfeatures
-        self.weights = to.ones(nclusters) / nclusters
-        self.means = 2 * to.rand([nclusters, nfeatures]) - 1
-        self.sigmas2 = (1 + to.rand([nclusters, nfeatures])) ** 2
-        self.norm = nn.BatchNorm1d(self.nfeatures)
-
-    def logarg(self, x: to.Tensor):
-        return (
-            to.sum(
-                -0.5
-                * (
-                    to.log(2 * to.pi * self.sigmas2)
-                    + (x[:, None, :] - self.means) ** 2 / self.sigmas2
-                ),
-                dim=2,
-            )
-            + to.log(self.weights)[None, :]
-        )
-
-    def hidden(self, x: to.Tensor):
-        args = self.logarg(x)
-        logz = args - to.logsumexp(args, dim=1)[:, None]
-        return to.exp(logz)
-
-    def logprob_instance(self, x: to.Tensor):
-        x = self.norm(x)
-        args = self.logarg(x)
-        return to.logsumexp(args, dim=1)
-
-    def logprob(self, x: to.Tensor):
-        return to.sum(self.logprob_instance(x))
-
-    def update(self, x: to.tensor):
-        x = self.norm(x)
-        aposteriori = self.hidden(x)
-        sumzt = to.sum(aposteriori, dim=0)
-        sumxzt = to.sum(x[:, None, :] * aposteriori[:, :, None], dim=0)
-        self.weights = sumzt / len(x)
-        self.means = sumxzt / sumzt[:, None]
-        summzt = to.sum(
-            (x[:, None, :] - self.means[None, :, :]) ** 2 * aposteriori[:, :, None],
-            dim=0,
-        )
-        self.sigmas2 = summzt / sumzt[:, None]
-
-    def forward(self, x: to.Tensor):
-        x = self.norm(x)
-        x = self.logprob_instance(x)
-        return to.argmax(x, dim=1)
 
 
 class HRM(nn.Module):
@@ -445,7 +394,7 @@ class HRM(nn.Module):
             ),
             requires_grad=False,
         )
-        self.classifier = spamClassifier(tokens_length, model_size, classe)
+        self.classifier = spamClassifier(model_size, classe)
         self.lcycles = lcycle
         self.hcycles = hcycle
 
@@ -493,7 +442,7 @@ class preRobertaForSpamClassification(nn.Module):
         config.num_hidden_layers = nlayers
         config.max_position_embedding = length
         self.roberta = RobertaModel(config)
-        self.dropout = nn.Dropout(0.1)
+        self.dropout = nn.Dropout(0.3)
         self.classifier = nn.Sequential(nn.Linear(hidden, vocab_size))
 
     def forward(self, input_ids, attention_mask):
@@ -531,7 +480,7 @@ class RobertaForSpamClassification(nn.Module):
             config.max_position_embedding = length
             self.roberta = RobertaModel(config)
 
-        self.dropout = nn.Dropout(0.1)
+        self.dropout = nn.Dropout(0.3)
         self.classifier = nn.Sequential(
             nn.Conv1d(length, 1, 3, padding=1),
             nn.GELU(),
