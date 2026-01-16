@@ -772,11 +772,16 @@ class translateloader(Dataset):
                 textblock = texto.split(".")
                 if textblock[-1] == "":
                     textblock = textblock[:-1]
-                if len(textblock) < self.slen:
-                    remain = self.slen - len(textblock)
-                    textblock += [""] * remain
+                ftext = []
+                for i, _ in enumerate(textblock):
+                    ftext += textblock[i].split(",")
+                for i, _ in enumerate(ftext):
+                    ftext[i] = "".join(ftext[i].split(" ")[:15])
+                if len(ftext) < self.slen:
+                    remain = self.slen - len(ftext)
+                    ftext += [""] * remain
                 return (
-                    textblock[: self.slen],
+                    ftext[: self.slen],
                     self.out_files[index],
                     self.in_files[index],
                     True,

@@ -188,7 +188,7 @@ class preEncoderNaive(nn.Module):
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
-        x = x * self.relevant(x,a)[:, :, None]
+        x = x * self.relevancies(x,a)[:, :, None]
         for layer in self.layers:
             x = layer(x, a)
         x = self.classifier(x)
@@ -239,8 +239,13 @@ class preTransformer(nn.Module):
         nheads: int,
         tokens_length: int,
         posEnc: str = "cos",
+        relevant: bool = True,
     ):
         super(preTransformer, self).__init__()
+        if relevant:
+            self.relevancies = relevancies(tokens_length)
+        else:
+            self.relevancies = antirelevancies()
         self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
         self.memory = nn.Parameter(2 * to.rand([1, tokens_length, model_size]) - 1)
         self.layers_encoder = nn.ModuleList(
@@ -259,6 +264,7 @@ class preTransformer(nn.Module):
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
+        x = x * self.relevancies(x,a)[:, :, None]
         for layer in self.layers_encoder:
             x = layer(x, a)
         y = self.memory
@@ -409,10 +415,10 @@ class HRM(nn.Module):
                         (_H_step == self.hcycles - 1) and (_L_step == self.lcycles - 1)
                     ):
                         for layer in self.lTF:
-                            z_L = layer(z_L + z_H + x)
+                            z_L = layer(z_L + z_H + x, a)
                 if not (_H_step == self.hcycles - 1):
                     for layer in self.hTF:
-                        z_H = layer(z_H + z_L)
+                        z_H = layer(z_H + z_L, a)
 
         for layer in self.lTF:
             z_H = layer(z_L + z_H + x, a)
