@@ -230,6 +230,23 @@ class spamDetectorNaive(nn.Module):
         return x
 
 
+class spamDetectorNaiveFeatures(spamDetectorNaive):
+    def __init__(
+        self,
+        base : spamDetectorNaive
+    ):
+        vars(self).update(vars(base))
+
+    def forward(self, x: to.Tensor, a: to.Tensor):
+        x = self.embedding(x)
+        y = self.relevant(x,a)[:, :, None]
+        x = x * y
+        for layer in self.layers:
+            x = layer(x, a)
+        x = self.classifier(x)
+        return x , y[:,:,0]
+
+
 class preTransformer(nn.Module):
     def __init__(
         self,

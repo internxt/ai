@@ -1,12 +1,13 @@
 let sessionFull = null;
-const LENTOKENS = 300;
+const LENTOKENS = 128;
 try {
-  sessionFull= await ort.InferenceSession.create("spam.onnx");
+  sessionFull= await ort.InferenceSession.create("mail_210126_01.onnx");
   sessionFull.executionProviders = ["wasm"];
   console.log("Full Model loaded!");
 } catch (e) {
   console.error("Failed to load full model:", e);
 }
+ort.env.logLevel = 'verbose';
 const rules = await loadCSV("wiki_rules_7000.csv");
 const vocab = await loadCSV("wiki_vocab_7000.csv");
 // const rules = await loadCSV("enron_rules_8000.csv");
@@ -73,9 +74,30 @@ function runTokenizer(text,vocab,rules,outputSize) {
   return output;
 }
 
-document.getElementById("evaluate").addEventListener("click", function() { spamOrHam();});
+function color(v) {
+  const r = Math.round(255 * (1 - v));
+  const g = Math.round(255 * v);
+  return `rgb(${r},${g},0)`;
+}
+
+
+function provide_explanation(s_result, relevancies, outputTokens){
+  let explan = document.getElementById("explanation");
+  let strexp = `<color =yellow > Your document was labeled as `+ s_result+ ` becuse:</color> `;
+  let html = "";
+  for(let i = 0; i<LENTOKENS;i++){
+    html = html.concat(` <span style="color:${color(relevancies[i])}">${finalVocab[outputTokens[i]]}</span> `);
+  }
+  document.getElementById('output').innerHTML = html;
+  explan.innerHTML= strexp;
+}
+
+
+document.getElementById("evaluate").addEventListener("click", async function() { spamOrHam();});
 
   async function spamOrHam(){
+    console.log(sessionFull.inputNames);
+    console.log(sessionFull.inputMetadata);
     const dire = document.getElementById("sender").value;
     const head = document.getElementById("header").value;
     const content = document.getElementById("subject").value;
@@ -83,22 +105,35 @@ document.getElementById("evaluate").addEventListener("click", function() { spamO
     const message = "subject: "+head+"\n"+content
     console.log(message);
     const outputTokens = runTokenizer(message, finalVocab, finalRules, LENTOKENS);
+
     console.timeEnd("Token")
     console.log("Texto tokenizado:",outputTokens)
+    console.time("Creando");
     const tensor = new ort.Tensor("int64",outputTokens,[1,LENTOKENS]);
-    const input = { 
-        input: tensor
+    const attention_dummy = new Float32Array(LENTOKENS).fill(0.0)
+    const atten =  new ort.Tensor('float32',attention_dummy,[1,LENTOKENS])
+    const input_tensor = { 
+        input: tensor,
+        attention: atten,
     };
+    console.timeEnd("Creando")
     console.time("Inferencia")
-    const running = await sessionFull.run(input);
+    const running = await sessionFull.run(input_tensor);
     console.timeEnd("Inferencia")
-    const spam= running.output.data;
+    const spam = running.output.data;
+    const relevancies = running.saliencies.data;
+    console.log(relevancies);
     let result = document.getElementById("result");
     console.log("Salida del modelo: ", spam);
-    if(spam[0]>spam[1]){ // During training [1,0] is ham and [0,1] is spam, check ../src/trainers.py line 86
-      result.innerHTML= "The mail is good quality ham :)";
+    let s_result = "";
+    if(spam[0]>spam[1]){
+      result.innerHTML= "This mail is: ham";
+      s_result= "ham";
     }
     else{
-      result.innerHTML= "The mail is bad rotten spam :(";
+      result.innerHTML= "The mail is: spam";
+      s_result = "spam";
     }
+    provide_explanation(s_result, relevancies, outputTokens);
+
 }

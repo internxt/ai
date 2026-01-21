@@ -31,13 +31,13 @@ def translate(
     """
     task = "translation_" + source + "_to_" + target
     model_name = "Helsinki-NLP/opus-mt-" + source + "-" + target
-    pipe = pipeline(task, model=model_name, device="cuda:0")
+    pipe = pipeline(task, model=model_name, device="cuda",)
 
     os.makedirs(outfolder, exist_ok=True)
     datacl = translateloader(
         folder,
         outfolder,
-        nsentences,
+        nsentences
     )
     datald = DataLoader(datacl, batch_size, num_workers=8, pin_memory=True)
     for _, data in enumerate(tqdm(datald)):
@@ -776,7 +776,7 @@ class translateloader(Dataset):
                 for i, _ in enumerate(textblock):
                     ftext += textblock[i].split(",")
                 for i, _ in enumerate(ftext):
-                    ftext[i] = "".join(ftext[i].split(" ")[:15])
+                    ftext[i] = (ftext[i])[:512]
                 if len(ftext) < self.slen:
                     remain = self.slen - len(ftext)
                     ftext += [""] * remain

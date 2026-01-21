@@ -334,20 +334,40 @@ def exportONNX(config: str):
             max_length=cf.length,
         )
         dummy_input = (input_m["input_ids"], input_m["attention_mask"])
-    to.onnx.export(
-        model,
-        dummy_input,
-        outputname,
-        input_names=["input", "attention"],
-        output_names=["output"],
-        opset_version=cf.exporting.opset,
-        dynamic_axes={
-            "input": {0: "batch", 1: "ntokens"},
-            "output": {0: "batch", 1: "label"},
-        },
-        dynamo=False,
-        do_constant_folding=True,
-    )
+    if cf.mode != "spam_nav":
+        to.onnx.export(
+            model,
+            dummy_input,
+            outputname,
+            input_names=["input", "attention"],
+            output_names=["output"],
+            opset_version=cf.exporting.opset,
+            dynamic_axes={
+                "input": {0: "batch", 1: "ntokens"},
+                "output": {0: "batch", 1: "label"},
+            },
+            dynamo=False,
+            do_constant_folding=False,
+        )
+    else:
+        model = spamDetectorNaiveFeatures(model)
+        to.onnx.export(
+            model,
+            dummy_input,
+            outputname,
+            input_names=["input", "attention"],
+            output_names=["output","saliencies"],
+            opset_version=cf.exporting.opset,
+            dynamic_axes={
+                "input": {0: "batch", 1: "ntokens"},
+                "attention": {0: "batch", 1: "ntokens"},
+                "output": {0: "batch", 1: "label"},
+                "saliencies" : {0: "batch", 1: "postoken"}
+            },
+            dynamo=False,
+            do_constant_folding=True,
+        )
+
 
 
 @click.command()

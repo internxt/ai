@@ -40,9 +40,16 @@
     <button id="evaluate">Evaluate</button>
     <label id="result">The mail is: ...</p>
   </div>
+  <br>
+  <div class="row">
+    <label id="explanation">  </p></label>
+  </div>
+  <div id="output" class="row">
+  </div>
 </div>
-<script src="tokenizer.js"></script>
+
+<script src="wasm/tokenizer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
-<script src="spamdetectorhf.js" type="module"></script>
+<script src="spamdetector.js" type="module"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ def remove_control_chars(stri: str) -> str:
     return "".join(cha for cha in stri if cha in string.printable)
 
 
-def tokenize_en(text: str) -> list:
+def normalize(text: str) -> list:
     """A simple tokenizer that removes numbers and separates words,
     returns a list with all relevants words from the text in lowcase
 
@@ -77,7 +77,7 @@ def bpeTokenizer_train(text: str, breaks: int = 25) -> list:
     Returns:
         list: at [0] a vocabulary list at [1] the learned rules for merging at [2] the rules in csv format
     """
-    text_list = tokenize_en(text)
+    text_list = normalize(text)
     broken_words = [list(word) + ["</w>"] for word in text_list]
     full_words = []
     for bword in broken_words:
@@ -87,7 +87,7 @@ def bpeTokenizer_train(text: str, breaks: int = 25) -> list:
     fvocab = len(vocabulary)
     k = 0
     npf = np.array(full_words, dtype="U20")
-    for _ in trange(breaks - fvocab - 4):
+    for _ in trange(breaks - fvocab - 6):
         merge_pair = extract_pairs(full_words)
         if merge_pair == ():
             break
@@ -116,7 +116,7 @@ def bpeTokenizer_forward(text: str, max_len: int, vocab: dict, rules: list) -> l
     Returns:
         list: tokens
     """
-    text_list = tokenize_en(text)
+    text_list = normalize(text)
     broken_words = [list(word) + ["</w>"] for word in text_list]
     full_words = []
     for bword in broken_words:

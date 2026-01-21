@@ -214,3 +214,39 @@ def test_torchpretr():
     assert output6.shape == to.Size([BATCH, LENGTH, BOW_L])
     assert output7.shape == to.Size([BATCH, LENGTH, BOW_L])
     assert output8.shape == to.Size([BATCH, LENGTH, BOW_L])
+
+def test_spamnavfeatures():
+
+    parent1 = spamDetectorNaive(
+        NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="cos", relevant=True
+    )
+    parent2 = spamDetectorNaive(
+        NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="abs", relevant=True
+    )
+    parent3 = spamDetectorNaive(
+        NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="alibi", relevant=True
+    )
+    parent4 = spamDetectorNaive(
+        NLAYERS, BOW_L, HIDDEN, HEADS, LENGTH, posEnc="rope", relevant=True
+    )
+
+    subject1 = spamDetectorNaiveFeatures(parent1)
+    subject2 = spamDetectorNaiveFeatures(parent2)
+    subject3 = spamDetectorNaiveFeatures(parent3)
+    subject4 = spamDetectorNaiveFeatures(parent4)
+
+    output1 = subject1(INPUT_TOKENS, INPUT_ATTENTION)
+    output2 = subject2(INPUT_TOKENS, INPUT_ATTENTION)
+    output3 = subject3(INPUT_TOKENS, INPUT_ATTENTION)
+    output4 = subject4(INPUT_TOKENS, INPUT_ATTENTION)
+
+    assert output1[0].shape == to.Size([BATCH, 2])
+    assert output2[0].shape == to.Size([BATCH, 2])
+    assert output3[0].shape == to.Size([BATCH, 2])
+    assert output4[0].shape == to.Size([BATCH, 2])
+
+    assert output1[1].shape == to.Size([BATCH, LENGTH])
+    assert output2[1].shape == to.Size([BATCH, LENGTH])
+    assert output3[1].shape == to.Size([BATCH, LENGTH])
+    assert output4[1].shape == to.Size([BATCH, LENGTH])
+
