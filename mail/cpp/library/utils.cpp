@@ -1,25 +1,26 @@
 #include "utils.hpp"
 using namespace std;
 
+
 void removeNonPrintable(string& input) {
     size_t j = 0;
     for (size_t i = 0; i < input.size(); ++i) {
         char c = input[i];
-        if (isprint(static_cast<unsigned char>(c)) || c == '\n' || c == '\t') {
+        if (isprint(static_cast<unsigned char>(c))) {
             input[j++] = c;
         }
     }
     input.resize(j);
 }
 
-
-void jsonexport(string out_file,  vector<pair<string,int>> vocabulary){
+ 
+void vocabExport(string out_file,  vector<pair<string,int>> vocabulary){
     ofstream file(out_file);
     file << "{\n";
     bool first = true;
     int size = vocabulary.size();
     for (int i = 0; i<size ; i++){
-        file << "   \"" << vocabulary[i].first<< "\" :" << vocabulary[i].second;
+        file << "   \"" << vocabulary[i].first<< "\": " << vocabulary[i].second;
         if(i+1 != size){
             file << ",";
             file << "\n";
@@ -30,7 +31,7 @@ void jsonexport(string out_file,  vector<pair<string,int>> vocabulary){
 }
 
 
-void txtexport(string out_file, vector<string> merges){
+void mergesExport(string out_file, vector<string> merges){
     ofstream file(out_file);
     int size = merges.size();
     for(int i=0; i<size; i++){
@@ -39,6 +40,84 @@ void txtexport(string out_file, vector<string> merges){
     file.close();
 }
 
+
+void writeTokens(string out_file, vector<int> tokens){
+    ofstream file(out_file);
+    int size = tokens.size();
+    for(int i=0; i<size; i++){
+        file << tokens[i]<< " ";
+    }
+    file.close();
+
+}
+
+
+string readTxt(string file_dir){
+    string output;
+    ifstream f(file_dir);
+    if (!f.is_open()) {
+        cerr << "Error opening the file!";
+        return {};
+    }
+    string s;
+    while (getline(f, s)){
+        output = output + s;   
+    }
+    f.close();
+    return output;
+}
+
+
+map<string,int> vocabRead(string file_dir){
+    map<string,int> output;
+    ifstream f(file_dir);
+    if (!f.is_open()) {
+        cerr << "Error opening the file!";
+        return {};
+    }
+    string s;
+    getline(f,s);
+    while (getline(f, s)){
+        if(s != "}"){
+            size_t pos = s.find(": ");
+            if (pos != string::npos) {
+                string key = s.substr(0, pos);
+                string value = s.substr(pos + 1);
+                replaceAB(key," ","");
+                replaceAB(key,"\"","");
+                replaceAB(value," ","");
+                output[key] = stoi(value);
+            }
+        }
+    }
+    f.close();
+    return output;
+}
+
+
+vector<pair<string,string>> mergesRead(string file_dir){
+    vector<pair<string,string>>  output;
+    ifstream f(file_dir);
+    if (!f.is_open()) {
+        cerr << "Error opening the file!";
+        return {};
+    }
+    string s;
+    while (getline(f, s)){
+  
+        size_t pos = s.find(" ");
+        if (pos != string::npos) {
+            string v1 = s.substr(0, pos);
+            string v2 = s.substr(pos + 1);
+            replaceAB(v1," ","");
+            replaceAB(v2," ","");
+            output.push_back({v1,v2});
+            cout << "V1: " << v1 << " V2: " << v2 << endl;
+        }
+    }
+    f.close();
+    return output;
+}   
 
 
 vector<string> breakSentence(string sentence) {
@@ -94,58 +173,12 @@ void replaceAB(string &text, const string& A, const string& B) {
 }
 
 
-void findMergeAB(vector<string> &wordVector, string A, string B ){
-    int i = 0;
-    auto iter = wordVector.begin();
-    bool go = true;
-    while(go){
-        if (*iter == A && *(iter+1) == B && iter+1<wordVector.end()){
-            *iter = A+B;
-            iter = wordVector.erase(iter+1);
-        }
-        else{
-            iter++;
-            i++;
-        }
-        if (i+2 > wordVector.size()){
-            go = false;
-        }
-    }
-}
-
-
-vector<int> assignTokens(vector<vector<string>> brokenWords, map<string,int> vocabulary){
-    vector<int> numericTokens;
-    int numWords = brokenWords.size();
-    for(int i=0; i<numWords; i++){
-        int numTokensi = brokenWords[i].size();
-        for(int j=0;j<numTokensi;j++){
-            try{
-                int toAdd = vocabulary.at(brokenWords[i][j]);
-                numericTokens.push_back(toAdd);
-            }
-            catch(...){
-                int toAdd = vocabulary["<UNK>"];
-                numericTokens.push_back(toAdd);
-            }
-        }
-    }
-    return numericTokens;
-}
-
-
 void normalize(string &text){
     removeNonPrintable(text);
-    replaceAB(text,"\n","");
-    replaceAB(text,"""", "");
-    for(int i=0;i<10;i++){
-        replaceAB(text,to_string(i)," "+to_string(i)+ " ");
-    }
-    for(int i=0;i<PUNCTUATIONR.size();i++){
-        replaceAB(text,PUNCTUATIONR[i]," "+PUNCTUATIONR[i]);
-    }
-    for(int i=0;i<PUNCTUATION.size();i++){
-        replaceAB(text,PUNCTUATION[i]," "+PUNCTUATION[i]+" ");
+    replaceAB(text,"\"", "");
+    replaceAB(text,"\\", "");
+    for(int i=0;i<SPECIAL.size();i++){
+        replaceAB(text,SPECIAL[i]," "+SPECIAL[i]+" ");
     }
     transform(text.begin(), text.end(), text.begin(),
     [](unsigned char c){ return tolower(c); });
@@ -166,4 +199,3 @@ void applyMergeRule(vector<string> &full_words, pair<string,string> rule){
         ind++;
     }
 }
-

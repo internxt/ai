@@ -9,52 +9,74 @@
 #include <map>
 #include <utility>
 #include <bits/stdc++.h>
+#include <unicode/unistr.h>
+#include <unicode/uchar.h>
+#include <CLI/CLI.hpp>
 
 #ifndef UTILS_H
 #define UTILS_H
 
 using namespace std;
 
-inline const vector<string> PUNCTUATIONR = {"-","^",">","<"};
-inline const vector<string> PUNCTUATION = {"!",",",".","?","¿","¡",";","/","%",":","[","]","(",")","_","\\","=","+","*","&","·","@","$","#","~"};
+inline const vector<string> SPECIAL = {"!",",",".","?","¿","¡",";","/","%",":","[","]","(",")","_","\\","=","+","*","&","·","@","$","#","~","-","^",">","<","0","1","2","3","4","5","6","7","8","9"};
 
 struct PairHash {
-    size_t operator()(const pair<string,string>& p) const {
+    size_t operator()
+    (const pair<string,string>& p) 
+    const {
         return hash<string>{}(p.first) ^ (hash<string>{}(p.second) << 1);
     }
 };
 
 
+// Removes non printable characters from the text
 void removeNonPrintable(string& input);
 
 
-void jsonexport(string out_file,  vector<pair<string,int>> vocabulary);
+// Export json with vocabulary 
+void vocabExport(string out_file,  vector<pair<string,int>> vocabulary);
 
 
-void txtexport(string out_file, vector<string> merges);
+// Writes tokenized vector into a txt file
+void writeTokens(string out_file, vector<int> tokens);
 
 
+// Export merges rules in txt formar
+void mergesExport(string out_file, vector<string> merges);
+
+// Reads txt
+string readTxt(string filePath);
+
+
+// Reads JSON with vocabulary
+map<string,int> vocabRead(string file_dir);
+
+
+// Reads txt with merge rules
+vector<pair<string,string>> mergesRead(string file_dir);
+
+
+// Stores sentence in vector, each isntance is a word
 vector<string> breakSentence(string sentence);
 
 
+// Breaks sentence down into letters, words are sepparated with </w>
 vector<string> breakWordSentence(string sentence);
 
 
+// Creates an initial vocabulary from a broken sentence
 void addInitialVocab(vector<string> chars, vector<string> &vocab);
 
 
+// Replaces A for B in string
 void replaceAB(string &text, const string& A, const string& B);
 
 
-void findMergeAB(vector<string> &wordVector, string A, string B );
-
-
-vector<int> assignTokens(vector<vector<string>> brokenWords, map<string,int> vocabulary);
-
-
+// Normalizes text, removing and isolating special characters 
 void normalize(string &text);
 
 
+// Given a rule, performs merges in a vector of words.
 void applyMergeRule(vector<string> &full_words, pair<string,string> rule);
 
 #endif

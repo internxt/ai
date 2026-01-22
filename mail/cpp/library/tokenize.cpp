@@ -2,81 +2,58 @@
 
 using namespace std;
 
-vector<int> assignTokens(vector<vector<string>> brokenWords, map<string,int> vocabulary){
-    vector<int> numericTokens;
-    int numWords = brokenWords.size();
-    for(int i=0; i<numWords; i++){
-        int numTokensi = brokenWords[i].size();
-        for(int j=0;j<numTokensi;j++){
-            try{
-                int toAdd = vocabulary.at(brokenWords[i][j]);
-                numericTokens.push_back(toAdd);
-            }
-            catch(...){
-                int toAdd = vocabulary["[UNK]"];
-                numericTokens.push_back(toAdd);
-            }
-        }
+
+void removeW(vector<string> &text){
+    auto it = find(text.begin(), text.end(), "</w>");
+    while( it != text.end()){
+        text.erase(it);
+        it = find(it, text.end(), "</w>");
     }
-    return numericTokens;
 }
 
-void bpeTokenizer(int* output, char* textPtr, char** vocabStrPtr, char** rulesJsonPtr, int nrules, int nvocab, int finalsize){
-    string text(textPtr);
-    vector<string> rulesJson;
-    for(int i=0;i<nrules;i++){ 
-        string rulei(rulesJsonPtr[i]);
-        rulesJson.push_back(rulei);
+
+void assignTokens(vector<int> &output,  vector<float> &mask, map<string,int> vocabulary, vector<string> words, int finalSize){
+    output.push_back(vocabulary["<s>"]);
+    mask.push_back(0.0);
+    int numWords = words.size();
+    for(int i=0; i<numWords; i++){
+        if(vocabulary.count(words[i])){
+            output.push_back(vocabulary[words[i]]);
+        }
+        else{
+            output.push_back(vocabulary["<unk>"]);
+        }
+        mask.push_back(0.0);
+    }
+    output.push_back(vocabulary["</s>"]);
+    mask.push_back(0.0);
+
+    if(finalSize > output.size()){
+        int recorrido =  finalSize-output.size();
+        for(int i=0; i<recorrido; i++){
+            output.push_back(vocabulary["<pad>"]);
+            mask.push_back(-1e6);
+        }
     }
 
-    vector<string>vocabStr;
-    for(int i=0;i<nvocab;i++){ 
-        string vocai(vocabStrPtr[i]);
-        vocabStr.push_back(vocai);
+    if(finalSize < output.size()){
+        output.resize(finalSize);
+        mask.resize(finalSize);
     }
+}
 
+
+void bpeTokenizer(vector<int> &output, vector<float> &mask, string text, string vocabPath, string mergesPath, int finalSize){
+    map<string,int> vocabulary = vocabRead(vocabPath);
+    vector<pair<string,string>> merges = mergesRead(mergesPath);
+    int nrules = merges.size();
     normalize(text);
     vector<string> words = breakWordSentence(text);
     int nwords = words.size();
     for(int i=0;i<nrules;i++){
-        string rule(rulesJsonPtr[i]);
-        vector<string> particles = breakSentence(rule);
-        pair<string,string> prule = {particles[0],particles[1]};
-        applyMergeRule(words, prule);
+        pair<string,string> rule = merges[i];
+        applyMergeRule(words, rule);
     }
-    int numWords = words.size();
-    int k= 0;
-    for(int i=0; i<numWords; i++){
-        string searchToken = words[i];
-        auto it = find(vocabStr.begin(), vocabStr.end(), searchToken);
-        if (it != vocabStr.end()){
-            int index = distance(vocabStr.begin(),it);
-            output[k] = index;
-        }
-        else{
-            output[k] = nvocab-1;
-        }
-        k++;
-        if (k == finalsize){  
-            break;
-        }
-        
-        if (k == finalsize){  
-            break;
-        }
-    }
-    try{    
-        if(k<finalsize){
-            auto it = find(vocabStr.begin(), vocabStr.end(), "</w>");
-            int index = distance(vocabStr.begin(),it);
-            int miss = finalsize-k;
-            for(int j=k;j<k+miss;j++){
-                output[j] = index;
-            }
-        }
-    }
-    catch(...){
-        NULL;
-    }
-
+    removeW(words);
+    assignTokens(output, mask, vocabulary, words, finalSize);
 }

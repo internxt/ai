@@ -1,18 +1,22 @@
 #include "trainer.hpp"
 
-int main(){
-    cout << "Introduce size of the vocab: ";
+using namespace std;
+
+int main(int argc, char* argv[]){
+    CLI::App app{"Internxt BPE Tokenizer"};
     int size_vocab;
-    cin >> size_vocab;
-    std::string corpus_dir;
-    cout << "Introduce corpus-txt file direction: ";
-    cin >> corpus_dir;
-    std::ifstream file(corpus_dir);
-    std::string content((std::istreambuf_iterator<char>(file)),
-                     std::istreambuf_iterator<char>());
-    cout << "Corpus loaded of size : " <<  content.size() << "\n";
+    string corpus_dir;
     string jsonSalida = "vocab.json";
     string mergesSalida = "merges.txt";
+    app.add_option("-i,--input", corpus_dir, "Input file .txt with all the corpus")->required();
+    app.add_option("-s,--size", size_vocab, "Size of the vocabulary")->required();
+    app.add_option("-j,--jsonout", jsonSalida, "Output path for json vocabulary");
+    app.add_option("-t,--mergesout", mergesSalida, "Output path for txt Merges file");
+    CLI11_PARSE(app, argc, argv);
+    ifstream file(corpus_dir);
+    string content((istreambuf_iterator<char>(file)),
+                    istreambuf_iterator<char>());
+    cout << "Corpus loaded of size : " <<  content.size() << "\n";
     vector<string> vocabulary;
     vector<string> merges; 
     trainBPE(content, size_vocab, vocabulary, merges);
@@ -31,9 +35,8 @@ int main(){
     voc_dic.push_back({"</s>",i+4});
     voc_dic.push_back({"<pad>",i+5});
 
-    jsonexport(jsonSalida, voc_dic);
-    txtexport(mergesSalida, merges);
-
+    vocabExport(jsonSalida, voc_dic);
+    mergesExport(mergesSalida, merges);
 
     return 0;
 }
