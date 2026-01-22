@@ -15,8 +15,8 @@
 
 using namespace std;
 
-vector<string> PUNCTUATIONR = {"-","^",">","<"};
-vector<string> PUNCTUATION = {"!",",",".","?","¿","¡",";","/","%",":","[","]","(",")","_","\\","=","+","*","&","·","@","$","#","~"};
+inline const vector<string> PUNCTUATIONR = {"-","^",">","<"};
+inline const vector<string> PUNCTUATION = {"!",",",".","?","¿","¡",";","/","%",":","[","]","(",")","_","\\","=","+","*","&","·","@","$","#","~"};
 
 struct PairHash {
     size_t operator()(const pair<string,string>& p) const {
@@ -28,7 +28,7 @@ struct PairHash {
 void removeNonPrintable(string& input);
 
 
-void jsonexport(string out_file, map<string,int> vocabulary);
+void jsonexport(string out_file,  vector<pair<string,int>> vocabulary);
 
 
 void txtexport(string out_file, vector<string> merges);

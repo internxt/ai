@@ -13,18 +13,20 @@ void removeNonPrintable(string& input) {
 }
 
 
-void jsonexport(string out_file, map<string,int> vocabulary){
+void jsonexport(string out_file,  vector<pair<string,int>> vocabulary){
     ofstream file(out_file);
     file << "{\n";
     bool first = true;
-    for (const auto& [key, val] : vocabulary){
-        if (!first) file << ",\n";
-        file << "  \"" << key << "\": " << val;
-        first = false;
+    int size = vocabulary.size();
+    for (int i = 0; i<size ; i++){
+        file << "   \"" << vocabulary[i].first<< "\" :" << vocabulary[i].second;
+        if(i+1 != size){
+            file << ",";
+            file << "\n";
+        } 
     }
     file << "\n}\n";
     file.close();
-
 }
 
 
@@ -36,6 +38,7 @@ void txtexport(string out_file, vector<string> merges){
     }
     file.close();
 }
+
 
 
 vector<string> breakSentence(string sentence) {
@@ -163,3 +166,4 @@ void applyMergeRule(vector<string> &full_words, pair<string,string> rule){
         ind++;
     }
 }
+
