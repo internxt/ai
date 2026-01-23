@@ -13,7 +13,7 @@ void removeNonPrintable(string& input) {
     input.resize(j);
 }
 
- 
+
 void vocabExport(string out_file,  vector<pair<string,int>> vocabulary){
     ofstream file(out_file);
     file << "{\n";
@@ -112,7 +112,6 @@ vector<pair<string,string>> mergesRead(string file_dir){
             replaceAB(v1," ","");
             replaceAB(v2," ","");
             output.push_back({v1,v2});
-            cout << "V1: " << v1 << " V2: " << v2 << endl;
         }
     }
     f.close();

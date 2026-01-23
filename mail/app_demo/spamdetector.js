@@ -1,78 +1,75 @@
 let sessionFull = null;
+let mergesPath  = "./vocab/merges_wiki_8000_en.txt";
+let vocabPath   = "./vocab/vocab_wiki_8000_en.json";
 const LENTOKENS = 128;
 try {
-  sessionFull= await ort.InferenceSession.create("mail_210126_01.onnx");
+  sessionFull= await ort.InferenceSession.create("onnx/mail_210126_01.onnx");
   sessionFull.executionProviders = ["wasm"];
   console.log("Full Model loaded!");
 } catch (e) {
   console.error("Failed to load full model:", e);
 }
-ort.env.logLevel = 'verbose';
-const rules = await loadCSV("wiki_rules_7000.csv");
-const vocab = await loadCSV("wiki_vocab_7000.csv");
-// const rules = await loadCSV("enron_rules_8000.csv");
-// const vocab = await loadCSV("enron_vocab_8000.csv");
-const finalVocab = vocab.map( value => value.length == 2 ? value[0] : "," );
-const finalRules = rules.map( value => value[1]);
-console.log("The vocabulary is: ",finalVocab);
-console.log("The corresponding merging rules are: ", finalRules);
 
-async function loadCSV(path) {
+async function loadVocab(path) {
   const response = await fetch(path);
-  const text = await response.text();
-  const rows = text.trim().split('\n').map(row => row.split(','));
+  let text = await response.text();
+  text = text.slice(1,-1);
+  let rows = text.trim().split('\n').map(row => row.split(': '));
+  rows = Object.fromEntries(rows);
   return rows;
 }
 
-function allocateUTF8(str) {
-  const len = lengthBytesUTF8(str) + 1;
-  // const len = str.length + 1;
-  const ptr = _malloc(len);
-  stringToUTF8(str, ptr, len);
-  return ptr;
+async function v2str(path) {
+  const response = await fetch(path);
+  let text = await response.text();
+  text = text.slice(1,-1);
+  return text;
 }
 
-function allocateCStringArray(array) {
-  const ptrs = array.map(str => allocateUTF8(str));
-  const ptrSize = 4; 
-  const arrayPtr = _malloc(ptrs.length * ptrSize);
-  for (let i = 0; i < ptrs.length; i++) {
-    setValue(arrayPtr + i * ptrSize, ptrs[i], 'i32');
+async function m2str(path) {
+  const response = await fetch(path);
+  let text = await response.text();
+  return text;
+}
+
+
+const vstr = v2str(vocabPath);
+const mstr = m2str(mergesPath);
+
+
+function runTokenizer(text) {
+  // Allocate memory
+  const tokensPtr = _malloc(LENTOKENS * 4);      // int array
+  const maskPtr =   _malloc(LENTOKENS * 4);        // float array
+  const textPtr =   _malloc(text.length + 1);     // string
+  const vocabPtr =  _malloc(vstr.length + 1);
+  const mergePtr =  _malloc(mstr.length + 1);
+
+  // Write strings to memory
+  stringToUTF8(text, textPtr, text.length + 1);
+  stringToUTF8(vocabPath, vocabPtr, vocabPath.length + 1);
+  stringToUTF8(mergesPath, mergePtr, mergesPath.length + 1);
+  
+  // Call function
+  _tokenizer(tokensPtr, maskPtr, textPtr, vocabPtr, mergePtr, LENTOKENS);
+  
+  // 4. Read results
+  const tokens = new Int32Array(HEAP32.buffer, tokensPtr, LENTOKENS);
+  const mask = new Float32Array(HEAPF32.buffer, maskPtr, LENTOKENS);
+  const tokens64 = new BigInt64Array(LENTOKENS);
+  for(let i=0 ;i<LENTOKENS;i++){
+    tokens64[i] = BigInt(tokens[i]);
   }
-  return { arrayPtr, ptrs };
+
+  // 5. Free memory
+  Module._free(tokensPtr);
+  Module._free(maskPtr);
+  Module._free(textPtr);
+  Module._free(vocabPtr);
+  Module._free(mergePtr);
+  return [tokens64, mask];
 }
 
-function runTokenizer(text,vocab,rules,outputSize) {
-  const ptrSize = 4; 
-  const outputPtr = _malloc(outputSize * ptrSize); 
-  const textPtr = allocateUTF8(text, Module);
-
-  const { arrayPtr: vocabPtr, ptrs: vocabStrPtrs } = allocateCStringArray(vocab);
-  const { arrayPtr: rulesPtr, ptrs: rulesStrPtrs } = allocateCStringArray(rules);
-  console.log("Tokenizing...");
-  _bpeTokenizer(
-    outputPtr,
-    textPtr,
-    vocabPtr,
-    rulesPtr,
-    rules.length,
-    vocab.length,
-    outputSize
-  );
-  console.log("Tokenizer finished");
-  console.log("Writing solution")
-  const output = [];
-  for (let i = 0; i < outputSize; i++) {
-    output.push(HEAP32[(outputPtr >> 2) + i]);
-  }
-  _free(outputPtr);
-  _free(textPtr);
-  vocabStrPtrs.forEach(ptr => _free(ptr));
-  _free(vocabPtr);
-  rulesStrPtrs.forEach(ptr => _free(ptr));
-  _free(rulesPtr);
-  return output;
-}
 
 function color(v) {
   const r = Math.round(255 * (1 - v));
@@ -93,47 +90,45 @@ function provide_explanation(s_result, relevancies, outputTokens){
 }
 
 
-document.getElementById("evaluate").addEventListener("click", async function() { spamOrHam();});
-
-  async function spamOrHam(){
-    console.log(sessionFull.inputNames);
-    console.log(sessionFull.inputMetadata);
-    const dire = document.getElementById("sender").value;
-    const head = document.getElementById("header").value;
-    const content = document.getElementById("subject").value;
-    console.time("Token");
-    const message = "subject: "+head+"\n"+content
-    console.log(message);
-    const outputTokens = runTokenizer(message, finalVocab, finalRules, LENTOKENS);
-
-    console.timeEnd("Token")
-    console.log("Texto tokenizado:",outputTokens)
-    console.time("Creando");
-    const tensor = new ort.Tensor("int64",outputTokens,[1,LENTOKENS]);
-    const attention_dummy = new Float32Array(LENTOKENS).fill(0.0)
-    const atten =  new ort.Tensor('float32',attention_dummy,[1,LENTOKENS])
-    const input_tensor = { 
-        input: tensor,
-        attention: atten,
-    };
-    console.timeEnd("Creando")
-    console.time("Inferencia")
-    const running = await sessionFull.run(input_tensor);
-    console.timeEnd("Inferencia")
-    const spam = running.output.data;
-    const relevancies = running.saliencies.data;
-    console.log(relevancies);
-    let result = document.getElementById("result");
-    console.log("Salida del modelo: ", spam);
-    let s_result = "";
-    if(spam[0]>spam[1]){
-      result.innerHTML= "This mail is: ham";
-      s_result= "ham";
-    }
-    else{
-      result.innerHTML= "The mail is: spam";
-      s_result = "spam";
-    }
-    provide_explanation(s_result, relevancies, outputTokens);
+async function spamOrHam(){
+  const dire = document.getElementById("sender").value;
+  const head = document.getElementById("header").value;
+  const content = document.getElementById("subject").value;
+  console.time("Token");
+  const message = head+" "+content
+  console.log(message);
+  const [outputTokens, attention] =  runTokenizer(message);
+  console.timeEnd("Token")
+  console.log("Texto tokenizado:",outputTokens)
+  console.time("Creando");
+  const tensor = new ort.Tensor("int64",outputTokens,[1,LENTOKENS]);
+  const atten =  new ort.Tensor('float32',attention,[1,LENTOKENS])
+  const input_tensor = { 
+      input: tensor,
+      attention: atten,
+  };
+  console.timeEnd("Creando")
+  console.time("Inferencia")
+  const running = await sessionFull.run(input_tensor);
+  console.timeEnd("Inferencia")
+  const spam = running.output.data;
+  const relevancies = running.saliencies.data;
+  console.log(relevancies);
+  let result = document.getElementById("result");
+  console.log("Salida del modelo: ", spam);
+  let s_result = "";
+  if(spam[0]>spam[1]){
+    result.innerHTML= "This mail is: ham";
+    s_result= "ham";
+  }
+  else{
+    result.innerHTML= "The mail is: spam";
+    s_result = "spam";
+  }
+  provide_explanation(s_result, relevancies, outputTokens);
 
 }
+
+
+const finalVocab = await loadVocab(vocabPath);
+document.getElementById("evaluate").addEventListener("click", async function() { spamOrHam();});

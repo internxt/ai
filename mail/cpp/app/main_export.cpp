@@ -213,9 +213,11 @@ EMSCRIPTEN_KEEPALIVE
         vector<int> tokenscpp;
         vector<float> maskcpp;
         bpeTokenizer(tokenscpp, maskcpp, textocpp, vocabPathcpp, mergePathcpp, finalsize);
-        tokens = tokenscpp.data();
-        mask = maskcpp.data();
+        for(int i=0; i< tokenscpp.size(); i++){
+            tokens[i] = tokenscpp[i];
+            mask[i] = maskcpp[i];
+        }   
     }
 }
 #endif
-// emcc -O3  app/main_export.cpp -o tokenizer.js  -s WASM=1 -s MODULARIZE=1 -s ENVIRONMENT=web -s ALLOW_MEMORY_GROWTH=1 -s ASSERTIONS=1 -s EXPORTED_FUNCTIONS='["_tokenizer", "_malloc", "_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "getValue", "setValue", "UTF8ToString", "stringToUTF8", "lengthBytesUTF8"]'
+// emcc -O3  app/main_export.cpp -o tokenizer.js  -s WASM=1 -s ENVIRONMENT=web -s ALLOW_MEMORY_GROWTH=1 -s ASSERTIONS=1 -s EXPORTED_FUNCTIONS='["_tokenizer", "_malloc", "_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "getValue", "setValue", "UTF8ToString", "stringToUTF8", "lengthBytesUTF8"]'
