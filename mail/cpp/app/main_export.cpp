@@ -41,54 +41,48 @@ void replaceAB(string &text, const string& A, const string& B) {
 }
 
 
-map<string,int> vocabRead(string file_dir){
+map<string,int> vocabRead(string parse){
     map<string,int> output;
-    ifstream f(file_dir);
-    if (!f.is_open()) {
-        cerr << "Error opening the file!";
-        return {};
-    }
-    string s;
-    getline(f,s);
-    while (getline(f, s)){
-        if(s != "}"){
-            size_t pos = s.find(": ");
-            if (pos != string::npos) {
-                string key = s.substr(0, pos);
-                string value = s.substr(pos + 1);
-                replaceAB(key," ","");
-                replaceAB(key,"\"","");
-                replaceAB(value," ","");
-                output[key] = stoi(value);
-            }
+    size_t pos = 0;
+    while((pos = parse.find("\n",pos)) != string::npos){
+        size_t pos2 = parse.find("\n",pos+1);
+        string s = parse.substr(pos,pos2-pos);
+        size_t tpos = s.find(": ");
+        if (tpos != string::npos) {
+            string key = s.substr(0, tpos);
+            string value = s.substr(tpos + 1);
+            replaceAB(key," ","");
+            replaceAB(key,"\"","");
+            replaceAB(key,"\n","");
+            replaceAB(value," ","");
+            replaceAB(value,",","");
+            replaceAB(value,"\n","");
+            output[key] = stoi(value);
         }
+        pos = pos+1;
     }
-    f.close();
     return output;
 }
 
 
-vector<pair<string,string>> mergesRead(string file_dir){
+vector<pair<string,string>> mergesRead(string parse){
     vector<pair<string,string>>  output;
-    ifstream f(file_dir);
-    if (!f.is_open()) {
-        cerr << "Error opening the file!";
-        return {};
-    }
-    string s;
-    while (getline(f, s)){
-  
-        size_t pos = s.find(" ");
-        if (pos != string::npos) {
-            string v1 = s.substr(0, pos);
-            string v2 = s.substr(pos + 1);
+    size_t pos = 0;
+    while((pos = parse.find("\n",pos)) != string::npos){
+        size_t pos2 = parse.find("\n",pos+1);
+        string s = parse.substr(pos,pos2-pos);
+        size_t tpos = s.find(" ");
+        if (tpos != string::npos) {
+            string v1 = s.substr(0, tpos);
+            string v2 = s.substr(tpos + 1);
             replaceAB(v1," ","");
+            replaceAB(v1,"\n","");
             replaceAB(v2," ","");
+            replaceAB(v2,"\n","");
             output.push_back({v1,v2});
-            cout << "V1: " << v1 << " V2: " << v2 << endl;
         }
+        pos = pos+1;
     }
-    f.close();
     return output;
 }   
 
@@ -206,7 +200,7 @@ void bpeTokenizer(vector<int> &output, vector<float> &mask, string text, string 
 
 extern "C" {
 EMSCRIPTEN_KEEPALIVE 
-    void tokenizer(int* tokens, float* mask, char* texto, char* vocabPath, char* mergePath, int finalsize){
+void tokenizer(int* tokens, float* mask, char* texto, char* vocabPath, char* mergePath, int finalsize){
         string textocpp = texto;
         string vocabPathcpp = vocabPath;
         string mergePathcpp = mergePath;
@@ -216,7 +210,7 @@ EMSCRIPTEN_KEEPALIVE
         for(int i=0; i< tokenscpp.size(); i++){
             tokens[i] = tokenscpp[i];
             mask[i] = maskcpp[i];
-        }   
+        }
     }
 }
 #endif

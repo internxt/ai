@@ -1,7 +1,9 @@
 let sessionFull = null;
 let mergesPath  = "./vocab/merges_wiki_8000_en.txt";
 let vocabPath   = "./vocab/vocab_wiki_8000_en.json";
+
 const LENTOKENS = 128;
+
 try {
   sessionFull= await ort.InferenceSession.create("onnx/mail_210126_01.onnx");
   sessionFull.executionProviders = ["wasm"];
@@ -9,6 +11,7 @@ try {
 } catch (e) {
   console.error("Failed to load full model:", e);
 }
+
 
 async function loadVocab(path) {
   const response = await fetch(path);
@@ -19,6 +22,7 @@ async function loadVocab(path) {
   return rows;
 }
 
+
 async function v2str(path) {
   const response = await fetch(path);
   let text = await response.text();
@@ -26,34 +30,31 @@ async function v2str(path) {
   return text;
 }
 
+
 async function m2str(path) {
   const response = await fetch(path);
   let text = await response.text();
-  return text;
+  return "\n"+text;
 }
-
 
 const vstr = v2str(vocabPath);
 const mstr = m2str(mergesPath);
 
-
 function runTokenizer(text) {
-  // Allocate memory
-  const tokensPtr = _malloc(LENTOKENS * 4);      // int array
-  const maskPtr =   _malloc(LENTOKENS * 4);        // float array
-  const textPtr =   _malloc(text.length + 1);     // string
+
+  const tokensPtr = _malloc(LENTOKENS * 4);
+  const maskPtr =   _malloc(LENTOKENS * 4);  
+  const textPtr =   _malloc(text.length + 1);
   const vocabPtr =  _malloc(vstr.length + 1);
   const mergePtr =  _malloc(mstr.length + 1);
 
-  // Write strings to memory
+
   stringToUTF8(text, textPtr, text.length + 1);
-  stringToUTF8(vocabPath, vocabPtr, vocabPath.length + 1);
-  stringToUTF8(mergesPath, mergePtr, mergesPath.length + 1);
+  stringToUTF8(vstr, vocabPtr, vstr.length + 1);
+  stringToUTF8(mstr, mergePtr, mstr.length + 1);
   
-  // Call function
   _tokenizer(tokensPtr, maskPtr, textPtr, vocabPtr, mergePtr, LENTOKENS);
   
-  // 4. Read results
   const tokens = new Int32Array(HEAP32.buffer, tokensPtr, LENTOKENS);
   const mask = new Float32Array(HEAPF32.buffer, maskPtr, LENTOKENS);
   const tokens64 = new BigInt64Array(LENTOKENS);
@@ -61,12 +62,11 @@ function runTokenizer(text) {
     tokens64[i] = BigInt(tokens[i]);
   }
 
-  // 5. Free memory
-  Module._free(tokensPtr);
-  Module._free(maskPtr);
-  Module._free(textPtr);
-  Module._free(vocabPtr);
-  Module._free(mergePtr);
+  _free(tokensPtr);
+  _free(maskPtr);
+  _free(textPtr);
+  _free(vocabPtr);
+  _free(mergePtr);
   return [tokens64, mask];
 }
 
