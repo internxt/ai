@@ -1,4 +1,5 @@
 #include "tokenize.hpp"
+#include <CLI/CLI.hpp>
 
 using namespace std;
 

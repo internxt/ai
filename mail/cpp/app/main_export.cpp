@@ -1,90 +1,221 @@
+#include <emscripten/emscripten.h>
 #include <iostream>
+#include <fstream>
 #include <algorithm>
 #include <sstream>
 #include <vector>
 #include <string>
 #include <cctype>
+#include <string.h>
 #include <map>
-#include <emscripten/emscripten.h>
-#include "trainer.h"
-using namespace std;
+#include <utility>
+
 #ifdef __cplusplus
 
-extern "C" {
-#endif
+using namespace std;
 
 
+inline const vector<string> SPECIAL = {"!", ",", ".", "?", "¿", "¡", ";","/","%",":","[","]","(",")","_","\\","=","+","*","&","·","@","$","#","~","-","^",">","<","0","1","2","3","4","5","6","7","8","9"};
 
- EMSCRIPTEN_KEEPALIVE void bpeTokenizer(int* output, char* textPtr, char** vocabStrPtr, char** rulesJsonPtr, int nrules, int nvocab, int finalsize){
-    string text(textPtr);
-    vector<string> rulesJson;
-    for(int i=0;i<nrules;i++){ 
-        string rulei(rulesJsonPtr[i]);
-        rulesJson.push_back(rulei);
+
+void removeNonPrintable(string& input) {
+    size_t j = 0;
+    for (size_t i = 0; i < input.size(); ++i) {
+        char c = input[i];
+        if (isprint(static_cast<unsigned char>(c))) {
+            input[j++] = c;
+        }
+    }
+    input.resize(j);
+}
+
+
+void replaceAB(string &text, const string& A, const string& B) {
+    if (A.empty()) return;
+    
+    size_t pos = 0;
+    while ((pos = text.find(A, pos)) != string::npos) {
+        text.replace(pos, A.size(), B);
+        pos += B.size();
+    }
+}
+
+
+map<string,int> vocabRead(string file_dir){
+    map<string,int> output;
+    ifstream f(file_dir);
+    if (!f.is_open()) {
+        cerr << "Error opening the file!";
+        return {};
+    }
+    string s;
+    getline(f,s);
+    while (getline(f, s)){
+        if(s != "}"){
+            size_t pos = s.find(": ");
+            if (pos != string::npos) {
+                string key = s.substr(0, pos);
+                string value = s.substr(pos + 1);
+                replaceAB(key," ","");
+                replaceAB(key,"\"","");
+                replaceAB(value," ","");
+                output[key] = stoi(value);
+            }
+        }
+    }
+    f.close();
+    return output;
+}
+
+
+vector<pair<string,string>> mergesRead(string file_dir){
+    vector<pair<string,string>>  output;
+    ifstream f(file_dir);
+    if (!f.is_open()) {
+        cerr << "Error opening the file!";
+        return {};
+    }
+    string s;
+    while (getline(f, s)){
+  
+        size_t pos = s.find(" ");
+        if (pos != string::npos) {
+            string v1 = s.substr(0, pos);
+            string v2 = s.substr(pos + 1);
+            replaceAB(v1," ","");
+            replaceAB(v2," ","");
+            output.push_back({v1,v2});
+            cout << "V1: " << v1 << " V2: " << v2 << endl;
+        }
+    }
+    f.close();
+    return output;
+}   
+
+
+vector<string> breakSentence(string sentence) {
+    stringstream ss(sentence);
+    string word;
+    vector<string> words;
+    while (ss >> word) {
+        words.push_back(word);
+    }
+    return words;
+}
+
+
+vector<string> breakWordSentence(string sentence){
+    vector<string> output;
+    vector<string> wordList = breakSentence(sentence);
+    int nwords = wordList.size();
+    for (int i = 0; i< nwords; i++){
+        int lenword = wordList[i].size();
+        for(int j = 0; j< lenword; j++){
+            char single = wordList[i][j];
+            string toAdd(1,single);
+            output.push_back(toAdd);
+        }
+        output.push_back("</w>");
+    }
+    return output;
+}
+
+
+void normalize(string &text){
+    removeNonPrintable(text);
+    replaceAB(text,"\"", "");
+    replaceAB(text,"\\", "");
+    for(int i=0;i<SPECIAL.size();i++){
+        replaceAB(text,SPECIAL[i]," "+SPECIAL[i]+" ");
+    }
+    transform(text.begin(), text.end(), text.begin(),
+    [](unsigned char c){ return tolower(c); });
+}
+
+
+void applyMergeRule(vector<string> &full_words, pair<string,string> rule){
+    bool cond = true;
+    int ind = 0;
+    while(cond){
+        if(full_words[ind] == rule.first && full_words[ind+1] == rule.second){
+            full_words[ind] = rule.first+rule.second;
+            full_words.erase(full_words.begin() + ind + 1);
+        }
+        if (ind == full_words.size()){
+            cond = false;
+        }  
+        ind++;
+    }
+}
+
+
+void removeW(vector<string> &text){
+    auto it = find(text.begin(), text.end(), "</w>");
+    while( it != text.end()){
+        text.erase(it);
+        it = find(it, text.end(), "</w>");
+    }
+}
+
+
+void assignTokens(vector<int> &output,  vector<float> &mask, map<string,int> vocabulary, vector<string> words, int finalSize){
+    output.push_back(vocabulary["<s>"]);
+    mask.push_back(0.0);
+    int numWords = words.size();
+    for(int i=0; i<numWords; i++){
+        if(vocabulary.count(words[i])){
+            output.push_back(vocabulary[words[i]]);
+        }
+        else{
+            output.push_back(vocabulary["<unk>"]);
+        }
+        mask.push_back(0.0);
+    }
+    output.push_back(vocabulary["</s>"]);
+    mask.push_back(0.0);
+
+    if(finalSize > output.size()){
+        int recorrido =  finalSize-output.size();
+        for(int i=0; i<recorrido; i++){
+            output.push_back(vocabulary["<pad>"]);
+            mask.push_back(-1e6);
+        }
     }
 
-    vector<string>vocabStr;
-    for(int i=0;i<nvocab;i++){ 
-        string vocai(vocabStrPtr[i]);
-        vocabStr.push_back(vocai);
+    if(finalSize < output.size()){
+        output.resize(finalSize);
+        mask.resize(finalSize);
     }
+}
 
-    tokenize(text);
-    vector<vector<string>> words = breakWordSentence(text);
+
+void bpeTokenizer(vector<int> &output, vector<float> &mask, string text, string vocabPath, string mergesPath, int finalSize){
+    map<string,int> vocabulary = vocabRead(vocabPath);
+    vector<pair<string,string>> merges = mergesRead(mergesPath);
+    int nrules = merges.size();
+    normalize(text);
+    vector<string> words = breakWordSentence(text);
     int nwords = words.size();
     for(int i=0;i<nrules;i++){
-        string rule(rulesJsonPtr[i]);
-        vector<string> particles = breakSentence(rule);
-        string particleA = particles[0];
-        string particleB = particles[1];
-        for(int j=0;j<nwords;j++){
-            vector<string> &brokenWord = words[j];
-            findMergeAB(brokenWord,particleA,particleB);
-        }
+        pair<string,string> rule = merges[i];
+        applyMergeRule(words, rule);
     }
-    int numWords = words.size();
-    int k= 0;
-    for(int i=0; i<numWords; i++){
-        int numTokensi = words[i].size();
-        for(int j=0;j<numTokensi;j++){
-            string searchToken = words[i][j];
-            auto it = find(vocabStr.begin(), vocabStr.end(), searchToken);
-            if (it != vocabStr.end()){
-                int index = distance(vocabStr.begin(),it);
-                output[k] = index;
-            }
-            else{
-                output[k] = nvocab-1;
-            }
-            k++;
-            if (k == finalsize){  
-                break;
-            }
-        }
-        if (k == finalsize){  
-            break;
-        }
-    }
-    try{    
-        if(k<finalsize){
-            auto it = find(vocabStr.begin(), vocabStr.end(), "</w>");
-            int index = distance(vocabStr.begin(),it);
-            int miss = finalsize-k;
-            for(int j=k;j<k+miss;j++){
-                output[j] = index;
-            }
-        }
-    }
-    catch(...){
-        NULL;
-    }
-
+    removeW(words);
+    assignTokens(output, mask, vocabulary, words, finalSize);
 }
 
-#ifdef __cplusplus
+extern "C" {
+EMSCRIPTEN_KEEPALIVE 
+    void tokenizer(int* tokens, float* mask, char* texto, char* vocabPath, char* mergePath, int finalsize){
+        string textocpp = texto;
+        string vocabPathcpp = vocabPath;
+        string mergePathcpp = mergePath;
+        vector<int> tokenscpp;
+        vector<float> maskcpp;
+        bpeTokenizer(tokenscpp, maskcpp, textocpp, vocabPathcpp, mergePathcpp, finalsize);
+        tokens = tokenscpp.data();
+        mask = maskcpp.data();
+    }
 }
 #endif
-
-// emcc -O3  tokenizer.cpp -o tokenizer.js -s WASM=1  -s MODULARIZE=1  -s ALLOW_MEMORY_GROWTH=1 -s ASSERTIONS=1 -s ENVIRONMENT=web -s EXPORTED_FUNCTIONS='["_bpeTokenizer", "_malloc", "_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "getValue", "setValue", "HEAPU8"]' 
-
-// emcc -O3 tokenizer.cpp -o tokenizer.js -s WASM=1 -s MODULARIZE=1 -s ENVIRONMENT=web -s ALLOW_MEMORY_GROWTH=1 -s ASSERTIONS=1 -s EXPORTED_FUNCTIONS='["_bpeTokenizer", "_malloc", "_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "getValue", "setValue", "UTF8ToString", "stringToUTF8", "lengthBytesUTF8"]'
+// emcc -O3  app/main_export.cpp -o tokenizer.js  -s WASM=1 -s MODULARIZE=1 -s ENVIRONMENT=web -s ALLOW_MEMORY_GROWTH=1 -s ASSERTIONS=1 -s EXPORTED_FUNCTIONS='["_tokenizer", "_malloc", "_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "getValue", "setValue", "UTF8ToString", "stringToUTF8", "lengthBytesUTF8"]'
