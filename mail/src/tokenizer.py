@@ -30,13 +30,13 @@ def normalize(text: str) -> list:
     """
     text = remove_control_chars(text)
     text = text.lower()
-    text = text.replace("\n", " ")
+    text = text.replace("\n", "")
+    text = text.replace("\\", "")
+    text = text.replace("\"", "")
     for i in range(10):
         text = text.replace(str(i), " " + str(i) + " ")
     for punct in PUNCTUATION:
         text = text.replace(punct, " " + punct + " ")
-    for punct in PUNCTUATIONR:
-        text = text.replace(punct, " ")
     text = " ".join(text.split())
     textlist = text.split(" ")
     return textlist
