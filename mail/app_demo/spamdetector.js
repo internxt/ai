@@ -1,12 +1,13 @@
 let sessionFull = null;
 let mergesPath  = "./vocab/merges_wiki_8000_en.txt";
 let vocabPath   = "./vocab/vocab_wiki_8000_en.json";
+let modelPath = "./onnx/mail_260126_02.onnx" 
 
-const LENTOKENS = 128;
+const LENTOKENS = 256;
 const finalVocab = await loadVocab(vocabPath);
 console.log(finalVocab);
 try {
-  sessionFull= await ort.InferenceSession.create("onnx/mail_210126_01.onnx");
+  sessionFull= await ort.InferenceSession.create(modelPath);
   sessionFull.executionProviders = ["wasm"];
   console.log("Full Model loaded!");
 } catch (e) {
