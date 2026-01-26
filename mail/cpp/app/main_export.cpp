@@ -52,7 +52,6 @@ map<string,int> vocabRead(string parse){
             string key = s.substr(0, tpos);
             string value = s.substr(tpos + 1);
             replaceAB(key," ","");
-            replaceAB(key,"\"","");
             replaceAB(key,"\n","");
             replaceAB(value," ","");
             replaceAB(value,",","");
@@ -201,12 +200,9 @@ void bpeTokenizer(vector<int> &output, vector<float> &mask, string text, string 
 extern "C" {
 EMSCRIPTEN_KEEPALIVE 
 void tokenizer(int* tokens, float* mask, char* texto, char* vocabPath, char* mergePath, int finalsize){
-        string textocpp = texto;
-        string vocabPathcpp = vocabPath;
-        string mergePathcpp = mergePath;
         vector<int> tokenscpp;
         vector<float> maskcpp;
-        bpeTokenizer(tokenscpp, maskcpp, textocpp, vocabPathcpp, mergePathcpp, finalsize);
+        bpeTokenizer(tokenscpp, maskcpp, texto, vocabPath, mergePath, finalsize);
         for(int i=0; i< tokenscpp.size(); i++){
             tokens[i] = tokenscpp[i];
             mask[i] = maskcpp[i];

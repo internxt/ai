@@ -3,7 +3,8 @@ let mergesPath  = "./vocab/merges_wiki_8000_en.txt";
 let vocabPath   = "./vocab/vocab_wiki_8000_en.json";
 
 const LENTOKENS = 128;
-
+const finalVocab = await loadVocab(vocabPath);
+console.log(finalVocab);
 try {
   sessionFull= await ort.InferenceSession.create("onnx/mail_210126_01.onnx");
   sessionFull.executionProviders = ["wasm"];
@@ -18,8 +19,17 @@ async function loadVocab(path) {
   let text = await response.text();
   text = text.slice(1,-1);
   let rows = text.trim().split('\n').map(row => row.split(': '));
-  rows = Object.fromEntries(rows);
-  return rows;
+  console.log(rows)
+  let dict = new Map();
+  for(let i =0; i< rows.length; i++){
+    let key = rows[i][1];
+    key = BigInt(Number(key.replace(",","").trim()));
+    let value = rows[i][0];
+    value = value.replace("\"","").trim();
+    value = value.replace("\"","").trim();
+    dict.set(key,value);
+  }
+  return dict;
 }
 
 
@@ -27,6 +37,7 @@ async function v2str(path) {
   const response = await fetch(path);
   let text = await response.text();
   text = text.slice(1,-1);
+  text = text.replaceAll('"', '');
   return text;
 }
 
@@ -37,17 +48,17 @@ async function m2str(path) {
   return "\n"+text;
 }
 
-const vstr = v2str(vocabPath);
-const mstr = m2str(mergesPath);
+const vstr = await v2str(vocabPath);
+const mstr = await m2str(mergesPath);
+
 
 function runTokenizer(text) {
-
+  
   const tokensPtr = _malloc(LENTOKENS * 4);
   const maskPtr =   _malloc(LENTOKENS * 4);  
   const textPtr =   _malloc(text.length + 1);
   const vocabPtr =  _malloc(vstr.length + 1);
   const mergePtr =  _malloc(mstr.length + 1);
-
 
   stringToUTF8(text, textPtr, text.length + 1);
   stringToUTF8(vstr, vocabPtr, vstr.length + 1);
@@ -80,12 +91,10 @@ function color(v) {
 
 function provide_explanation(s_result, relevancies, outputTokens){
   let explan = document.getElementById("explanation");
-  let strexp = `<color =yellow > Your document was labeled as `+ s_result+ ` becuse:</color> `;
-  let html = "";
-  for(let i = 0; i<LENTOKENS;i++){
-    html = html.concat(` <span style="color:${color(relevancies[i])}">${finalVocab[outputTokens[i]]}</span> `);
+  let strexp = `<span style ="color:balck"> Your document was labeled as `+ s_result+ ` because of the green letters: \n </span>`;
+  for(let i = 0; i<LENTOKENS;i++){  
+    strexp = strexp.concat(`<span style="color:${color(relevancies[i])}"> <b> ${finalVocab.get(outputTokens[i])} </b> </s> </span> `);
   }
-  document.getElementById('output').innerHTML = html;
   explan.innerHTML= strexp;
 }
 
@@ -130,5 +139,5 @@ async function spamOrHam(){
 }
 
 
-const finalVocab = await loadVocab(vocabPath);
+
 document.getElementById("evaluate").addEventListener("click", async function() { spamOrHam();});
