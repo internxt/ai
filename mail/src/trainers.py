@@ -7,6 +7,7 @@ from torch.utils.data import DataLoader
 from torch.optim.lr_scheduler import SequentialLR
 from torch.utils.tensorboard import SummaryWriter
 from .pydanticmodels import configall
+from .loss import CELpen
 
 from .utils import batch_scores, statsWriter, loadJSON, cosine_schedule, report_stats
 from .dataset import tokenDataset, hugFaceDataset
@@ -144,7 +145,10 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     totalsteps = nloader * tc.training.epochs
     pvloss = to.Tensor([to.inf]).to(device)
     ptloss = to.Tensor([to.inf]).to(device)
-    loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
+    if tc.mode != "spam_nav":
+        loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
+    else:
+        loss_fun = CELpen(model)
     optimizer = to.optim.AdamW(model.parameters(), lr=tc.training.lr)
     schedule = cosine_schedule(optimizer, int(0.1 * totalsteps), totalsteps)
     for i in range(tc.training.epochs):
@@ -236,7 +240,10 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
         num_workers=ng * tt.testing.numworkers,
     )
     nvloader = len(test_dataloader)
-    loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
+    if tt.mode != "spam_nav":
+        loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
+    else:
+        loss_fun = CELpen(model)
     with to.no_grad():
         vscores = to.zeros([5, 2]).to(device)
         model_epoch(
@@ -325,7 +332,10 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
     )
     pvloss = to.Tensor([2]).to(device)
     ptloss = to.Tensor([2]).to(device)
-    loss_fun = nn.CrossEntropyLoss()
+    if tc.mode != "spam_nav":
+        loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
+    else:
+        loss_fun = CELpen(model)
     optimizer = to.optim.AdamW(model.parameters(), lr=tc.pretraining.lr)
     for i in range(tc.pretraining.epochs):
         model.train()

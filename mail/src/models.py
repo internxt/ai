@@ -220,13 +220,15 @@ class spamDetectorNaive(nn.Module):
             ]
         )
         self.classifier = spamClassifier(model_size, classe)
+        self.length = tokens_length
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
-        x = x * self.relevant(x,a)[:, :, None]
+        y = self.relevant(x,a)[:, :, None]
+        x = x*y
         for layer in self.layers:
-            x = layer(x, a)
-        x = self.classifier(x)
+            x = layer(x, a) *y
+        x = self.classifier(x) 
         return x
 
 
@@ -240,10 +242,10 @@ class spamDetectorNaiveFeatures(spamDetectorNaive):
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
         y = self.relevant(x,a)[:, :, None]
-        x = x * y
+        x = x* y
         for layer in self.layers:
-            x = layer(x, a)
-        x = self.classifier(x)
+            x = layer(x, a) *y
+        x = self.classifier(x) 
         return x , y[:,:,0]
 
 
