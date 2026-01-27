@@ -1,19 +1,29 @@
-let sessionFull = null;
+let sessionFullen = null;
+let sessionFulles = null;
 let mergesPath  = "./vocab/merges_wiki_8000_en.txt";
 let vocabPath   = "./vocab/vocab_wiki_8000_en.json";
-let modelPath = "./onnx/mail_260126_02.onnx" 
+let modelPathen = "./onnx/mail_260126_02.onnx" 
+let modelPathes = "./onnx/mail_270126_01.onnx" 
+const toggle = document.getElementById('toggle');
 
 const LENTOKENS = 256;
 const finalVocab = await loadVocab(vocabPath);
 console.log(finalVocab);
 try {
-  sessionFull= await ort.InferenceSession.create(modelPath);
-  sessionFull.executionProviders = ["wasm"];
-  console.log("Full Model loaded!");
+  sessionFullen= await ort.InferenceSession.create(modelPathen);
+  sessionFullen.executionProviders = ["wasm"];
+  console.log("English spam-detector Model loaded!");
 } catch (e) {
   console.error("Failed to load full model:", e);
 }
 
+try {
+  sessionFulles= await ort.InferenceSession.create(modelPathen);
+  sessionFulles.executionProviders = ["wasm"];
+  console.log("Spanish spam-detector Model loaded!");
+} catch (e) {
+  console.error("Failed to load full model:", e);
+}
 
 async function loadVocab(path) {
   const response = await fetch(path);
@@ -119,7 +129,13 @@ async function spamOrHam(){
   };
   console.timeEnd("Creando")
   console.time("Inferencia")
-  const running = await sessionFull.run(input_tensor);
+  let running = null;
+  if (toggle.checked){
+    running = await sessionFulles.run(input_tensor);
+  }
+  else{
+    running = await sessionFullen.run(input_tensor);
+  }
   console.timeEnd("Inferencia")
   const spam = running.output.data;
   const relevancies = running.saliencies.data;

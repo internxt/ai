@@ -20,7 +20,7 @@ int main(int argc, char* argv[]){
     vector<float> mask;
     string texto = readTxt(input);
     bpeTokenizer(tokens, mask, texto, vocabPath, mergesPath, finalSize);
-    writeTokens(finalPath,tokens);
+    writeTokens(finalPath,tokens, finalSize);
     return 0;
 }
 // g++ app/main_tk.cpp library/utils.cpp library/tokenize.cpp -I./include -o tokenizer -O3 -march=native -mtune=native -flto -pthread

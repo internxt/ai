@@ -337,10 +337,7 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
     )
     pvloss = to.Tensor([2]).to(device)
     ptloss = to.Tensor([2]).to(device)
-    if tc.mode != "spam_nav":
-        loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
-    else:
-        loss_fun = CELpen(model)
+    loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     optimizer = to.optim.AdamW(model.parameters(), lr=tc.pretraining.lr)
     for i in range(tc.pretraining.epochs):
         model.train()

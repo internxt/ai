@@ -41,9 +41,8 @@ void mergesExport(string out_file, vector<string> merges){
 }
 
 
-void writeTokens(string out_file, vector<int> tokens){
+void writeTokens(string out_file, vector<int> tokens, int size){
     ofstream file(out_file);
-    int size = tokens.size();
     for(int i=0; i<size; i++){
         file << tokens[i]<< " ";
     }

@@ -34,7 +34,7 @@ void vocabExport(string out_file,  vector<pair<string,int>> vocabulary);
 
 
 // Writes tokenized vector into a txt file
-void writeTokens(string out_file, vector<int> tokens);
+void writeTokens(string out_file, vector<int> tokens, int size);
 
 
 // Export merges rules in txt formar
