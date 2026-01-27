@@ -125,7 +125,8 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
             tc.bowrules,
             tc.huggingface.pretrain,
         )
-
+    if ng == 0:
+        ng = 1
     train_dataloader = DataLoader(
         train_dataset,
         batch_size=tc.training.batch_size * ng,
@@ -210,6 +211,8 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
         print("Using CPU")
     else:
         print("Using single GPU")
+    if ng==0:
+        ng = 1
     model.to(device)
     bow = loadJSON(tt.bowpath)
     if tt.mode != "huggingface":
@@ -274,6 +277,8 @@ def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):
         print("Using CPU")
     else:
         print("Using single GPU")
+    if ng==0:
+        ng =1
     model.to(device)
     os.makedirs("data/pt_models", exist_ok=True)
     bow = loadJSON(tc.bowpath)

@@ -21,6 +21,9 @@ def preTrain(config: str):
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
+    print("*"*20)
+    print("Language size: "+ str(len(bo)))
+    print("*"*20)
     num_gpus = 0
     device = cf.device
     if device == "cuda":
@@ -78,6 +81,9 @@ def train(config: str):
     configjson = loadJSON(config)
     cf = configall(**configjson)
     bo = loadJSON(cf.bowpath)
+    print("*"*20)
+    print("Language size: "+ str(len(bo)))
+    print("*"*20)
     device = cf.device
     if device == "cuda":
         num_gpus = to.cuda.device_count()
