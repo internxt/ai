@@ -30,7 +30,7 @@ void trainBPE(string input, int size, vector<string> &vocab, vector<string> &mer
     int fvocab = vocab.size();
     int k = 0;
     cout << "Generating vocab" << "\n";
-    for(int j=0; j < size - fvocab - 6; j++){
+    for(int j=0; j < size - fvocab - 5; j++){
         if (j % 10 ==0){
             cout << "step :" << j << " / " << size - fvocab - 6 << "\n";
         }

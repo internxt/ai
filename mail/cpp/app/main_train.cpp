@@ -30,11 +30,11 @@ int main(int argc, char* argv[]){
         voc_dic.push_back(temp);
         i++;
     }
-    voc_dic.push_back({"<mask>",i+1});
-    voc_dic.push_back({"<unk>",i+2});
-    voc_dic.push_back({"<s>",i+3});
-    voc_dic.push_back({"</s>",i+4});
-    voc_dic.push_back({"<pad>",i+5});
+    voc_dic.push_back({"<mask>",i});
+    voc_dic.push_back({"<unk>",i+1});
+    voc_dic.push_back({"<s>",i+2});
+    voc_dic.push_back({"</s>",i+3});
+    voc_dic.push_back({"<pad>",i+4});
 
     vocabExport(jsonSalida, voc_dic);
     mergesExport(mergesSalida, merges);
