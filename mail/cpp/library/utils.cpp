@@ -6,7 +6,7 @@ void removeNonPrintable(string& input) {
     size_t j = 0;
     for (size_t i = 0; i < input.size(); ++i) {
         char c = input[i];
-        if (isprint(static_cast<unsigned char>(c))) {
+        if (isprint(static_cast<unsigned char>(c)) || static_cast<unsigned char>(c)  >= 128) {
             input[j++] = c;
         }
     }
@@ -20,6 +20,7 @@ void vocabExport(string out_file,  vector<pair<string,int>> vocabulary){
     bool first = true;
     int size = vocabulary.size();
     for (int i = 0; i<size ; i++){
+        cout << "   \"" << vocabulary[i].first<< "\": " << vocabulary[i].second;
         file << "   \"" << vocabulary[i].first<< "\": " << vocabulary[i].second;
         if(i+1 != size){
             file << ",";
@@ -27,6 +28,7 @@ void vocabExport(string out_file,  vector<pair<string,int>> vocabulary){
         } 
     }
     file << "\n}\n";
+    file.imbue(locale("C.UTF-8"));
     file.close();
 }
 
@@ -37,6 +39,7 @@ void mergesExport(string out_file, vector<string> merges){
     for(int i=0; i<size; i++){
         file << merges[i]<< "\n";
     }
+    file.imbue(locale("C.UTF-8"));
     file.close();
 }
 
@@ -132,13 +135,21 @@ vector<string> breakSentence(string sentence) {
 vector<string> breakWordSentence(string sentence){
     vector<string> output;
     vector<string> wordList = breakSentence(sentence);
-    int nwords = wordList.size();
-    for (int i = 0; i< nwords; i++){
-        int lenword = wordList[i].size();
-        for(int j = 0; j< lenword; j++){
-            char single = wordList[i][j];
-            string toAdd(1,single);
-            output.push_back(toAdd);
+    
+    for (const auto& word : wordList){
+        icu::UnicodeString uword = icu::UnicodeString::fromUTF8(word);
+        
+        for (int32_t i = 0; i < uword.length(); ++i) {
+            UChar32 c = uword.char32At(i);
+            if (u_hasBinaryProperty(c, UCHAR_EMOJI)) {
+                output.push_back("<emoji>");
+            } else {
+                icu::UnicodeString uchar(c);
+                string char_str;
+                uchar.toUTF8String(char_str);
+                output.push_back(char_str);
+            }
+            if (U16_IS_LEAD(uword[i])) ++i;
         }
         output.push_back("</w>");
     }
@@ -174,7 +185,8 @@ void replaceAB(string &text, const string& A, const string& B) {
 void normalize(string &text){
     removeNonPrintable(text);
     replaceAB(text,"\"", "");
-    replaceAB(text,"\\", "");
+    replaceAB(text,"\n", " ");
+    replaceAB(text,"\t", " ");
     for(int i=0;i<SPECIAL.size();i++){
         replaceAB(text,SPECIAL[i]," "+SPECIAL[i]+" ");
     }

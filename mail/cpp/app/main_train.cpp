@@ -41,4 +41,5 @@ int main(int argc, char* argv[]){
 
     return 0;
 }
-// g++ app/main_train.cpp library/utils.cpp library/trainer.cpp -I./include -o train_tokenizer -O3 -march=native -mtune=native -flto -pthread
+
+// g++ app/main_train.cpp library/utils.cpp library/trainer.cpp -I./include -o train_tokenizer -O3 -march=native -mtune=native -flto -pthread -licuuc -licuio

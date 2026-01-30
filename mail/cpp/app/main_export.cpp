@@ -9,20 +9,21 @@
 #include <string.h>
 #include <map>
 #include <utility>
-
+#include <unicode/unistr.h>
+#include <unicode/uchar.h>
 #ifdef __cplusplus
 
 using namespace std;
 
 
-inline const vector<string> SPECIAL = {"!", ",", ".", "?", "¿", "¡", ";","/","%",":","[","]","(",")","_","\\","=","+","*","&","·","@","$","#","~","-","^",">","<","0","1","2","3","4","5","6","7","8","9"};
+inline const vector<string> SPECIAL = {"!", ",", ".", "?", "¿", "¡", ";","/","%",":","[","]","(",")","_","=","+","*","&","·","@","$","#","~","-","^",">","<","0","1","2","3","4","5","6","7","8","9"};
 
 
 void removeNonPrintable(string& input) {
     size_t j = 0;
     for (size_t i = 0; i < input.size(); ++i) {
         char c = input[i];
-        if (isprint(static_cast<unsigned char>(c))) {
+        if (isprint(static_cast<unsigned char>(c)) || static_cast<unsigned char>(c)  >= 128) {
             input[j++] = c;
         }
     }
@@ -100,13 +101,21 @@ vector<string> breakSentence(string sentence) {
 vector<string> breakWordSentence(string sentence){
     vector<string> output;
     vector<string> wordList = breakSentence(sentence);
-    int nwords = wordList.size();
-    for (int i = 0; i< nwords; i++){
-        int lenword = wordList[i].size();
-        for(int j = 0; j< lenword; j++){
-            char single = wordList[i][j];
-            string toAdd(1,single);
-            output.push_back(toAdd);
+    
+    for (const auto& word : wordList){
+        icu::UnicodeString uword = icu::UnicodeString::fromUTF8(word);
+        
+        for (int32_t i = 0; i < uword.length(); ++i) {
+            UChar32 c = uword.char32At(i);
+            if (u_hasBinaryProperty(c, UCHAR_EMOJI)) {
+                output.push_back("<emoji>");
+            } else {
+                icu::UnicodeString uchar(c);
+                string char_str;
+                uchar.toUTF8String(char_str);
+                output.push_back(char_str);
+            }
+            if (U16_IS_LEAD(uword[i])) ++i;
         }
         output.push_back("</w>");
     }
@@ -117,7 +126,8 @@ vector<string> breakWordSentence(string sentence){
 void normalize(string &text){
     removeNonPrintable(text);
     replaceAB(text,"\"", "");
-    replaceAB(text,"\\", "");
+    replaceAB(text,"\n", " ");
+    replaceAB(text,"\t", " ");
     for(int i=0;i<SPECIAL.size();i++){
         replaceAB(text,SPECIAL[i]," "+SPECIAL[i]+" ");
     }
@@ -210,4 +220,4 @@ void tokenizer(int* tokens, float* mask, char* texto, char* vocabPath, char* mer
     }
 }
 #endif
-// emcc -O3  app/main_export.cpp -o tokenizer.js  -s WASM=1 -s ENVIRONMENT=web -s ALLOW_MEMORY_GROWTH=1 -s ASSERTIONS=1 -s EXPORTED_FUNCTIONS='["_tokenizer", "_malloc", "_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "getValue", "setValue", "UTF8ToString", "stringToUTF8", "lengthBytesUTF8"]'
+// emcc -O3 -I/usr/include/unicode app/main_export.cpp -o tokenizer.js -s WASM=1 -s ENVIRONMENT=web -s ALLOW_MEMORY_GROWTH=1 -s ASSERTIONS=1 -s EXPORTED_FUNCTIONS='["_tokenizer", "_malloc", "_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "getValue", "setValue", "UTF8ToString", "stringToUTF8", "lengthBytesUTF8"]' -s USE_ICU=1

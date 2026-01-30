@@ -7,14 +7,17 @@
 #include <cctype>
 #include <string.h>
 #include <map>
+#include <locale>
 #include <utility>
 #include <unordered_map>
+#include <unicode/unistr.h>
+#include <unicode/uchar.h>
 #ifndef UTILS_H
 #define UTILS_H
 
 using namespace std;
 
-inline const vector<string> SPECIAL = {"!",",",".","?","¿","¡",";","/","%",":","[","]","(",")","_","\\","=","+","*","&","·","@","$","#","~","-","^",">","<","0","1","2","3","4","5","6","7","8","9"};
+inline const vector<string> SPECIAL = {"!",",",".","?","¿","¡",";","/","%",":","[","]","(",")","_","=","+","*","&","·","@","$","#","~","-","^",">","<","0","1","2","3","4","5","6","7","8","9"};
 
 struct PairHash {
     size_t operator()
