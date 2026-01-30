@@ -24,7 +24,9 @@ dependencies = [
     "onnxruntime (>=1.23.2,<2.0.0)",
     "onnxscript (>=0.5.7,<0.6.0)",
     "pytest (>=9.0.2,<10.0.0)",
-    "sentencepiece (>=0.2.1,<0.3.0)"
+    "sentencepiece (>=0.2.1,<0.3.0)",
+    "emoji (>=2.15.0,<3.0.0)",
+    "regex (>=2026.1.15,<2027.0.0)"
 ]
 
 [tool.poetry]
