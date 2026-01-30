@@ -10,6 +10,26 @@ from .tokenizer import bpeTokenizer_forward
 from transformers import pipeline, RobertaTokenizer
 
 
+def text_curate(longstr: str):
+    """ Curates texts and returns a boolean indicating if it can be useful
+
+    Args:
+        longstr (str): text to process
+
+    Returns:
+        [str, bool]: curated text and a denial/approval
+    """
+    accept = True
+    newstr = ""
+    cutstr = longstr.split(" ")
+    for word in cutstr:
+        if len(word) < 25:
+            newstr += word +" "
+    if len(newstr) < 8:
+        accept = False
+    return  newstr, accept
+
+
 def translate(
     folder: str,
     outfolder: str,
@@ -54,7 +74,7 @@ def translate(
                             if in_text[i][j] != ""
                         ]
                     )[:-2]
-                    with open(out_files[i], "w") as g:
+                    with open(out_files[i], "w", encoding= "utf-8") as g:
                         if ftext != "":
                             g.write(ftext)
                 except:
@@ -85,11 +105,11 @@ def scrap_wiki(terms: str, output_folder: str, lang: str):
             try:
                 page = wikipedia.page(r)
                 text = page.content
-                text = text.replace("==", "")
+                text = text.replace("=", "")
                 title = page.title
                 out_file = os.path.join(output_folder, title + ".txt")
                 if os.path.exists(out_file) is False:
-                    with open(out_file, "w") as f:
+                    with open(out_file, "w", encoding= "utf-8") as f:
                         f.write(text)
             except:
                 pass
@@ -106,7 +126,7 @@ def collapse_wikis(folder: str, output_file: str):
     text = ""
     for file in files:
         try:
-            with open(file, "r") as f:
+            with open(file, "r", encoding= "utf-8") as f:
                 texti = f.read()
                 texti = texti.replace("\n", " ")
                 texti = texti.replace("=", " ")
@@ -114,7 +134,7 @@ def collapse_wikis(folder: str, output_file: str):
         except:
             pass
     text = "".join([x + " " for x in text.split(" ")])
-    with open(output_file, "w") as g:
+    with open(output_file, "w", encoding= "utf-8") as g:
         g.write(text)
 
 
@@ -128,6 +148,51 @@ def create_wiki_csv(folder: str, output_file: str):
     files = [os.path.join(folder, x) for x in os.listdir(folder) if x.endswith(".txt")]
     filepd = pd.DataFrame(files, columns=["path"])
     filepd.to_csv(output_file, index=False)
+
+
+def building_enron(enron_path: str):
+    """creates a curated enron spam dataset
+
+    Args:
+        enron_path (str): pat to the enron folder 
+    """
+    folders = ["enron1", "enron2", "enron3", "enron4", "enron5", "enron6"]
+    nfolders = ["enron7", "enron8", "enron9", "enron10", "enron11", "enron12"]
+    for x in nfolders:
+        os.makedirs(os.path.join(enron_path,x),exist_ok=True)
+    sets_n = [os.path.join(enron_path,x) for x in nfolders]
+    sets_e = [os.path.join(enron_path,x) for x in folders]
+    for _ ,folder_pair in enumerate(zip(sets_e,sets_n)):
+        folder, nfolder = folder_pair
+        spam_e = os.path.join(folder,"spam")
+        ham_e = os.path.join(folder,"ham")
+        spam_n = os.path.join(nfolder,"spam")
+        ham_n = os.path.join(nfolder,"ham")
+        os.makedirs(spam_n,exist_ok=True)
+        os.makedirs(ham_n,exist_ok=True)
+        for sp in os.listdir(spam_e):
+            full_sp = os.path.join(spam_e,sp)
+            try:
+                with open(full_sp,"r",encoding="ascii") as f:
+                    body = f.read()
+                    body, accept = text_curate(body)
+                    if accept:
+                        with open(os.path.join(spam_n,sp),"w",encoding="utf-8") as g:
+                            g.write(body)
+            except Exception as e:
+                pass
+                
+        for sp in os.listdir(ham_e):
+            full_sp = os.path.join(ham_e,sp)
+            try:
+                with open(full_sp,"r",encoding="utf-8") as f:
+                    body = f.read()
+                    body, accept = text_curate(body)
+                    if accept:
+                        with open(os.path.join(ham_n,sp),"w",encoding="utf-8") as g:
+                            g.write(body)
+            except Exception as e:
+                pass
 
 
 def building_telegram_folder(csv_path: str, output_dir: str):
@@ -147,12 +212,12 @@ def building_telegram_folder(csv_path: str, output_dir: str):
         os.makedirs(
             os.path.join(output_dir, "telegram" + str(i + 1), "spam"), exist_ok=True
         )
-    file = pd.read_csv(csv_path)
+    file = pd.read_csv(csv_path,encoding="utf-8")
     for i, r in enumerate(file.iterrows()):
         label = r[1]["text_type"]
         body: str = r[1]["text"]
-        body = " ".join(body.split())
-        if len(body) > 10:
+        body, approve = text_curate(body)
+        if approve:
             folder = int(i % 6) + 1
             if label == "ham":
                 path_body = os.path.join(
@@ -164,9 +229,9 @@ def building_telegram_folder(csv_path: str, output_dir: str):
                     output_dir, "telegram" + str(folder), "spam", str(nspam) + ".txt"
                 )
                 nspam += 1
-            with open(path_body, "w") as f:
+            with open(path_body, "w",encoding = "utf-8") as f:
                 try:
-                    f.write("Subject: " + body)
+                    f.write(body)
                 except:
                     pass
 
@@ -183,12 +248,12 @@ def building_UtkMl_folder(csv_path: str, output_dir: str):
     """
     os.makedirs(os.path.join(output_dir, "utkml_train", "ham"), exist_ok=True)
     os.makedirs(os.path.join(output_dir, "utkml_train", "spam"), exist_ok=True)
-    file_train = pd.read_csv(csv_path)
+    file_train = pd.read_csv(csv_path, encoding= "utf-8")
     for i, r in enumerate(file_train.iterrows()):
         label = r[1]["Type"]
         body: str = r[1]["Tweet"]
-        body = " ".join(body.split())
-        if len(body) > 10:
+        body , approve = text_curate(body)
+        if approve:
             if label == "Quality":
                 path_body = os.path.join(
                     output_dir, "utkml_train", "ham", str(i) + ".txt"
@@ -197,9 +262,9 @@ def building_UtkMl_folder(csv_path: str, output_dir: str):
                 path_body = os.path.join(
                     output_dir, "utkml_train", "spam", str(i) + ".txt"
                 )
-            with open(path_body, "w") as f:
+            with open(path_body, "w", encoding= "utf-8") as f:
                 try:
-                    f.write("Subject:" + body)
+                    f.write(body)
                 except:
                     pass
 
@@ -221,12 +286,12 @@ def building_phising_folder(csv_path: str, output_dir: str):
         os.makedirs(
             os.path.join(output_dir, "phishing" + str(i + 1), "spam"), exist_ok=True
         )
-    file = pd.read_csv(csv_path)
+    file = pd.read_csv(csv_path, encoding="utf-8")
     for i, r in enumerate(file.iterrows()):
         label = r[1]["LABEL"]
         body: str = r[1]["TEXT"]
-        body = " ".join(body.split())
-        if len(body) > 10:
+        body, approve = text_curate(body)
+        if approve:
             folder = int(i % 3) + 1
             if label == "ham":
                 path_body = os.path.join(
@@ -238,9 +303,9 @@ def building_phising_folder(csv_path: str, output_dir: str):
                     output_dir, "phishing" + str(folder), "spam", str(nspam) + ".txt"
                 )
                 nspam += 1
-            with open(path_body, "w") as f:
+            with open(path_body, "w", encoding= "utf-8") as f:
                 try:
-                    f.write("Subject: " + body)
+                    f.write(body)
                 except:
                     pass
 
@@ -267,23 +332,22 @@ def building_spamhunter_folder(folders: list, output_dir: str, nfolders=6):
             os.path.join(pathi, x) for x in os.listdir(pathi) if x.endswith(".txt")
         ]
         for file in files:
-            with open(file, "r") as f:
+            with open(file, "r", encoding= "utf-8") as f:
                 text = f.read()
                 otro = text.split("\n")
-            for i in range(len(otro)):
-                translated = GoogleTranslator(source="auto", target="en").translate(
-                    otro[i]
-                )
-                folder = int(1 + (i % nfolders))
-                path_body = os.path.join(
-                    output_dir, "hunter" + str(folder), "spam", str(nspam) + ".txt"
-                )
-                with open(path_body, "w") as g:
-                    try:
-                        g.write("Subject: " + translated)
-                    except:
-                        pass
-                    nspam += 1
+            for i, otroi  in enumerate(otro):
+                body, approve = text_curate(otroi)
+                if approve:
+                    folder = int(1 + (i % nfolders))
+                    path_body = os.path.join(
+                        output_dir, "hunter" + str(folder), "spam", str(nspam) + ".txt"
+                    )
+                    with open(path_body, "w", encoding= "utf-8") as g:
+                        try:
+                            g.write(body)
+                        except:
+                            pass
+                        nspam += 1
 
 
 def building_lingspam_folder(csv_path: str, output_dir: str):
@@ -304,12 +368,12 @@ def building_lingspam_folder(csv_path: str, output_dir: str):
         os.makedirs(
             os.path.join(output_dir, "ling" + str(i + 1), "spam"), exist_ok=True
         )
-    file = pd.read_csv(csv_path)
+    file = pd.read_csv(csv_path, encoding="utf-8")
     for i, r in enumerate(file.iterrows()):
         label = r[1]["Label"]
         body: str = r[1]["Body"]
-        body = " ".join(body.split())
-        if len(body) > 10:
+        body, approve = text_curate(body)
+        if approve:
             if label == 0:
                 folder = int(i % 3)
                 path_body = os.path.join(
@@ -322,7 +386,7 @@ def building_lingspam_folder(csv_path: str, output_dir: str):
                     output_dir, "ling" + str(folder + 1), "spam", str(nspam) + ".txt"
                 )
                 nspam += 1
-            with open(path_body, "w") as f:
+            with open(path_body, "w", encoding= "utf-8") as f:
                 try:
                     f.write(body)
                 except:
@@ -349,12 +413,12 @@ def building_apache_folder(csv_path: str, output_dir: str):
         os.makedirs(
             os.path.join(output_dir, "assin" + str(i + 1), "spam"), exist_ok=True
         )
-    file = pd.read_csv(csv_path)
+    file = pd.read_csv(csv_path, encoding="utf-8")
     for i, r in enumerate(file.iterrows()):
         label = r[1]["Label"]
         body: str = str(r[1]["Body"])
-        body = " ".join(body.split())
-        if len(body) > 10:
+        body , approve = text_curate(body)
+        if approve:
             if label == 0:
                 folder = int(i % 3)
                 path_body = os.path.join(
@@ -367,9 +431,9 @@ def building_apache_folder(csv_path: str, output_dir: str):
                     output_dir, "assin" + str(folder + 1), "spam", str(nspam) + ".txt"
                 )
                 nspam += 1
-            with open(path_body, "w") as f:
+            with open(path_body, "w", encoding= "utf-8") as f:
                 try:
-                    f.write("Subject: " + body)
+                    f.write(body)
                 except:
                     pass
 
@@ -390,12 +454,12 @@ def building_sed_folder(csv_path: str, output_dir: str):
     for i in range(3):
         os.makedirs(os.path.join(output_dir, "sed" + str(i + 1), "ham"), exist_ok=True)
         os.makedirs(os.path.join(output_dir, "sed" + str(i + 1), "spam"), exist_ok=True)
-    file = pd.read_csv(csv_path)
+    file = pd.read_csv(csv_path, encoding="utf-8")
     for i, r in enumerate(file.iterrows()):
         label = r[1]["spam"]
         body: str = r[1]["text"]
-        body = " ".join(body.split())
-        if len(body) > 10:
+        body , approve = text_curate(body)
+        if approve:
             if label == 0:
                 folder = int(i % 3)
                 path_body = os.path.join(
@@ -408,14 +472,14 @@ def building_sed_folder(csv_path: str, output_dir: str):
                     output_dir, "sed" + str(folder + 1), "spam", str(nspam) + ".txt"
                 )
                 nspam += 1
-            with open(path_body, "w") as f:
+            with open(path_body, "w", encoding= "utf-8") as f:
                 try:
                     f.write(body)
                 except:
                     pass
 
 
-def buildin_trec_folders(csv_path: str, output_dir: str):
+def building_trec_folders(csv_path: str, output_dir: str):
     """Breaking down the TREC2007 dataset. In this case it is assumed that
     the pre-processed version of the dataset is used:
     https://www.kaggle.com/datasets/imdeepmind/preprocessed-trec-2007-public-corpus-dataset/data
@@ -431,61 +495,41 @@ def buildin_trec_folders(csv_path: str, output_dir: str):
     nspam = 0
     nham = 0
     for i in range(5):
-        os.makedirs(os.path.join(output_dir, "body", str(i), "ham"), exist_ok=True)
-        os.makedirs(os.path.join(output_dir, "body", str(i), "spam"), exist_ok=True)
-        os.makedirs(os.path.join(output_dir, "from", str(i), "spam"), exist_ok=True)
-        os.makedirs(os.path.join(output_dir, "from", str(i), "ham"), exist_ok=True)
-    file = pd.read_csv(csv_path)
+        os.makedirs(os.path.join(output_dir, str(i), "ham"), exist_ok=True)
+        os.makedirs(os.path.join(output_dir, str(i), "spam"), exist_ok=True)
+        os.makedirs(os.path.join(output_dir, str(i), "spam"), exist_ok=True)
+        os.makedirs(os.path.join(output_dir, str(i), "ham"), exist_ok=True)
+    file = pd.read_csv(csv_path, encoding="utf-8")
     for i, r in enumerate(file.iterrows()):
         label = r[1]["label"]
         subject: str = r[1]["subject"]
-        fromm = r[1]["email_from"]
         body: str = str(r[1]["message"])
-        body = " ".join(body.split())
-        if label == 0:
-            folder = int(i % 5)
-            path_body = os.path.join(
-                output_dir, "body", str(folder), "ham", str(nham) + ".txt"
-            )
-            path_from = os.path.join(
-                output_dir, "from", str(folder), "ham", str(nham) + ".txt"
-            )
-            with open(path_body, "w") as f:
-                try:
-                    f.write("Subject: " + subject + "\n ")
-                    f.write(str(body))
-                except:
-                    pass
-            with open(path_from, "w") as f:
-                try:
-                    f.write(fromm)
-                except:
-                    pass
-            nham += 1
-        else:
-            folder = int(i % 5)
-            path_body = os.path.join(
-                output_dir, "body", str(folder), "spam", str(nspam) + ".txt"
-            )
-            path_from = os.path.join(
-                output_dir, "from", str(folder), "spam", str(nspam) + ".txt"
-            )
-            with open(path_body, "w") as f:
-                try:
-                    body = body.lower()
-                    index = body.find("7bit")
-                    if index != -1:
-                        body = body[index + 5 :]
-                    f.write("Subject: " + str(subject) + "\n ")
-                    f.write(str(body))
-                except:
-                    pass
-            with open(path_from, "w") as f:
-                try:
-                    f.write(fromm)
-                except:
-                    pass
-            nspam += 1
+        fbody = str(subject) + ". " + str(body)
+        fbody, approve = text_curate(fbody)
+        if approve:
+            if label == 0:
+                folder = int(i % 5)
+                path_body = os.path.join(
+                    output_dir, str(folder), "ham", str(nham) + ".txt"
+                )
+                with open(path_body, "w", encoding= "utf-8") as f:
+                    try:
+                        f.write(fbody)
+                    except:
+                        pass
+                        pass
+                nham += 1
+            else:
+                folder = int(i % 5)
+                path_body = os.path.join(
+                    output_dir,str(folder), "spam", str(nspam) + ".txt"
+                )
+                with open(path_body, "w", encoding= "utf-8") as f:
+                    try:
+                        f.write(fbody)
+                    except:
+                        pass
+                nspam += 1
 
 
 def build_sms_folder(csv_path: str, output_dir: str):
@@ -502,12 +546,12 @@ def build_sms_folder(csv_path: str, output_dir: str):
     for i in range(3):
         os.makedirs(os.path.join(output_dir, "sms" + str(i + 1), "ham"), exist_ok=True)
         os.makedirs(os.path.join(output_dir, "sms" + str(i + 1), "spam"), exist_ok=True)
-    file = pd.read_csv(csv_path)
+    file = pd.read_csv(csv_path, encoding="utf-8")
     for i, r in enumerate(file.iterrows()):
         label = r[1]["v1"]
         body: str = r[1]["v2"]
-        body = " ".join(body.split())
-        if len(body) > 10:
+        body, approve = text_curate(body)
+        if approve:
             if label == "ham":
                 folder = int(i % 3)
                 path_body = os.path.join(
@@ -520,7 +564,7 @@ def build_sms_folder(csv_path: str, output_dir: str):
                     output_dir, "sms" + str(folder + 1), "spam", str(nspam) + ".txt"
                 )
                 nspam += 1
-            with open(path_body, "w") as f:
+            with open(path_body, "w", encoding= "utf-8") as f:
                 try:
                     f.write(body)
                 except:
@@ -563,7 +607,7 @@ class tokenDataset(Dataset):
         transform=None,
         tokenized: bool = False,
     ):
-        self.img_csv = pd.read_csv(filescsv)
+        self.img_csv = pd.read_csv(filescsv, encoding="utf-8")
         self.transform = transform
         self.max_len = max_tokens
         self.masking = masking
@@ -634,14 +678,14 @@ class hugFaceDataset(Dataset):
         masking: bool = False,
         pretrained: bool = False,
     ):
-        self.text_csv = pd.read_csv(filecsv)
+        self.text_csv = pd.read_csv(filecsv, encoding="utf-8")
         if pretrained:
             self.tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
         else:
             self.tokenizer = RobertaTokenizer(vocab, merges)
         self.max_length = max_length
         self.masking = masking
-        with open(vocab, "r") as openfile:
+        with open(vocab, "r", encoding= "utf-8") as openfile:
             self.dictionary = json.load(openfile)
         self.bowsize = len(self.dictionary)
 
@@ -726,7 +770,7 @@ class tokenDatasetX(Dataset):
             text = f.read()
         if os.path.exists(self.output_paths[index]) is False:
             tokens = bpeTokenizer_forward(text[:2500], self.size, self.bow, self.rules)
-            with open(self.output_paths[index], "w") as g:
+            with open(self.output_paths[index], "w", encoding= "utf-8") as g:
                 for j in range(self.size):
                     g.write(str(tokens[j]) + " ")
             return tokens

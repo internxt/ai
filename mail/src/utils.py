@@ -365,9 +365,14 @@ def build_csv(folderJsonpath: str, build: bool = True):
     SMSPATH = folders["SMSPATH"]
     GPTFOLDER = folders["GPTFOLDER"]
     if build is True:
+        print("*" * 20 + "\n" + "ENRON" + "\n" + "*" * 20)
+        try:
+            building_enron(ENRONPATH)
+        except Exception as e:
+            print("ENRON failed: " + str(e))
         print("*" * 20 + "\n" + "TREC2007" + "\n" + "*" * 20)
         try:
-            buildin_trec_folders(TRECCSVPATH, TRECFOLDER)
+            building_trec_folders(TRECCSVPATH, TRECFOLDER)
         except Exception as e:
             print("TREC2007 failed: " + str(e))
         print("*" * 20 + "\n" + "SED" + "\n" + "*" * 20)
@@ -407,7 +412,7 @@ def build_csv(folderJsonpath: str, build: bool = True):
             print("Telegram failed: " + str(e))
         print("*" * 20 + "\n" + "SMS" + "\n" + "*" * 20)
         try:
-            build_sms_folder(SMSPATH, SMSPATH)
+            build_sms_folder(SMSPATH, SMSFOLDER)
         except Exception as e:
             print("SMS failed: " + str(e))
 
@@ -464,13 +469,17 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(GPTFOLDER, "gpt8", "ham"), "ham"],
         [os.path.join(GPTFOLDER, "gpt9", "spam"), "spam"],
         [os.path.join(GPTFOLDER, "gpt9", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron9", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron9", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron11", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron11", "spam"), "spam"],
     ]
 
     dirs_validation = [
-        [os.path.join(ENRONPATH, "enron1", "spam"), "spam"],
-        [os.path.join(ENRONPATH, "enron1", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron3", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron3", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron12", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron12", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron8", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron8", "spam"), "spam"],
         [os.path.join(TELEGRAMFOLDER, "telegram6", "ham"), "ham"],
         [os.path.join(TELEGRAMFOLDER, "telegram6", "spam"), "spam"],
         [os.path.join(PHISHINGFOLDER, "phishing3", "ham"), "ham"],
@@ -491,8 +500,8 @@ def build_csv(folderJsonpath: str, build: bool = True):
     ]
 
     dirs_test = [
-        [os.path.join(ENRONPATH, "enron2", "spam"), "spam"],
-        [os.path.join(ENRONPATH, "enron2", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron7", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron7", "ham"), "ham"],
         [os.path.join(TELEGRAMFOLDER, "telegram5", "ham"), "ham"],
         [os.path.join(TELEGRAMFOLDER, "telegram5", "spam"), "spam"],
         [os.path.join(HUNTERFOLDER, "hunter6", "spam"), "spam"],
@@ -502,8 +511,8 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(TRECFOLDER, "body", "1", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "4", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "4", "spam"), "spam"],
-        [os.path.join(ENRONPATH, "enron4", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron4", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron10", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron10", "spam"), "spam"],
     ]
 
     building_csv(dirs_train, OUTPUTTRAIN)

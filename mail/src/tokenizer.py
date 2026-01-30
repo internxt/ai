@@ -1,10 +1,13 @@
 import numpy as np
 from collections import Counter
 import string
+import regex
 from tqdm import trange
 from tokenizers import ByteLevelBPETokenizer
 from .constants import PUNCTUATION
 
+def is_emoji(s):
+    return bool(regex.fullmatch(r'\p{Emoji}+', s))
 
 def remove_control_chars(stri: str) -> str:
     """Removes non printable strings
@@ -15,7 +18,7 @@ def remove_control_chars(stri: str) -> str:
     Returns:
         str: modified string
     """
-    return "".join(cha for cha in stri if cha in string.printable)
+    return"".join(cha for cha in stri if ord(cha) >= 128 or cha in string.printable)
 
 
 def normalize(text: str) -> list:
@@ -29,9 +32,9 @@ def normalize(text: str) -> list:
         list: list of words
     """
     text = remove_control_chars(text)
+    
     text = text.lower()
-    text = text.replace("\n", "")
-    text = text.replace("\\", "")
+    text = text.replace("\n", " ")
     text = text.replace("\"", "")
     for i in range(10):
         text = text.replace(str(i), " " + str(i) + " ")
@@ -79,7 +82,11 @@ def bpeTokenizer_train(text: str, breaks: int = 25) -> list:
     """
     text_list = normalize(text)
     broken_words = [list(word) + ["</w>"] for word in text_list]
+    for i ,_ in enumerate(broken_words):
+        if is_emoji(broken_words[i]):
+            broken_words[i] = "<emoji>"
     full_words = []
+    
     for bword in broken_words:
         full_words += bword
     vocabulary = list(set(full_words))
@@ -118,6 +125,10 @@ def bpeTokenizer_forward(text: str, max_len: int, vocab: dict, rules: list) -> l
     """
     text_list = normalize(text)
     broken_words = [list(word) + ["</w>"] for word in text_list]
+    for i ,_ in enumerate(broken_words):
+        if is_emoji(broken_words[i]):
+            broken_words[i] = "<emoji>"
+    full_words = []
     full_words = []
     for bword in broken_words:
         full_words += bword
