@@ -42,46 +42,31 @@ void replaceAB(string &text, const string& A, const string& B) {
 }
 
 
-map<string,int> vocabRead(string parse){
+map<string,int> vocabRead(vector<string> parse, int vocabSize){
     map<string,int> output;
-    size_t pos = 0;
-    while((pos = parse.find("\n",pos)) != string::npos){
-        size_t pos2 = parse.find("\n",pos+1);
-        string s = parse.substr(pos,pos2-pos);
-        size_t tpos = s.find(": ");
+    for(int i = 0; i < vocabSize; i++){
+        string aux = parse[i];
+        size_t tpos = aux.find(" ");
         if (tpos != string::npos) {
-            string key = s.substr(0, tpos);
-            string value = s.substr(tpos + 1);
-            replaceAB(key," ","");
-            replaceAB(key,"\n","");
-            replaceAB(value," ","");
-            replaceAB(value,",","");
-            replaceAB(value,"\n","");
+            string value = aux.substr(0, tpos);
+            string key = aux.substr(tpos + 1);
             output[key] = stoi(value);
         }
-        pos = pos+1;
     }
     return output;
 }
 
 
-vector<pair<string,string>> mergesRead(string parse){
+vector<pair<string,string>> mergesRead(vector<string> parse, int mergeSize){
     vector<pair<string,string>>  output;
-    size_t pos = 0;
-    while((pos = parse.find("\n",pos)) != string::npos){
-        size_t pos2 = parse.find("\n",pos+1);
-        string s = parse.substr(pos,pos2-pos);
-        size_t tpos = s.find(" ");
+    for(int i = 0; i < mergeSize; i++){
+        string aux = parse[i];
+        size_t tpos = aux.find(" ");
         if (tpos != string::npos) {
-            string v1 = s.substr(0, tpos);
-            string v2 = s.substr(tpos + 1);
-            replaceAB(v1," ","");
-            replaceAB(v1,"\n","");
-            replaceAB(v2," ","");
-            replaceAB(v2,"\n","");
+            string v1 = aux.substr(0, tpos);
+            string v2 = aux.substr(tpos + 1);
             output.push_back({v1,v2});
         }
-        pos = pos+1;
     }
     return output;
 }   
@@ -192,9 +177,9 @@ void assignTokens(vector<int> &output,  vector<float> &mask, map<string,int> voc
 }
 
 
-void bpeTokenizer(vector<int> &output, vector<float> &mask, string text, string vocabPath, string mergesPath, int finalSize){
-    map<string,int> vocabulary = vocabRead(vocabPath);
-    vector<pair<string,string>> merges = mergesRead(mergesPath);
+void bpeTokenizer(vector<int> &output, vector<float> &mask, string text, vector<string> vocabRaw, vector<string> mergesRaw, int finalSize, int vocabSize, int mergeSize){
+    map<string,int> vocabulary = vocabRead(vocabRaw, vocabSize);
+    vector<pair<string,string>> merges = mergesRead(mergesRaw, mergeSize);
     int nrules = merges.size();
     normalize(text);
     vector<string> words = breakWordSentence(text);
@@ -207,12 +192,22 @@ void bpeTokenizer(vector<int> &output, vector<float> &mask, string text, string 
     assignTokens(output, mask, vocabulary, words, finalSize);
 }
 
+
 extern "C" {
+
 EMSCRIPTEN_KEEPALIVE 
-void tokenizer(int* tokens, float* mask, char* texto, char* vocabPath, char* mergePath, int finalsize){
+void tokenizer(int* tokens, float* mask, char* texto, char** vocab, char** merge, int finalSize, int vocabSize, int mergeSize){
         vector<int> tokenscpp;
         vector<float> maskcpp;
-        bpeTokenizer(tokenscpp, maskcpp, texto, vocabPath, mergePath, finalsize);
+        vector<string> vocabRaw;
+        vector<string> mergeRaw;
+        for(int k=0; k< mergeSize; k++){
+            mergeRaw.push_back(string(merge[k]));
+        }
+        for(int j=0; j< vocabSize; j++){
+            vocabRaw.push_back(string(vocab[j]));
+        }
+        bpeTokenizer(tokenscpp, maskcpp, texto, vocabRaw, mergeRaw, finalSize, vocabSize, mergeSize);
         for(int i=0; i< tokenscpp.size(); i++){
             tokens[i] = tokenscpp[i];
             mask[i] = maskcpp[i];
