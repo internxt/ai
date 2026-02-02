@@ -80,8 +80,9 @@ async function m2str(path) {
 function runTokenizer(text) {
   
   const vocabPtr = vstr.map(str => {
-    const ptr = Module._malloc(str.length + 1);
-    Module.stringToUTF8(str, ptr, str.length + 1);
+    const utf8Length = lengthBytesUTF8(str);
+    const ptr = Module._malloc(utf8Length + 1);
+    Module.stringToUTF8(str, ptr, utf8Length+ 1);
     return ptr;
   });
   const vPtr = Module._malloc(vstr.length * 4);
@@ -90,8 +91,9 @@ function runTokenizer(text) {
     });
 
   const mergePtr = mstr.map(str => {
-    const ptr = Module._malloc(str.length + 1);
-    Module.stringToUTF8(str, ptr, str.length + 1);
+    const utf8Length = lengthBytesUTF8(str);
+    const ptr = Module._malloc(utf8Length + 1);
+    Module.stringToUTF8(str, ptr, utf8Length + 1);
     return ptr;
   });
   const mPtr = Module._malloc(mstr.length * 4);
