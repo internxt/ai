@@ -41,7 +41,9 @@ class relevancies(nn.Module):
         """
         x = self.weights(x.transpose(1,2))
         x = to.sum(x**2,dim=1)
-        return  to.exp(m)* (1-to.exp(-x))
+        x = (1-to.exp(-x))
+        x = to.exp(m) * (1-to.exp(-x))
+        return x
 
 
 class languageEmbedding(nn.Module):
@@ -246,7 +248,9 @@ class spamDetectorNaiveFeatures(spamDetectorNaive):
         for layer in self.layers:
             x = layer(x, a) *y
         x = self.classifier(x) 
-        return x , y[:,:,0]
+        y = y[:,:,0]
+        y = (y-to.min(y))/(to.max(y)-to.min(y))
+        return x , y
 
 
 class preTransformer(nn.Module):

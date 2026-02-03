@@ -2,11 +2,11 @@ let sessionFullen = null;
 let sessionFulles = null;
 let mergesPath  = "./vocab/merges_wikimix_12k_en.txt";
 let vocabPath   = "./vocab/vocab_wikimix_12k_en.json";
-let modelPathen = "./onnx/mail_020226_01.onnx" 
+let modelPathen = "./onnx/mail_030226_01.onnx" 
 let modelPathes = "./onnx/mail_270126_01.onnx" 
 const toggle = document.getElementById('toggle');
 
-const LENTOKENS = 256;
+const LENTOKENS = 128;
 const finalVocab = await loadVocab(vocabPath);
 const vstr = await v2str(vocabPath);
 console.log("cpp input:", vstr);
