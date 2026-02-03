@@ -3,6 +3,7 @@ from pydantic import BaseModel
 class hugface(BaseModel):
     pretrain: bool
 
+
 class pretraintic(BaseModel):
     csv_train: str
     csv_val: str
@@ -60,3 +61,13 @@ class configall(BaseModel):
     training: traintic
     testing: testic
     exporting: exportic
+
+
+class LIMEpy(BaseModel):
+    device: str
+    length: int
+    nsamples: int = 40
+    nclasses: int = 2
+    tolerance: float = 1e-5
+    niterations: int = 40
+    lr: float = 1e-2
