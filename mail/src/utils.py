@@ -364,6 +364,7 @@ def build_csv(folderJsonpath: str, build: bool = True):
     SMSFOLDER = folders["SMSFOLDER"]
     SMSPATH = folders["SMSPATH"]
     GPTFOLDER = folders["GPTFOLDER"]
+    METAFOLDER = folders["METAFOLDER"]
     if build is True:
         print("*" * 20 + "\n" + "ENRON" + "\n" + "*" * 20)
         try:
@@ -473,9 +474,49 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(ENRONPATH, "enron9", "ham"), "ham"],
         [os.path.join(ENRONPATH, "enron11", "ham"), "ham"],
         [os.path.join(ENRONPATH, "enron11", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta1_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta1_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta1_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta1_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta2_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta2_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta2_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta2_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta3_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta3_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta6_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta6_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta6_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta6_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta7_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta7_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta7_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta7_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta8_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta8_en", "ham"), "ham"]
     ]
 
     dirs_validation = [
+        [os.path.join(METAFOLDER, "meta3_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta3_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta4_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta4_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta4_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta4_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta5_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta5_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta5_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta5_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta8_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta8_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta9_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta9_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta9_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta9_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta10_es", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta10_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta10_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta10_en", "ham"), "ham"],
         [os.path.join(ENRONPATH, "enron12", "spam"), "spam"],
         [os.path.join(ENRONPATH, "enron12", "ham"), "ham"],
         [os.path.join(ENRONPATH, "enron8", "ham"), "ham"],

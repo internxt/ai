@@ -247,7 +247,7 @@ class spamDetectorNaiveFeatures(spamDetectorNaive):
         x = x* y
         for layer in self.layers:
             x = layer(x, a) *y
-        x = self.classifier(x) 
+        x = self.classifier(x)
         y = y[:,:,0]
         y = (y-to.min(y))/(to.max(y)-to.min(y))
         return x , y

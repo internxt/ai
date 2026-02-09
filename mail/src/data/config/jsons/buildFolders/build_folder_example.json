@@ -27,5 +27,6 @@
     ],
     "SMSFOLDER"         : "/home/ubuntu/spamOrHam/sms",
     "SMSPATH"           : "/home/ubuntu/spamOrHam/sms/spam.csv",
-    "GPTFOLDER"       :  "/home/ubuntu/spamOrHam/GPT"
+    "GPTFOLDER"       :  "/home/ubuntu/spamOrHam/GPT",
+    "METAFOLDER" :  "/home/ubuntu/spamOrHam/META"
 }

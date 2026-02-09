@@ -46,6 +46,11 @@ class exportic(BaseModel):
     name: str = "prueba"
 
 
+class quantizetic(BaseModel):
+    apply : bool = False
+    mode: str = "static" # static, dynamic
+
+
 class configall(BaseModel):
     bowpath: str
     bowrules: str
@@ -56,6 +61,7 @@ class configall(BaseModel):
     device: str = "cuda"
     pos_encoding: str = "cos"  # cos, abs, rope, alibi
     mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm"
+    quantize: quantizetic
     huggingface: hugface
     pretraining: pretraintic
     training: traintic

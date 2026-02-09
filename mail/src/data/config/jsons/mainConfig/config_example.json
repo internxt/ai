@@ -8,6 +8,10 @@
     "mode": "spam_nav",
     "pos_encoding": "abs",
     "device": "cuda",
+    "quantize" :{
+        "apply" : "True",
+        "mode" : "static"
+    },
     "huggingface": {
         "pretrain": "False"
     },
@@ -46,7 +50,7 @@
     "exporting": {
         "checkpoint": "/path/to/your/prueba.pt",
         "ouputonnx": "/dir/where/onnx/is/saved",
-        "opset": 20,
+        "opset": 18,
         "name": "pruebaonnx"   
     }
 }
