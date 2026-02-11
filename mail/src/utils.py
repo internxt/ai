@@ -365,6 +365,8 @@ def build_csv(folderJsonpath: str, build: bool = True):
     SMSPATH = folders["SMSPATH"]
     GPTFOLDER = folders["GPTFOLDER"]
     METAFOLDER = folders["METAFOLDER"]
+    ESPATH =  folders["ESPATH"]
+    ESFOLDER = folders["ESFOLDER"]
     if build is True:
         print("*" * 20 + "\n" + "ENRON" + "\n" + "*" * 20)
         try:
@@ -416,6 +418,11 @@ def build_csv(folderJsonpath: str, build: bool = True):
             build_sms_folder(SMSPATH, SMSFOLDER)
         except Exception as e:
             print("SMS failed: " + str(e))
+        print("*" * 20 + "\n" + "ES" + "\n" + "*" * 20)
+        try:
+            build_spanish_folder(ESPATH,ESFOLDER)
+        except Exception as e:
+            print("ES failed: " + str(e))
 
     dirs_train = [
         [os.path.join(SEDFOLDER, "sed1", "ham"), "ham"],
@@ -493,28 +500,29 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(METAFOLDER, "meta7_es", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta7_es", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta8_en", "spam"), "spam"],
-        [os.path.join(METAFOLDER, "meta8_en", "ham"), "ham"]
-    ]
-
-    dirs_validation = [
+        [os.path.join(METAFOLDER, "meta8_en", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta3_es", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta3_es", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta4_es", "ham"), "ham"],
-        [os.path.join(METAFOLDER, "meta4_es", "spam"), "spam"],
-        [os.path.join(METAFOLDER, "meta4_en", "spam"), "spam"],
-        [os.path.join(METAFOLDER, "meta4_en", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta5_es", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta5_es", "spam"), "spam"],
-        [os.path.join(METAFOLDER, "meta5_en", "spam"), "spam"],
-        [os.path.join(METAFOLDER, "meta5_en", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta8_es", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta8_es", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta9_es", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta9_es", "spam"), "spam"],
-        [os.path.join(METAFOLDER, "meta9_en", "spam"), "spam"],
-        [os.path.join(METAFOLDER, "meta9_en", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta10_es", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta10_es", "spam"), "spam"],
+    ]
+
+    dirs_validation = [
+
+        [os.path.join(METAFOLDER, "meta4_es", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta4_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta4_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta5_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta5_en", "ham"), "ham"],
+        [os.path.join(METAFOLDER, "meta9_en", "spam"), "spam"],
+        [os.path.join(METAFOLDER, "meta9_en", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta10_en", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta10_en", "ham"), "ham"],
         [os.path.join(ENRONPATH, "enron12", "spam"), "spam"],
@@ -538,9 +546,15 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(TRECFOLDER, "body", "3", "ham"), "ham"],
         [os.path.join(SMSFOLDER, "sms3", "ham"), "ham"],
         [os.path.join(SMSFOLDER, "sms3", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es1", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es1", "ham"), "ham"],
+        [os.path.join(ESFOLDER, "es2", "ham"), "ham"],
     ]
 
     dirs_test = [
+        [os.path.join(ESFOLDER, "es2", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es3", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es3", "ham"), "ham"],
         [os.path.join(ENRONPATH, "enron7", "spam"), "spam"],
         [os.path.join(ENRONPATH, "enron7", "ham"), "ham"],
         [os.path.join(TELEGRAMFOLDER, "telegram5", "ham"), "ham"],

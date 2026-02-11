@@ -571,6 +571,45 @@ def build_sms_folder(csv_path: str, output_dir: str):
                     pass
 
 
+def build_spanish_folder(csv_path: str, output_dir: str):
+    """Breaking down the sms spam dataset. The dataset is:
+    https://www.kaggle.com/datasets/alexandercarreo/es-spamham-dataset-para-deteccin-de-spam/data
+
+    Args:
+        csv_path (str): path to the csv
+        output_dir (str): folder where the folder-tree will be branched
+    """
+    nspam = 0
+    nham = 0
+
+    for i in range(3):
+        os.makedirs(os.path.join(output_dir, "es" + str(i + 1), "ham"), exist_ok=True)
+        os.makedirs(os.path.join(output_dir, "es" + str(i + 1), "spam"), exist_ok=True)
+    file = pd.read_csv(csv_path, encoding="utf-8")
+    for i, r in enumerate(file.iterrows()):
+        label = r[1]["tipo"]
+        body: str = r[1]["texto"]
+        body, approve = text_curate(body)
+        if approve:
+            if label == "ham":
+                folder = int(i % 3)
+                path_body = os.path.join(
+                    output_dir, "es" + str(folder + 1), "ham", str(nham) + ".txt"
+                )
+                nham += 1
+            else:
+                folder = int(i % 3)
+                path_body = os.path.join(
+                    output_dir, "es" + str(folder + 1), "spam", str(nspam) + ".txt"
+                )
+                nspam += 1
+            with open(path_body, "w", encoding= "utf-8") as f:
+                try:
+                    f.write(body)
+                except:
+                    pass
+
+
 def building_csv(folders_paths: list, output_dir: str) -> list:
     """Creates a csv where each instance is a 2-tuple [mail_path,label]
     We recommended to download the enron dataset as initial dataset:

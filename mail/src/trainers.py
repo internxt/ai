@@ -24,6 +24,7 @@ def model_epoch(
     optimizer: to.optim.Optimizer = None,
     schedule: SequentialLR = None,
     mode: str = "spam_nav",
+    bits16 : bool = False
 ):
     """A model epoch iteration might be for training or testing epochs
 
@@ -48,6 +49,8 @@ def model_epoch(
             label = data["label"].to(device)
         if train:
             optimizer.zero_grad()
+        if bits16:  
+            attention = attention.half()
         pred_label = model(tokens, attention)
         loss = loss_fun(pred_label, 1 * label)
         [acc, rec, pre, fsc] = batch_scores(pred_label, label)
@@ -214,52 +217,58 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     if ng==0:
         ng = 1
     model.to(device)
+    if tt.testing.bits16 is True:
+        model = model.half()
     bow = loadJSON(tt.bowpath)
     if tt.mode != "huggingface":
         with open(tt.bowrules,"r") as f:
             rules = f.read()
             rules = rules.split("\n")[:-1]
-    os.makedirs("data/pt_models", exist_ok=True)
-    if tt.mode != "huggingface":
-        test_dataset = tokenDataset(
-            tt.testing.csv_test,
-            bow,
-            rules,
-            tt.length,
-            tokenized=eval(tt.testing.tokenized),
+    for textfile in tt.testing.csv_test:
+        print("*"*20)
+        print("Testing file: ", textfile)
+        print("*"*20)
+        if tt.mode != "huggingface":
+            test_dataset = tokenDataset(
+                textfile,
+                bow,
+                rules,
+                tt.length,
+                tokenized=tt.testing.tokenized,
+            )
+        else:
+            test_dataset = hugFaceDataset(
+                textfile,
+                tt.length,
+                tt.bowpath,
+                tt.bowrules,
+                tt.huggingface.pretrain,
+            )
+        test_dataloader = DataLoader(
+            test_dataset,
+            batch_size=ng * tt.testing.batch_size,
+            pin_memory=True,
+            num_workers=ng * tt.testing.numworkers,
         )
-    else:
-        test_dataset = hugFaceDataset(
-            tt.testing.csv_test,
-            tt.length,
-            tt.bowpath,
-            tt.bowrules,
-            tt.huggingface.pretrain,
-        )
-    test_dataloader = DataLoader(
-        test_dataset,
-        batch_size=ng * tt.testing.batch_size,
-        pin_memory=True,
-        num_workers=ng * tt.testing.numworkers,
-    )
-    nvloader = len(test_dataloader)
-    if tt.mode != "spam_nav":
-        loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
-    else:
-        loss_fun = CELpen(model)
-    with to.no_grad():
-        vscores = to.zeros([5, 2]).to(device)
-        model_epoch(
-            model,
-            loss_fun,
-            test_dataloader,
-            nvloader,
-            vscores,
-            False,
-            device,
-            mode=tt.mode,
-        )
-        report_stats(0, vscores)
+        nvloader = len(test_dataloader)
+        if tt.mode != "spam_nav":
+            loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
+        else:
+            loss_fun = CELpen(model)
+        with to.no_grad():
+            vscores = to.zeros([5, 2]).to(device)
+            model_epoch(
+                model,
+                loss_fun,
+                test_dataloader,
+                nvloader,
+                vscores,
+                False,
+                device,
+                mode = tt.mode,
+                bits16 = tt.testing.bits16
+            )
+            report_stats(0, vscores)
 
 
 def pretrain_encoder(model: nn.Module, tc: configall, ng: int, device: str):

@@ -1,6 +1,6 @@
 {
     "bowpath":   "/path/to/your/bow.json",
-    "bowrules":  "/path/to/your/bow/rules.json",
+    "bowrules":  "/path/to/your/bow/rules.txt",
     "nlayers": 1,
     "hidden_dim": 32,
     "number_heads": 2,
@@ -10,7 +10,8 @@
     "device": "cuda",
     "quantize" :{
         "apply" : "True",
-        "mode" : "static"
+        "mode" : "static",
+        "setup": "fx"
     },
     "huggingface": {
         "pretrain": "False"
@@ -41,16 +42,21 @@
         "precheckpoint": "/path/to/your/preprueba.pt"
     },
     "testing": {
-        "csv_test":  "/path/to/your/testing.csv",
+        "csv_test":  [
+            "/path/to/your/testing.csv",
+            "/path/to/your/testing2.csv"
+        ],
         "numworkers": 8,
         "batch_size": 40,
         "tokenized": "True",
-        "checkpoint":  "/path/to/your/prueba.pt"
+        "checkpoint":  "/path/to/your/prueba.pt",
+        "bits16": "False"
     },
     "exporting": {
         "checkpoint": "/path/to/your/prueba.pt",
         "ouputonnx": "/dir/where/onnx/is/saved",
         "opset": 18,
-        "name": "pruebaonnx"   
+        "name": "pruebaonnx",
+        "bits16": "False"
     }
 }
