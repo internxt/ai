@@ -32,23 +32,25 @@ class traintic(BaseModel):
 
 
 class testic(BaseModel):
-    csv_test: str
+    csv_test: list
     numworkers: int = 4
     batch_size: int
     tokenized: str = True
     checkpoint: str
-
+    bits16: bool
 
 class exportic(BaseModel):
     checkpoint: str = ""
     ouputonnx: str
     opset: int
     name: str = "prueba"
+    bits16 : bool
 
 
 class quantizetic(BaseModel):
     apply : bool = False
     mode: str = "static" # static, dynamic
+    setup: str = "eager" # eager, fx
 
 
 class configall(BaseModel):
