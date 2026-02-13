@@ -610,14 +610,11 @@ def build_spanish_folder(csv_path: str, output_dir: str):
                     pass
 
 
-def building_csv(folders_paths: list, output_dir: str) -> list:
+def building_csv(folders_paths: list) -> list:
     """Creates a csv where each instance is a 2-tuple [mail_path,label]
-    We recommended to download the enron dataset as initial dataset:
-    https://www2.aueb.gr/users/ion/data/enron-spam/
 
     Args:
         folders_paths (list): 2-tuple list [folder_with_mails,label]
-        output_dir (str): folder where the training csv is going to be placed
 
     Returns:
         list: 2-tuple list [mail_path,label]
@@ -630,9 +627,9 @@ def building_csv(folders_paths: list, output_dir: str) -> list:
             output += paths
         except:
             pass
-    pd.DataFrame(output, columns=["path", "label"]).sample(frac=1).to_csv(
-        output_dir, index=False
-    )
+    all_data = pd.DataFrame(output, columns=["path", "label"]).sample(frac=1)
+    return all_data
+
 
 
 class tokenDataset(Dataset):

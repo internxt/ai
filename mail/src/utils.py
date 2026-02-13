@@ -424,7 +424,7 @@ def build_csv(folderJsonpath: str, build: bool = True):
         except Exception as e:
             print("ES failed: " + str(e))
 
-    dirs_train = [
+    dirs = [
         [os.path.join(SEDFOLDER, "sed1", "ham"), "ham"],
         [os.path.join(SEDFOLDER, "sed2", "ham"), "ham"],
         [os.path.join(SEDFOLDER, "sed3", "ham"), "ham"],
@@ -432,21 +432,31 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(SEDFOLDER, "sed2", "spam"), "spam"],
         [os.path.join(SEDFOLDER, "sed3", "spam"), "spam"],
         [os.path.join(ASSINFOLDER, "assin1", "spam"), "spam"],
-        [os.path.join(ASSINFOLDER, "assin2", "spam"), "spam"],
         [os.path.join(ASSINFOLDER, "assin1", "ham"), "ham"],
+        [os.path.join(ASSINFOLDER, "assin2", "spam"), "spam"],
         [os.path.join(ASSINFOLDER, "assin2", "ham"), "ham"],
+        [os.path.join(ASSINFOLDER, "assin3", "ham"), "ham"],
+        [os.path.join(ASSINFOLDER, "assin3", "spam"), "spam"],
         [os.path.join(LINGFOLDER, "ling1", "spam"), "spam"],
         [os.path.join(LINGFOLDER, "ling2", "spam"), "spam"],
+        [os.path.join(LINGFOLDER, "ling2", "ham"), "ham"],
+        [os.path.join(LINGFOLDER, "ling1", "ham"), "ham"],
+        [os.path.join(LINGFOLDER, "ling3", "ham"), "ham"],
+        [os.path.join(LINGFOLDER, "ling3", "spam"), "spam"],
         [os.path.join(HUNTERFOLDER, "hunter1", "spam"), "spam"],
         [os.path.join(HUNTERFOLDER, "hunter2", "spam"), "spam"],
         [os.path.join(HUNTERFOLDER, "hunter3", "spam"), "spam"],
         [os.path.join(HUNTERFOLDER, "hunter4", "spam"), "spam"],
+        [os.path.join(HUNTERFOLDER, "hunter5", "spam"), "spam"],
+        [os.path.join(HUNTERFOLDER, "hunter6", "spam"), "spam"],
         [os.path.join(UTKMLFOLDER, "utkml_train", "spam"), "spam"],
         [os.path.join(UTKMLFOLDER, "utkml_train", "ham"), "ham"],
         [os.path.join(PHISHINGFOLDER, "phishing1", "ham"), "ham"],
         [os.path.join(PHISHINGFOLDER, "phishing1", "spam"), "spam"],
         [os.path.join(PHISHINGFOLDER, "phishing2", "ham"), "ham"],
         [os.path.join(PHISHINGFOLDER, "phishing2", "spam"), "spam"],
+        [os.path.join(PHISHINGFOLDER, "phishing3", "ham"), "ham"],
+        [os.path.join(PHISHINGFOLDER, "phishing3", "spam"), "spam"],
         [os.path.join(TELEGRAMFOLDER, "telegram1", "ham"), "ham"],
         [os.path.join(TELEGRAMFOLDER, "telegram1", "spam"), "spam"],
         [os.path.join(TELEGRAMFOLDER, "telegram2", "ham"), "ham"],
@@ -455,10 +465,16 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(TELEGRAMFOLDER, "telegram3", "spam"), "spam"],
         [os.path.join(TELEGRAMFOLDER, "telegram4", "ham"), "ham"],
         [os.path.join(TELEGRAMFOLDER, "telegram4", "spam"), "spam"],
+        [os.path.join(TELEGRAMFOLDER, "telegram5", "ham"), "ham"],
+        [os.path.join(TELEGRAMFOLDER, "telegram5", "spam"), "spam"],
+        [os.path.join(TELEGRAMFOLDER, "telegram6", "ham"), "ham"],
+        [os.path.join(TELEGRAMFOLDER, "telegram6", "spam"), "spam"],
         [os.path.join(SMSFOLDER, "sms1", "ham"), "ham"],
         [os.path.join(SMSFOLDER, "sms1", "spam"), "spam"],
         [os.path.join(SMSFOLDER, "sms2", "ham"), "ham"],
         [os.path.join(SMSFOLDER, "sms2", "spam"), "spam"],
+        [os.path.join(SMSFOLDER, "sms3", "ham"), "ham"],
+        [os.path.join(SMSFOLDER, "sms3", "spam"), "spam"],
         [os.path.join(GPTFOLDER, "gpt1", "ham"), "ham"],
         [os.path.join(GPTFOLDER, "gpt1", "spam"), "spam"],
         [os.path.join(GPTFOLDER, "gpt2", "ham"), "ham"],
@@ -477,6 +493,14 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(GPTFOLDER, "gpt8", "ham"), "ham"],
         [os.path.join(GPTFOLDER, "gpt9", "spam"), "spam"],
         [os.path.join(GPTFOLDER, "gpt9", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron10", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron10", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron7", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron7", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron12", "spam"), "spam"],
+        [os.path.join(ENRONPATH, "enron12", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron8", "ham"), "ham"],
+        [os.path.join(ENRONPATH, "enron8", "spam"), "spam"],
         [os.path.join(ENRONPATH, "enron9", "spam"), "spam"],
         [os.path.join(ENRONPATH, "enron9", "ham"), "ham"],
         [os.path.join(ENRONPATH, "enron11", "ham"), "ham"],
@@ -512,10 +536,6 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(METAFOLDER, "meta9_es", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta10_es", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta10_es", "spam"), "spam"],
-    ]
-
-    dirs_validation = [
-
         [os.path.join(METAFOLDER, "meta4_es", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta4_en", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta4_en", "ham"), "ham"],
@@ -525,54 +545,57 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(METAFOLDER, "meta9_en", "ham"), "ham"],
         [os.path.join(METAFOLDER, "meta10_en", "spam"), "spam"],
         [os.path.join(METAFOLDER, "meta10_en", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron12", "spam"), "spam"],
-        [os.path.join(ENRONPATH, "enron12", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron8", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron8", "spam"), "spam"],
-        [os.path.join(TELEGRAMFOLDER, "telegram6", "ham"), "ham"],
-        [os.path.join(TELEGRAMFOLDER, "telegram6", "spam"), "spam"],
-        [os.path.join(PHISHINGFOLDER, "phishing3", "ham"), "ham"],
-        [os.path.join(PHISHINGFOLDER, "phishing3", "spam"), "spam"],
-        [os.path.join(HUNTERFOLDER, "hunter5", "spam"), "spam"],
-        [os.path.join(LINGFOLDER, "ling2", "ham"), "ham"],
-        [os.path.join(LINGFOLDER, "ling1", "ham"), "ham"],
-        [os.path.join(ASSINFOLDER, "assin3", "ham"), "ham"],
-        [os.path.join(ASSINFOLDER, "assin3", "spam"), "spam"],
         [os.path.join(TRECFOLDER, "body", "0", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "2", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "0", "spam"), "spam"],
         [os.path.join(TRECFOLDER, "body", "2", "spam"), "spam"],
         [os.path.join(TRECFOLDER, "body", "3", "spam"), "spam"],
         [os.path.join(TRECFOLDER, "body", "3", "ham"), "ham"],
-        [os.path.join(SMSFOLDER, "sms3", "ham"), "ham"],
-        [os.path.join(SMSFOLDER, "sms3", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es1", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es1", "ham"), "ham"],
-        [os.path.join(ESFOLDER, "es2", "ham"), "ham"],
-    ]
-
-    dirs_test = [
-        [os.path.join(ESFOLDER, "es2", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es3", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es3", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron7", "spam"), "spam"],
-        [os.path.join(ENRONPATH, "enron7", "ham"), "ham"],
-        [os.path.join(TELEGRAMFOLDER, "telegram5", "ham"), "ham"],
-        [os.path.join(TELEGRAMFOLDER, "telegram5", "spam"), "spam"],
-        [os.path.join(HUNTERFOLDER, "hunter6", "spam"), "spam"],
-        [os.path.join(LINGFOLDER, "ling3", "ham"), "ham"],
-        [os.path.join(LINGFOLDER, "ling3", "spam"), "spam"],
         [os.path.join(TRECFOLDER, "body", "1", "spam"), "spam"],
         [os.path.join(TRECFOLDER, "body", "1", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "4", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "4", "spam"), "spam"],
-        [os.path.join(ENRONPATH, "enron10", "ham"), "ham"],
-        [os.path.join(ENRONPATH, "enron10", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es1", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es1", "ham"), "ham"],
+        [os.path.join(ESFOLDER, "es2", "ham"), "ham"],
+        [os.path.join(ESFOLDER, "es2", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es3", "spam"), "spam"],
+        [os.path.join(ESFOLDER, "es3", "ham"), "ham"],
     ]
 
-    building_csv(dirs_train, OUTPUTTRAIN)
-    building_csv(dirs_validation, OUTPUTVAL)
-    building_csv(dirs_test, OUTPUTTEST)
+    alli = building_csv(dirs)
+    spami = (alli[alli["label"] == "spam"]).sample(frac=1).reset_index().drop('index', axis=1)
+    hami = (alli[alli["label"] == "ham"]).sample(frac=1).reset_index().drop('index', axis=1)
+
+    nall = alli.shape[0]
+    nham = hami.shape[0]
+    nspam = spami.shape[0]
+
+    print("*"*20)
+    print("There are ", str(spami.shape[0]), "spam messages ("+ str(round(nspam/nall*100,4)) +"%" + " of all the dataset)")
+    print("There are ", str(hami.shape[0]), "ham messages ("+ str(round(nham/nall*100,4)) +"% "+ "of all the dataset)")
+
+    spamtrain = spami[:int(0.7*nspam)]
+    spamval = spami[int(0.7*nspam):int(0.85*nspam)]
+    spamtest = spami[int(0.85*nspam):]
+
+    hamtrain = hami[:int(0.7*nham)]
+    hamval = hami[int(0.7*nham):int(0.85*nham)]
+    hamtest = hami[int(0.85*nham):]
+
+    train_pd : pd.DataFrame = pd.concat([spamtrain,hamtrain]).sample(frac=1).reset_index().drop('index', axis=1)
+    validation_pd  : pd.DataFrame = pd.concat([spamval,hamval]).sample(frac=1).reset_index().drop('index', axis=1)
+    test_pd  : pd.DataFrame = pd.concat([spamtest, hamtest]).sample(frac=1).reset_index().drop('index', axis=1)
+    ntrain = train_pd.shape[0]
+    nval = validation_pd.shape[0]
+    ntest = test_pd.shape[0]
+    print("Train dataset has", str(train_pd.shape[0]), "instances ("+ str(round(ntrain/nall*100,4)) +"%" + " of all the dataset)")
+    print("Validation dataset has", str(validation_pd.shape[0]), "instances ("+ str(round(nval/nall*100,4)) +"%" + " of all the dataset)")
+    print("Test dataset has", str(test_pd.shape[0]), "instances ("+ str(round(ntest/nall*100,4)) +"%" + " of all the dataset)")
+    print("*"*20)
+    train_pd.to_csv(OUTPUTTRAIN,sep=",",index=False)
+    validation_pd.to_csv(OUTPUTVAL,sep=",",index=False)
+    test_pd.to_csv(OUTPUTTEST,sep=",",index=False)
 
 
 def loadJSON(jsonpath: str) -> dict:

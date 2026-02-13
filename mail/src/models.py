@@ -152,8 +152,10 @@ class spamClassifier(nn.Module):
             nn.Dropout(0.3),
             nn.Linear(model_dimension//2,model_dimension//4),
             nn.GELU(),
+            nn.Linear(model_dimension//4,model_dimension//8),
+            nn.GELU(),
             nn.Dropout(0.3),
-            nn.Linear(model_dimension//4, classes),
+            nn.Linear(model_dimension//8, classes),
         )
 
     def forward(self, x):
