@@ -1,6 +1,6 @@
 from src.models import spamDetectorNaive
 from src.pydanticmodels import LIMEpy
-from src.LIME import lime_bert
+from mail.src.paper.LIME import lime_bert
 from .mocks import *
 
 
