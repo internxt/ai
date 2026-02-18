@@ -5,6 +5,8 @@
     "hidden_dim": 32,
     "number_heads": 2,
     "length": 25,
+    "nclasses":  2,
+    "classlayers": 1,
     "mode": "spam_nav",
     "pos_encoding": "abs",
     "device": "cuda",

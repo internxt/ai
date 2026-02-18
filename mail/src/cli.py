@@ -99,7 +99,13 @@ def train(config: str):
     model = None
     if cf.mode == "spam":
         model = spamDetector(
-            cf.nlayers, cf.length, cf.hidden_dim, cf.number_heads, len(bo)
+            cf.nlayers, 
+            cf.length, 
+            cf.hidden_dim, 
+            cf.number_heads, 
+            len(bo), 
+            cf.classlayers, 
+            cf.nclasses
         )
     elif cf.mode == "spam_nav":
         model = spamDetectorNaive(
@@ -108,7 +114,8 @@ def train(config: str):
             cf.hidden_dim,
             cf.number_heads,
             cf.length,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "transformer":
@@ -118,7 +125,8 @@ def train(config: str):
             cf.hidden_dim,
             cf.number_heads,
             cf.length,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "hrm":
@@ -130,12 +138,13 @@ def train(config: str):
             cf.length,
             2,
             2,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(
-            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo), cf.huggingface.pretrain
+            cf.length, cf.nlayers, cf.nclasses, cf.hidden_dim, cf.number_heads, len(bo), cf.huggingface.pretrain
         )
     if len(cf.training.checkpoint) > 0:
         try:
@@ -223,7 +232,13 @@ def test(config: str):
     model = None
     if cf.mode == "spam":
         model = spamDetector(
-            cf.nlayers, cf.length, cf.hidden_dim, cf.number_heads, len(bo)
+            cf.nlayers, 
+            cf.length, 
+            cf.hidden_dim, 
+            cf.number_heads, 
+            len(bo),            
+            cf.classlayers,
+            cf.nclasses,
         )
     elif cf.mode == "spam_nav":
         model = spamDetectorNaive(
@@ -232,7 +247,8 @@ def test(config: str):
             cf.hidden_dim,
             cf.number_heads,
             cf.length,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "transformer":
@@ -242,7 +258,8 @@ def test(config: str):
             cf.hidden_dim,
             cf.number_heads,
             cf.length,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "hrm":
@@ -254,7 +271,8 @@ def test(config: str):
             cf.length,
             2,
             2,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "huggingface":
@@ -287,7 +305,8 @@ def exportONNX(config: str):
             cf.hidden_dim,
             cf.number_heads,
             cf.length,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "transformer":
@@ -297,7 +316,8 @@ def exportONNX(config: str):
             cf.hidden_dim,
             cf.number_heads,
             cf.length,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "hrm":
@@ -309,12 +329,13 @@ def exportONNX(config: str):
             cf.length,
             2,
             2,
-            2,
+            cf.classlayers,
+            cf.nclasses,
             cf.pos_encoding,
         )
     elif cf.mode == "huggingface":
         model = RobertaForSpamClassification(
-            cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo)
+            cf.length, cf.nlayers, cf.nclasses, cf.hidden_dim, cf.number_heads, len(bo)
         )
     try:
         model.load_state_dict(

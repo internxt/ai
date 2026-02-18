@@ -105,6 +105,17 @@ class tranEncoderx1(nn.Module):
         self.dropout1 = nn.Dropout(p=0.3)
         self.dropout2 = nn.Dropout(p=0.3)
 
+
+    def get_pre_attention(self,x: to.Tensor, a: to.Tensor):
+        preAtt = self.multihead.get_pre_attention(x , x, a)
+        return preAtt
+
+
+    def get_attention(self,x: to.Tensor, a: to.Tensor):
+        att = self.multihead.get_attention(x, x, a)
+        return att
+
+
     def forward(self, x: to.Tensor, a: to.Tensor):
         y = self.multihead(x, x, x, a)
         x = self.normAttention(self.dropout1(y) + x)
@@ -133,6 +144,18 @@ class tranDecoderx1(nn.Module):
         self.dropout2 = nn.Dropout(p=0.3)
         self.dropout3 = nn.Dropout(p=0.3)
 
+
+    def get_pre_attention(self, x: to.Tensor, y: to.Tensor, ax: to.Tensor, ay: to.Tensor):
+        preAtt = self.multihead.get_pre_attention(x , x, ax)
+        preAtt2 = self.multihead2.get_pre_attention(y , y, ay)
+        return [preAtt, preAtt2]
+
+
+    def get_attention(self, x: to.Tensor, y: to.Tensor, ax: to.Tensor, ay: to.Tensor):
+        att = self.multihead.get_attention(x , x, ax)
+        att2 = self.multihead2.get_attention(y , y, ay)
+        return [att, att2]
+
     def forward(self, x: to.Tensor, y: to.Tensor, ax: to.Tensor, ay: to.Tensor):
         w = self.multihead(x, x, x, ax)
         w = self.normAttention(self.dropout1(w) + x)
@@ -144,23 +167,22 @@ class tranDecoderx1(nn.Module):
 
 
 class spamClassifier(nn.Module):
-    def __init__(self, model_dimension: int, classes: int = 2):
+    def __init__(self, model_dimension: int, layers: int = 1,classes: int = 2):
         super(spamClassifier, self).__init__()
-        self.classifier = nn.Sequential(
-            nn.Linear(model_dimension,model_dimension//2),
-            nn.GELU(),
-            nn.Dropout(0.3),
-            nn.Linear(model_dimension//2,model_dimension//4),
-            nn.GELU(),
-            nn.Linear(model_dimension//4,model_dimension//8),
-            nn.GELU(),
-            nn.Dropout(0.3),
-            nn.Linear(model_dimension//8, classes),
-        )
+        assert model_dimension%2**layers == 0
+        self.classifier = nn.ModuleList([
+            nn.Sequential(nn.Linear(model_dimension//(2**i),model_dimension//(2**(i+1))),
+                          nn.GELU(),
+                          nn.Dropout(0.3)
+                          )
+                          for i in range(layers)])
+        self.final = nn.Linear(model_dimension//2**(layers),classes)
 
     def forward(self, x):
         x = to.mean(x,dim=1)
-        return self.classifier(x)
+        for layer in self.classifier:
+            x = layer(x)
+        return self.final(x)
 
 
 class preEncoderNaive(nn.Module):
@@ -207,6 +229,7 @@ class spamDetectorNaive(nn.Module):
         model_size: int,
         nheads: int,
         tokens_length: int,
+        clayers : int = 1,
         classe: int = 2,
         posEnc: str = "cos",
         relevant: bool = True
@@ -223,8 +246,41 @@ class spamDetectorNaive(nn.Module):
                 for i in range(n_layers)
             ]
         )
-        self.classifier = spamClassifier(model_size, classe)
+        self.classifier = spamClassifier(model_size, clayers, classe)
         self.length = tokens_length
+
+    def get_pre_attention(self, x: to.Tensor, a: to.Tensor):
+        x = self.embedding(x)
+        y = self.relevant(x,a)[:, :, None]
+        x = x*y
+        preAtts = []
+        for layer in self.layers:
+            x = layer(x, a) *y
+            preAtts.append(layer.get_pre_attention(x, a))
+        return preAtts
+
+
+    def get_attention(self, x: to.Tensor, a: to.Tensor):
+        x = self.embedding(x)
+        y = self.relevant(x,a)[:, :, None]
+        x = x*y
+        atts = []
+        for layer in self.layers:
+            x = layer(x, a) *y
+            atts.append(layer.get_attention(x, a))
+        return atts
+    
+
+    def get_feature_maps(self, x:to.Tensor, a: to.Tensor):
+        x = self.embedding(x)
+        y = self.relevant(x,a)[:, :, None]
+        x = x*y
+        atts = [x]
+        for layer in self.layers:
+            x = layer(x, a) *y
+            atts.append(x)
+        return to.stack(atts)
+
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
@@ -307,6 +363,7 @@ class spamTransformer(nn.Module):
         model_size: int,
         nheads: int,
         tokens_length: int,
+        clayers: int = 1,
         classe: int = 2,
         posEnc: str = "cos",
     ):
@@ -325,7 +382,7 @@ class spamTransformer(nn.Module):
                 for _ in range(n_layers)
             ]
         )
-        self.classifier = spamClassifier(model_size, classe)
+        self.classifier = spamClassifier(model_size, clayers, classe)
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         x = self.embedding(x)
@@ -363,6 +420,7 @@ class spamDetector(nn.Module):
         model_dimension: int,
         nheads: int,
         bowsize: int,
+        clayers: int =1,
         classe: int = 2,
     ):
         super(spamDetector, self).__init__()
@@ -374,7 +432,7 @@ class spamDetector(nn.Module):
             d_model=model_dimension, nhead=nheads
         )
         self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=n_layers)
-        self.classifier = spamClassifier(model_dimension, classe)
+        self.classifier = spamClassifier(model_dimension, clayers, classe)
 
     def forward(self, x: to.Tensor):
         x = x.long()
@@ -394,6 +452,7 @@ class HRM(nn.Module):
         tokens_length: int,
         lcycle: int = 2,
         hcycle: int = 2,
+        clayers: int = 1,
         classe: int = 2,
         posEnc: str = "cos",
     ):
@@ -425,7 +484,7 @@ class HRM(nn.Module):
             ),
             requires_grad=False,
         )
-        self.classifier = spamClassifier(model_size, classe)
+        self.classifier = spamClassifier(model_size, clayers, classe)
         self.lcycles = lcycle
         self.hcycles = hcycle
 

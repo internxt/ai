@@ -16,6 +16,24 @@ class MHAttention(nn.Module):
         self.Wv = nn.Linear(model_dimension, model_dimension, bias=False)
         self.Wo = nn.Linear(model_dimension, model_dimension, bias=False)
 
+
+    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+        BQ, TQ, _ = Q.shape
+        BK, TK, _ = K.shape
+        BA, TA = A.shape
+        Q_proj = self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        K_proj = self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
+        A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
+        K_proj = K_proj.permute(0, 1, 3, 2)
+        x = to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
+        return x
+
+
+    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+        x = self.get_pre_attention(K, Q, A)
+        return self.softmax(x)
+
+
     def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
         """Scaled dot product attention mechanism
 
@@ -75,6 +93,24 @@ class MHAttention_Alibi(nn.Module):
         penalties = to.stack([power * dist for power in power_seq])
         return penalties[None, :]
 
+
+    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+        BQ, TQ, _ = Q.shape
+        BK, TK, _ = K.shape
+        BA, TA = A.shape
+        Q_proj = self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+        K_proj = self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
+        A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
+        K_proj = K_proj.permute(0, 1, 3, 2)
+        x = (to.matmul(Q_proj, K_proj) + self.slope) / self.ldim**0.5 + A
+        return x
+
+
+    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+        x = self.get_pre_attention(K, Q, A)
+        return self.softmax(x)
+
+
     def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
         """Scaled dot product attention mechanism
 
@@ -119,6 +155,32 @@ class MHAttention_RoPE(nn.Module):
         self.Wv = nn.Linear(model_dimension, model_dimension, bias=False)
         self.Wo = nn.Linear(model_dimension, model_dimension, bias=False)
 
+
+    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+        BQ, TQ, _ = Q.shape
+        BK, TK, _ = K.shape
+        BA, TA = A.shape
+        Q_proj = (
+            1j
+            * self.Wq(Q).view(BQ, TQ, self.nheads, self.ldim).transpose(1, 2)
+            * self.rotation
+        )
+        K_proj = (
+            1j
+            * self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
+            * self.rotation
+        )
+        A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
+        K_proj = K_proj.permute(0, 1, 3, 2)
+        x = to.matmul(Q_proj, K_proj).real / self.ldim**0.5 + A
+        return x
+
+
+    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+        x = self.get_pre_attention(K, Q, A)
+        return self.softmax(x)
+
+
     def rotate(self, length: int, ldim: int) -> to.Tensor:
         """Returns rotation matrix to rotate vectors when computing
         the attentions of queries and keys
@@ -134,6 +196,7 @@ class MHAttention_RoPE(nn.Module):
         mangles = to.stack([m * angles for m in range(1, length + 1)]).T
         cangles = to.cos(mangles) + 1j * to.sin(mangles)
         return cangles[None, None, :]
+
 
     def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
         """Scaled dot product attention mechanism

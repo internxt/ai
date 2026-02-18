@@ -60,6 +60,8 @@ class configall(BaseModel):
     length: int = 350
     hidden_dim: int = 512
     number_heads: int = 8
+    nclasses: int = 2
+    classlayers: int = 1
     device: str = "cuda"
     pos_encoding: str = "cos"  # cos, abs, rope, alibi
     mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm"
