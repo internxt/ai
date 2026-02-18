@@ -41,7 +41,6 @@ class relevancies(nn.Module):
         """
         x = self.weights(x.transpose(1,2))
         x = to.sum(x**2,dim=1)
-        x = (1-to.exp(-x))
         x = to.exp(m) * (1-to.exp(-x))
         return x
 
