@@ -1,32 +1,24 @@
 import torch as to
-from ..models import spamDetectorNaive
+from modelp import BeRTNaive
 
-def attention_rollout(attentions: list, discard_ratio: float = 0.9):
-    """
-    Compute attention rollout
-    
+def attention_rollout(attentions: to.Tensor, discard_ratio: float = 0.9)-> to.Tensor:
+    """ Attention Rollout. Check https://arxiv.org/abs/2005.00928
+
     Args:
-        attentions: List of attention matrices from each layer
-                   Shape: [num_layers, batch, num_heads, num_patches, num_patches]
-        discard_ratio: Ratio of lowest attentions to discard (default: 0.9)
-    
+        attentions (to.Tensor): tensor listing all the attention maps [Nlayers, Batch, Ntokens, Hidden]
+        discard_ratio (float, optional): Portions of Attentions to be discarded. Defaults to 0.9.
+
     Returns:
-        Rolled out attention matrix [num_patches, num_patches]
+        to.Tensor: Final attention rollout [Batch, Ntokens, Ntokens]
     """
     result = to.eye(attentions[0].size(-1))
+
     for attention in attentions:
         attention_heads_fused = attention.mean(dim=1)
-
-        # Add identity matrix (residual connections)
         attention_heads_fused = attention_heads_fused + to.eye(attention_heads_fused.size(-1))
-
-        # Re-normalize
         attention_heads_fused = attention_heads_fused / attention_heads_fused.sum(dim=-1, keepdim=True)
-
-        # Multiply with previous layer
         result = to.matmul(attention_heads_fused, result)
-
-    # Discard lowest attentions
+    
     if discard_ratio > 0:
         flat = result.flatten()
         threshold = to.quantile(flat, discard_ratio)
@@ -35,6 +27,16 @@ def attention_rollout(attentions: list, discard_ratio: float = 0.9):
 
     return result
 
-def rollout(x: to.Tensor, a: to.Tensor, model: spamDetectorNaive):
+def rollout(x: to.Tensor, a: to.Tensor, model: BeRTNaive)->to.Tensor:
+    """Perform rollout-attention and returns the [CLS] rollout attention 
+
+    Args:
+        x (to.Tensor): tokens inputs
+        a (to.Tensor): attention mask for inputs
+        model (BeRTNaive): backbone model
+
+    Returns:
+        to.Tensor: attentions fopr the [cls] token or a tensor of size [B, Ntokens]
+    """
     attentions = to.stack(model.get_attention(x, a))
-    return attention_rollout(attentions)[0]
+    return attention_rollout(attentions)[:,0]
