@@ -1,6 +1,7 @@
+#%%
 import torch as to
 from torch import nn
-from src.models import spamDetectorNaive
+from modelp import BeRTNaive
 from torch.nn import functional as F
 
 class TTAMELoss(nn.Module):
@@ -12,7 +13,17 @@ class TTAMELoss(nn.Module):
         self.lambda2 = lambda2
         self.lambda3 = lambda3
         self.lambda4 = lambda4
+        self.ce = nn.CrossEntropyLoss()
         
+
+    def total_variation_loss(self, explanations):
+        """Modified total variation loss"""
+        e_loss = to.mean(explanations**self.lambda4)
+        diff_l = explanations[:, :, 1:]-explanations[:, :, :-1]
+        v_loss = to.mean(diff_l**2)
+        return e_loss+self.lambda3*v_loss
+
+
     def forward(self, explanations, masked_logits, targets):
         """
         Args:
@@ -20,68 +31,81 @@ class TTAMELoss(nn.Module):
             masked_logits: Logits from backbone with masked input
             targets: Predicted class indices
         """
-        # Cross-entropy loss
-        ce_loss = F.cross_entropy(masked_logits, targets)
+        celoss = self.ce(masked_logits, targets)
+        tvloss = self.total_variation_loss(explanations)
         
-        # Modified total variation loss
-        tv_loss = self.total_variation_loss(explanations)
-        
-        return self.lambda1 * ce_loss + self.lambda2 * tv_loss
-    
-    def total_variation_loss(self, explanations):
-        """Modified total variation loss (Eq. 15-17 in paper)."""
-        # E(Ψ): mean of element-wise exponentiation
-        e_loss = to.mean(explanations ** self.lambda4)
-        
-        # V(Ψ): total variation (smoothness)
-        diff_h = explanations[:, :, 1:, :] - explanations[:, :, :-1, :]
-        diff_w = explanations[:, :, :, 1:] - explanations[:, :, :, :-1]
-        v_loss = to.mean(diff_h ** 2) + to.mean(diff_w ** 2)
-        
-        return e_loss + self.lambda3 * v_loss
-
-
-    def mask_image_cnn(self, explanation, image):
-        """Masking procedure for CNN backbones (Eq. 13)."""
-        return to.abs(explanation * image)
-
-
-    def mask_image_vit(self, explanation, image):
-        """Masking procedure for ViT backbones (Eq. 14)."""
-        return explanation * to.abs(image)
+        return self.lambda1*celoss+self.lambda2* tvloss
 
 
 class FeatureBranch(nn.Module):
     """Single feature branch processing one feature map."""
     
-    def __init__(self, length: int):
+    def __init__(self, hidden: int):
         super(FeatureBranch,self).__init__()
-        self.conv = nn.Conv1d(length, length, kernel_size=1)
-        self.bn = nn.BatchNorm1d(length)
+        self.conv = nn.Conv1d(hidden, hidden, kernel_size=1)
+        self.bn = nn.BatchNorm1d(hidden)
         self.relu = nn.ReLU()
         
-    def forward(self, x):
+    def forward(self, x : to.Tensor):
+        x = x.transpose(1,2)
         y = self.conv(x)
         y = self.bn(y)
-        y = y + x
-        y = self.relu(y)
+        y =  self.relu(y + x)
         return y
 
 
 class FusionModule(nn.Module):
     """Fuses attention maps from all feature branches."""
     
-    def __init__(self, length, nlayers, nclasses):
+    def __init__(self, hidden, nlayers, nclasses):
         super(FusionModule, self).__init__()
         self.nlayers = nlayers
-        self.branch = nn.ModuleList([FeatureBranch(length) for _ in range(self.nlayers)])
-        self.conv = nn.Conv1d(length, nclasses, kernel_size=1)
+        self.branch = nn.ModuleList([FeatureBranch(hidden) for _ in range(self.nlayers)])
+        self.conv = nn.Conv1d(hidden*nlayers, nclasses, kernel_size=1)
         self.sigmoid = nn.Sigmoid()
         
     def forward(self, fmaps: to.Tensor):
-        x = to.stack([
-            self.branch[i](fmaps[:,i]) for i in range(self.nlayers)
-            ]).transpose(0,1)
+        x = to.concat([
+            self.branch[i](fmaps[i]) for i in range(self.nlayers)
+            ],dim=1)
         x = self.conv(x)
         x = self.sigmoid(x)
         return x
+
+
+class TTAMETrainWrapp(nn.Module):
+
+    def __init__(self, model : BeRTNaive):
+        super(TTAMETrainWrapp,self).__init__()
+        self.backbone = model.requires_grad_(False)
+        self.length = model.length
+        self.nlayers = model.nlayers
+        self.nclasses = model.nclasses
+        self.hidden = model.hidden
+        self.fusion = FusionModule(self.hidden,self.nlayers,self.nclasses)
+        self.embed = model.embedding
+
+
+    def forward(self,x : to.Tensor, a: to.Tensor):
+        y, fmaps = self.backbone.get_feature_maps(x, a)
+        emaps = self.fusion(fmaps)
+        ym = to.argmax(y,dim=1)
+        ym = to.stack([emaps[i][yi] for i, yi in enumerate(ym) ])
+        a = a + to.log(to.clip(ym,-1e6))
+        x = self.backbone(x, a)
+        return emaps, x , y
+
+
+class TTAME(nn.Module):
+
+    def __init__(self, model : TTAMETrainWrapp):
+        super(TTAME,self).__init__()
+        self.model = model
+
+    def forward(self,x : to.Tensor, a: to.Tensor):
+        y, fmaps = self.model.backbone.get_feature_maps(x, a)
+        emaps = self.model.fusion(fmaps)
+        ym = to.argmax(y,dim=1)
+        ym = to.stack([emaps[i][yi] for i, yi in enumerate(ym) ])
+        a = a + to.log(to.clip(ym,-1e6))
+        return  x, a, y
