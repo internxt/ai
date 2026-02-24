@@ -64,20 +64,10 @@ class configall(BaseModel):
     classlayers: int = 1
     device: str = "cuda"
     pos_encoding: str = "cos"  # cos, abs, rope, alibi
-    mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm"
+    mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm", "dense"
     quantize: quantizetic
     huggingface: hugface
     pretraining: pretraintic
     training: traintic
     testing: testic
     exporting: exportic
-
-
-class LIMEpy(BaseModel):
-    device: str
-    length: int
-    nsamples: int = 40
-    nclasses: int = 2
-    tolerance: float = 1e-5
-    niterations: int = 40
-    lr: float = 1e-2

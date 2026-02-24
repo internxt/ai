@@ -586,3 +586,31 @@ class RobertaForSpamClassification(nn.Module):
         x = self.dropout(cls_output)
         logits = self.classifier(x)
         return logits
+
+
+class DenseClassifier(nn.Module):
+    def __init__(
+        self,
+        bow_size: int,
+        model_size: int,
+        tokens_length: int,
+        clayers : int = 1,
+        classe: int = 2,
+        posEnc: str = "cos",
+        relevant: bool = True
+    ):
+        super(DenseClassifier, self).__init__()
+        if relevant:
+            self.relevant = relevancies(tokens_length)
+        else:
+            self.relevant = antirelevancies()
+        self.embedding = languageEmbedding(bow_size, tokens_length, model_size, posEnc)
+        self.classifier = spamClassifier(model_size, clayers, classe)
+        self.length = tokens_length
+    
+    def forward(self, x, a):
+        x = self.embedding(x)
+        y = self.relevant(x,a)[:, :, None]
+        x = x*y
+        x = self.classifier(x)
+        return x

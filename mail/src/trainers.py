@@ -149,10 +149,10 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     totalsteps = nloader * tc.training.epochs
     pvloss = to.Tensor([to.inf]).to(device)
     ptloss = to.Tensor([to.inf]).to(device)
-    if tc.mode != "spam_nav":
-        loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
-    else:
+    if (tc.mode == "spam_nav") or (tc.model == "dense"):
         loss_fun = CELpen(model)
+    else:
+        loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     optimizer = to.optim.AdamW(model.parameters(), lr=tc.training.lr)
     schedule = cosine_schedule(optimizer, int(0.1 * totalsteps), totalsteps)
     for i in range(tc.training.epochs):

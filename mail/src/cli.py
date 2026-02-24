@@ -65,6 +65,8 @@ def preTrain(config: str):
             return
         else:
             model = preRobertaForSpamClassification(cf.length, cf.nlayers, cf.hidden_dim, cf.number_heads, len(bo))
+    elif cf.mode == "dense":
+        print("Dense model does not require pre-training")
     if len(cf.pretraining.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.pretraining.checkpoint, weights_only=True))
@@ -146,6 +148,8 @@ def train(config: str):
         model = RobertaForSpamClassification(
             cf.length, cf.nlayers, cf.nclasses, cf.hidden_dim, cf.number_heads, len(bo), cf.huggingface.pretrain
         )
+    elif cf.mode == "dense":
+        model = DenseClassifier(len(bo),cf.hidden_dim, cf.length,cf.classlayers,cf.nclasses, cf.pos_encoding)
     if len(cf.training.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.training.checkpoint, weights_only=True))
@@ -206,7 +210,6 @@ def train(config: str):
                 print("PRE-TRAINED MODEL LOADED: " + cf.training.precheckpoint)
             except Exception as error:
                 print(f"Error loading the model : {error.__str__()}")
-
         del premod
     train_encoder_transformer(model, cf, num_gpus, device)
 
@@ -279,6 +282,8 @@ def test(config: str):
         model = RobertaForSpamClassification(
             cf.length, cf.nlayers, 2, cf.hidden_dim, cf.number_heads, len(bo), cf.huggingface.pretrain
         )
+    elif cf.mode == "dense":
+        model = DenseClassifier(len(bo),cf.hidden_dim, cf.length,cf.classlayers,cf.nclasses, cf.pos_encoding)
     if len(cf.testing.checkpoint) > 0:
         try:
             model.load_state_dict(to.load(cf.testing.checkpoint, weights_only=True))
@@ -337,6 +342,8 @@ def exportONNX(config: str):
         model = RobertaForSpamClassification(
             cf.length, cf.nlayers, cf.nclasses, cf.hidden_dim, cf.number_heads, len(bo)
         )
+    elif cf.mode == "dense":
+        model = DenseClassifier(len(bo),cf.hidden_dim, cf.length,cf.classlayers,cf.nclasses, cf.pos_encoding)
     try:
         model.load_state_dict(
             to.load(
@@ -405,7 +412,6 @@ def exportONNX(config: str):
             },
             dynamo=False
         )
-
 
 
 @click.command()
