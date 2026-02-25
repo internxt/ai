@@ -129,7 +129,6 @@ def bpeTokenizer_forward(text: str, max_len: int, vocab: dict, rules: list) -> l
         if is_emoji(broken_words[i]):
             broken_words[i] = "<emoji>"
     full_words = []
-    full_words = []
     for bword in broken_words:
         full_words += bword
     npf = np.array(full_words, dtype="U20")

@@ -149,7 +149,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     totalsteps = nloader * tc.training.epochs
     pvloss = to.Tensor([to.inf]).to(device)
     ptloss = to.Tensor([to.inf]).to(device)
-    if (tc.mode == "spam_nav") or (tc.model == "dense"):
+    if (tc.mode == "spam_nav"):
         loss_fun = CELpen(model)
     else:
         loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
