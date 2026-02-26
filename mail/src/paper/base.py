@@ -25,6 +25,7 @@ def positional_encoding(length: int, model_dimension: int) -> to.Tensor:
 
 
 class MHAttention(nn.Module):
+
     def __init__(self, model_dimension: int, nheads: int):
         super(MHAttention, self).__init__()
         self.nheads = nheads
@@ -39,7 +40,7 @@ class MHAttention(nn.Module):
         self.Wo = nn.Linear(model_dimension, model_dimension, bias=False)
 
 
-    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
         BQ, TQ, _ = Q.shape
         BK, TK, _ = K.shape
         BA, TA = A.shape
@@ -47,16 +48,16 @@ class MHAttention(nn.Module):
         K_proj = self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
         A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
-        x = to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
+        x = U*to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
         return x
 
 
-    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
-        x = self.get_pre_attention(K, Q, A)
+    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
+        x = self.get_pre_attention(K, Q, A, U)
         return self.softmax(x)
 
 
-    def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+    def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U:to.Tensor):
         """Scaled dot product attention mechanism
 
         Args:
@@ -76,13 +77,14 @@ class MHAttention(nn.Module):
         V_proj = self.Wv(V).view(BV, TV, self.nheads, self.ldim).transpose(1, 2)
         A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
-        x = to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
+        x = U*to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
         x = to.matmul(self.dropout(self.softmax(x)), V_proj)
         x = x.transpose(1, 2).reshape([BA, TA, self.dimension])
         return self.Wo(x)
 
 
 class MHAttention_Alibi(nn.Module):
+
     def __init__(self, model_dimension: int, nheads: int, length: int):
         super(MHAttention_Alibi, self).__init__()
         self.nheads = nheads
@@ -100,6 +102,7 @@ class MHAttention_Alibi(nn.Module):
         self.Wv = nn.Linear(model_dimension, model_dimension, bias=False)
         self.Wo = nn.Linear(model_dimension, model_dimension, bias=False)
 
+
     def slopes(self, nhead: int, length: int) -> to.Tensor:
         """Computes the slopes to penalize the attention scores
 
@@ -116,7 +119,7 @@ class MHAttention_Alibi(nn.Module):
         return penalties[None, :]
 
 
-    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
         BQ, TQ, _ = Q.shape
         BK, TK, _ = K.shape
         BA, TA = A.shape
@@ -124,16 +127,16 @@ class MHAttention_Alibi(nn.Module):
         K_proj = self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
         A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
-        x = (to.matmul(Q_proj, K_proj) + self.slope) / self.ldim**0.5 + A
+        x = U*(to.matmul(Q_proj, K_proj) + self.slope) / self.ldim**0.5 + A
         return x
 
 
-    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
-        x = self.get_pre_attention(K, Q, A)
+    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
+        x = self.get_pre_attention(K, Q, A, U)
         return self.softmax(x)
 
 
-    def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+    def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
         """Scaled dot product attention mechanism
 
         Args:
@@ -153,13 +156,14 @@ class MHAttention_Alibi(nn.Module):
         V_proj = self.Wv(V).view(BV, TV, self.nheads, self.ldim).transpose(1, 2)
         A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
-        x = (to.matmul(Q_proj, K_proj) + self.slope) / self.ldim**0.5 + A
+        x = U*(to.matmul(Q_proj, K_proj) + self.slope) / self.ldim**0.5 + A
         x = to.matmul(self.dropout(self.softmax(x)), V_proj)
         x = x.transpose(1, 2).reshape([BA, TA, self.dimension])
         return self.Wo(x)
 
 
 class MHAttention_RoPE(nn.Module):
+
     def __init__(self, model_dimension: int, nheads: int, length: int):
         super(MHAttention_RoPE, self).__init__()
         self.nheads = nheads
@@ -178,7 +182,7 @@ class MHAttention_RoPE(nn.Module):
         self.Wo = nn.Linear(model_dimension, model_dimension, bias=False)
 
 
-    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+    def get_pre_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
         BQ, TQ, _ = Q.shape
         BK, TK, _ = K.shape
         BA, TA = A.shape
@@ -194,12 +198,12 @@ class MHAttention_RoPE(nn.Module):
         )
         A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
-        x = to.matmul(Q_proj, K_proj).real / self.ldim**0.5 + A
+        x = U*to.matmul(Q_proj, K_proj).real / self.ldim**0.5 + A
         return x
 
 
-    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
-        x = self.get_pre_attention(K, Q, A)
+    def get_attention(self, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
+        x = self.get_pre_attention(K, Q, A, U)
         return self.softmax(x)
 
 
@@ -220,7 +224,7 @@ class MHAttention_RoPE(nn.Module):
         return cangles[None, None, :]
 
 
-    def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor):
+    def forward(self, V: to.Tensor, K: to.Tensor, Q: to.Tensor, A: to.Tensor, U: to.Tensor):
         """Scaled dot product attention mechanism
 
         Args:
@@ -248,13 +252,14 @@ class MHAttention_RoPE(nn.Module):
         V_proj = self.Wv(V).view(BV, TV, self.nheads, self.ldim).transpose(1, 2)
         A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
-        x = to.matmul(Q_proj, K_proj).real / self.ldim**0.5 + A
+        x = U*to.matmul(Q_proj, K_proj).real / self.ldim**0.5 + A
         x = to.matmul(self.dropout(self.softmax(x)), V_proj)
         x = x.transpose(1, 2).reshape([BA, TA, self.dimension])
         return self.Wo(x)
 
 
 class antirelevancies(nn.Module):
+
     def __init__(self):
         super(antirelevancies, self).__init__()
         self.relu = nn.ReLU()
@@ -355,18 +360,18 @@ class tranEncoderx1(nn.Module):
         self.dropout2 = nn.Dropout(p=0.3)
 
 
-    def get_pre_attention(self,x: to.Tensor, a: to.Tensor):
-        preAtt = self.multihead.get_pre_attention(x , x, a)
+    def get_pre_attention(self,x: to.Tensor, a: to.Tensor, u: to.Tensor):
+        preAtt = self.multihead.get_pre_attention(x , x, a, u)
         return preAtt
 
 
-    def get_attention(self,x: to.Tensor, a: to.Tensor):
-        att = self.multihead.get_attention(x, x, a)
+    def get_attention(self,x: to.Tensor, a: to.Tensor, u: to.Tensor):
+        att = self.multihead.get_attention(x, x, a, u)
         return att
 
 
-    def forward(self, x: to.Tensor, a: to.Tensor):
-        y = self.multihead(x, x, x, a)
+    def forward(self, x: to.Tensor, a: to.Tensor, u: to.Tensor):
+        y = self.multihead(x, x, x, a, u)
         x = self.normAttention(self.dropout1(y) + x)
         y = self.feed(x)
         x = self.normfeed(self.dropout2(y) + x)
@@ -421,31 +426,35 @@ class BERT(nn.Module):
         self.nhidden = model_size
         self.ntokens = tokens_length
         self.posenc = posEnc
+        self.dummy_param = nn.Parameter(to.empty(0))
 
 
-    def get_pre_attention(self, x: to.Tensor, a: to.Tensor):
+    def get_pre_attention(self, x: to.Tensor, a: to.Tensor, u: to.Tensor = to.Tensor([1.0])):
+        u = u.to(self.dummy_param.device)
         x = self.embedding(x)
         y = self.relevant(x,a)[:, :, None]
         x = x*y
         preAtts = []
         for layer in self.layers:
-            x = layer(x, a) *y
+            x = layer(x, a, u) *y
             preAtts.append(layer.get_pre_attention(x, a))
         return preAtts
 
 
-    def get_attention(self, x: to.Tensor, a: to.Tensor):
+    def get_attention(self, x: to.Tensor, a: to.Tensor, u: to.Tensor = to.Tensor([1.0])):
+        u = u.to(self.dummy_param.device)
         x = self.embedding(x)
         y = self.relevant(x,a)[:, :, None]
         x = x*y
         atts = []
         for layer in self.layers:
-            x = layer(x, a) *y
+            x = layer(x, a, u) *y
             atts.append(layer.get_attention(x, a))
         return atts
     
 
-    def get_feature_maps(self, x:to.Tensor, a: to.Tensor):
+    def get_feature_maps(self, x:to.Tensor, a: to.Tensor, u: to.Tensor = to.Tensor([1.0])):
+        u = u.to(self.dummy_param.device)
         x = self.embedding(x)
         y = self.relevant(x,a)[:, :, None]
         x = x*y
@@ -456,12 +465,13 @@ class BERT(nn.Module):
         return to.stack(atts)
 
 
-    def forward(self, x: to.Tensor, a: to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor, u: to.Tensor = to.Tensor([1.0])):
+        u = u.to(self.dummy_param.device)
         x = self.embedding(x)
         y = self.relevant(x,a)[:, :, None]
         x = x*y
         for layer in self.layers:
-            x = layer(x, a) *y
+            x = layer(x, a, u) *y
         return x
 
 
@@ -477,11 +487,12 @@ class BERT_class(BERT):
         self.nclasses = classe
         self.nclayers = clayers
 
-    def forward(self, x: to.Tensor, a: to.Tensor):
+    def forward(self, x: to.Tensor, a: to.Tensor,  u: to.Tensor = to.Tensor([1.0])):
+        u = u.to(self.dummy_param.device)
         x = self.embedding(x)
         y = self.relevant(x,a)[:, :, None]
         x = x*y
         for layer in self.layers:
-            x = layer(x, a) *y
+            x = layer(x, a, u) *y
         x = self.classifier(x)
         return x
