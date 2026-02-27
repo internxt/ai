@@ -1,10 +1,18 @@
-let sessionFullen = null;
-let sessionFulles = null;
-let mergesPath  = "./vocab/merges_wikimix_12k_en.txt";
-let vocabPath   = "./vocab/vocab_wikimix_12k_en.json";
-let modelPathen = "./onnx/mail_030226_01.onnx" 
-let modelPathes = "./onnx/mail_270126_01.onnx" 
-const toggle = document.getElementById('toggle');
+let sessionFull = null;
+// let mergesPath  = "./vocab/merges_wikimix_12k_en.txt";
+let mergesPath  = "./vocab/merges_all_18k.txt";
+// let mergesPath  = "./vocab/merges_enes_15k.txt";
+
+// let vocabPath   = "./vocab/vocab_wikimix_12k_en.json";
+let vocabPath   = "./vocab/vocab_all_18k.json";
+// let vocabPath   = "./vocab/vocab_enes_15k.json";
+
+// let modelPath = "./onnx/mail_030226_01.onnx";
+// let modelPath = "./onnx/mail_130226_04.onnx";
+let modelPath = "./onnx/mail_180226_02.onnx"; // (!)
+// let modelPath = "./onnx/mail_190226_02.onnx";
+// let modelPath = "./onnx/mail_230226_04.onnx";
+// let modelPath = "./onnx/mail_230226_06.onnx";
 
 const LENTOKENS = 128;
 const finalVocab = await loadVocab(vocabPath);
@@ -12,21 +20,15 @@ const vstr = await v2str(vocabPath);
 console.log("cpp input:", vstr);
 const mstr = await m2str(mergesPath);
 console.log("cpp input:", mstr);
+
 try {
-  sessionFullen= await ort.InferenceSession.create(modelPathen);
-  sessionFullen.executionProviders = ["wasm"];
-  console.log("English spam-detector Model loaded!");
+  sessionFull = await ort.InferenceSession.create(modelPath);
+  sessionFull.executionProviders = ["wasm"];
+  console.log("Spam-detector Model loaded!");
 } catch (e) {
   console.error("Failed to load full model:", e);
 }
 
-try {
-  sessionFulles= await ort.InferenceSession.create(modelPathen);
-  sessionFulles.executionProviders = ["wasm"];
-  console.log("Spanish spam-detector Model loaded!");
-} catch (e) {
-  console.error("Failed to load full model:", e);
-}
 
 async function loadVocab(path) {
   const response = await fetch(path);
@@ -128,15 +130,14 @@ function runTokenizer(text) {
 
 
 function color(v) {
-  const r = Math.round(255 * (1 - v));
   const g = Math.round(255 * v);
-  return `rgb(${r},${g},0)`;
+  return `rgb(0,0,${g})`;
 }
 
 
 function provide_explanation(s_result, relevancies, outputTokens){
   let explan = document.getElementById("explanation");
-  let strexp = `<span style ="color:balck"> Your document was labeled as `+ s_result+ ` because of the green letters: \n </span>`;
+  let strexp = `<span style ="color:balck"> Your document was labeled as `+ s_result+ ` because of the blue letters: \n </span>`;
   for(let i = 0; i<LENTOKENS;i++){  
     strexp = strexp.concat(`<span style="color:${color(relevancies[i])}"> <b> ${finalVocab.get(outputTokens[i])} </b> </s> </span> `);
   }
@@ -156,6 +157,7 @@ async function spamOrHam(){
   else{
     message = head+" "+content;
   }
+  message = message.replaceAll("\n"," ")
   
   console.log(message);
   const [outputTokens, attention] =  runTokenizer(message);
@@ -172,16 +174,14 @@ async function spamOrHam(){
   console.timeEnd("Tensor")
   console.time("Inferencia")
   let running = null;
-  if (toggle.checked){
-    running = await sessionFulles.run(input_tensor);
-  }
-  else{
-    running = await sessionFullen.run(input_tensor);
-  }
+  running = await sessionFull.run(input_tensor);
   console.timeEnd("Inferencia")
   const spam = running.output.data;
-  const relevancies = running.saliencies.data;
-  console.log("Relevancies", relevancies);
+  let relevancies;
+  if (Object.values(running).length > 1){
+    relevancies = running.saliencies.data;
+    console.log("Relevancies", relevancies);
+  }
   let result = document.getElementById("result");
   console.log("Salida del modelo: ", spam);
   let s_result = "";
@@ -193,10 +193,10 @@ async function spamOrHam(){
     result.innerHTML= "The mail is: spam";
     s_result = "spam";
   }
-  provide_explanation(s_result, relevancies, outputTokens);
-
+  if (Object.values(running).length > 1){
+    provide_explanation(s_result, relevancies, outputTokens);
+  }
 }
-
 
 
 document.getElementById("evaluate").addEventListener("click", async function() { spamOrHam();});
