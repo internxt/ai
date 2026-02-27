@@ -17,10 +17,3 @@ INPUT_ATTENTION_HF = to.zeros([BATCH,512])
 INPUT_ATTENTION[:,50:] = -1e10
 INPUT_EMBEDDED = to.rand([BATCH,LENGTH,HIDDEN])
 INPUT_EMBEDDED_HF = to.rand([BATCH,LENGTH,768])
-
-configjson = loadJSON("/home/esteban/Documentos/CDTI/code/ai/mail/tests/data/config_mock.json")
-CONFIGFILE = configall(**configjson)
-CONFIGFILE.hidden_dim = HIDDEN
-CONFIGFILE.length = LENGTH
-CONFIGFILE.nlayers = NLAYERS
-CONFIGFILE.number_heads = HEADS

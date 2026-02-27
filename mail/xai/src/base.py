@@ -487,6 +487,15 @@ class BERT_class(BERT):
         self.nclasses = classe
         self.nclayers = clayers
 
+    def forward_embeds(self, x: to.Tensor, a: to.Tensor,  u: to.Tensor = to.Tensor([1.0])):
+        u = u.to(self.dummy_param.device)
+        y = self.relevant(x,a)[:, :, None]
+        x = x*y
+        for layer in self.layers:
+            x = layer(x, a, u) *y
+        x = self.classifier(x)
+        return x
+
     def forward(self, x: to.Tensor, a: to.Tensor,  u: to.Tensor = to.Tensor([1.0])):
         u = u.to(self.dummy_param.device)
         x = self.embedding(x)

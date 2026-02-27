@@ -1,13 +1,12 @@
 import torch as to
 from torch import nn
-from base import BERT_class, BERT
+from xai.src.base import BERT_class
 
 class RollOut(nn.Module):
     
-    def __init__(self, modelo_path: str):
-        bertbase = BERT(1,10,1,1,1)
-        modelo_aux = BERT_class(bertbase,1,1)
-        self.modelo = modelo_aux.load_state_dict(to.load(modelo_path, weights_only=True))
+    def __init__(self, modelo : BERT_class):
+        super(RollOut,self).__init__()
+        self.model = modelo
         
 
     def attention_rollout(self, attentions: to.Tensor, discard_ratio: float = 0.9)-> to.Tensor:
@@ -47,6 +46,5 @@ class RollOut(nn.Module):
         Returns:
             to.Tensor: attentions fopr the [cls] token or a tensor of size [B, Ntokens]
         """
-        attentions = to.stack(self.model.get_attention(x, a))
+        attentions = self.model.get_attention(x, a)
         return self.attention_rollout(attentions)[:,0]
-
