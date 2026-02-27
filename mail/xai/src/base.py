@@ -48,7 +48,7 @@ class MHAttention(nn.Module):
         K_proj = self.Wk(K).view(BK, TK, self.nheads, self.ldim).transpose(1, 2)
         A = A.repeat([1, TA]).reshape([BA, TA, TA]).transpose(1, 2)[:, None, :, :]
         K_proj = K_proj.permute(0, 1, 3, 2)
-        x = U*to.matmul(Q_proj, K_proj) / self.ldim**0.5 + A
+        x = U*to.matmul(Q_proj, K_proj)/ self.ldim**0.5 + A
         return x
 
 
