@@ -2,8 +2,8 @@ import copy
 from tqdm import tqdm
 import torch as to
 from torch import nn
-import torch.quantization as quantization
-from torch.quantization import quantize_fx
+from torch.ao.quantization import QuantStub, DeQuantStub, QConfigMapping, quantize_dynamic, get_default_qconfig_mapping, default_dynamic_qconfig, convert, get_default_qconfig, prepare
+from torch.ao.quantization.quantize_fx import prepare_fx, convert_fx
 from torch.utils.data import DataLoader
 from .models import spamDetectorNaiveFeatures
 from .pydanticmodels import configall
@@ -17,10 +17,11 @@ class qspamnav(nn.Module):
         super(qspamnav,self).__init__()
         self.base = spamnav
 
-        self.att_quant = to.quantization.QuantStub()
+        self.att_quant = QuantStub()
 
-        self.class_dquant = to.quantization.DeQuantStub()
-        self.feat_dquant = to.quantization.DeQuantStub()
+        self.class_dquant = DeQuantStub()
+        self.feat_dquant = DeQuantStub()
+
 
     def forward(self, x: to.Tensor, a: to.Tensor):
         a = self.att_quant(a)
@@ -69,10 +70,10 @@ def quantize_spamnav(model : spamDetectorNaiveFeatures, tt : configall):
         qmodel.to(device)
         qmodel.eval()
         if tt.quantize.mode == "dynamic":
-            qmodel = to.quantization.quantize_dynamic(model, {to.nn.Linear}, dtype=to.qint8)
+            qmodel = quantize_dynamic(model, {to.nn.Linear}, dtype=to.qint8)
         elif tt.quantize.mode == "static":
-            qmodel.qconfig = quantization.get_default_qconfig('fbgemm')
-            quantization.prepare(qmodel, inplace=True)
+            qmodel.qconfig = get_default_qconfig('fbgemm')
+            prepare(qmodel, inplace=True)
             with to.inference_mode():
                 for _, data in enumerate(tqdm(calibration_dataloader)):
                     tokens, attention, label, _, _ = data
@@ -80,28 +81,26 @@ def quantize_spamnav(model : spamDetectorNaiveFeatures, tt : configall):
                     attention = attention.to(device)
                     label = label.to(device)
                     qmodel(tokens, attention)
-            quantization.convert(qmodel, inplace=True)
+            convert(qmodel, inplace=True)
     elif tt.quantize.setup == "fx":
         if tt.quantize.mode == "dynamic":
-            qconfig_dict = {"": to.quantization.default_dynamic_qconfig}  # An empty key denotes the default applied to all modules
+            qmodel = copy.deepcopy(model)
+            qconfig_mapping = QConfigMapping().set_global(default_dynamic_qconfig) # An empty key denotes the default applied to all modules
             tokens, attention, label, _, _ = next(iter(calibration_dataloader))
-            preqmodel= quantize_fx.prepare_fx(qmodel, qconfig_dict,(tokens,attention))
-            qmodel = quantize_fx.convert_fx(preqmodel)
+            preqmodel= prepare_fx(qmodel, qconfig_mapping,(tokens,attention))
+            qmodel = convert_fx(preqmodel)
         elif tt.quantize.mode == "static":
             qmodel = copy.deepcopy(model)
             qmodel.eval()
-            qconfig_dict = {"": to.quantization.get_default_qconfig(backend)}
-            # Prepare
+            qconfig_dict = get_default_qconfig_mapping(backend)
             tokens, attention, label, _, _ = next(iter(calibration_dataloader))
-            preqmodel= quantize_fx.prepare_fx(qmodel, qconfig_dict,(tokens,attention))
-            # Calibrate - Use representative (validation) data.
-            with to.inference_mode():
+            preqmodel= prepare_fx(qmodel, qconfig_dict,(tokens,attention))
+            with to.no_grad():
                 for _, data in enumerate(tqdm(calibration_dataloader)):
                     tokens, attention, label, _, _ = data
                     tokens = tokens.to(device)
                     attention = attention.to(device)
                     label = label.to(device)
                     preqmodel(tokens, attention)
-            # quantize
-            qmodel = quantize_fx.convert_fx(preqmodel)
+            qmodel = convert_fx(preqmodel)
     return qmodel

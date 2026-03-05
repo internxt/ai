@@ -357,12 +357,7 @@ def exportONNX(config: str):
         print("Model not loaded because: " + e.__str__)
     model.eval()
     if cf.mode != "huggingface":
-        if cf.exporting.bits16 is True:
-            model = model.half()
-            dummy_input = (to.zeros([1, cf.length]).long(), to.ones([1, cf.length]).half())
-        else:
-            dummy_input = (to.zeros([1, cf.length]).long(), to.ones([1, cf.length]))
-        
+        dummy_input = (to.zeros([1, cf.length]).long(), to.ones([1, cf.length]))
     else:
         from transformers import AutoTokenizer
         tokenizer = AutoTokenizer.from_pretrained("roberta-base")
@@ -372,11 +367,7 @@ def exportONNX(config: str):
             padding="max_length",
             max_length=cf.length,
         )
-        if cf.exporting.bits16 is True:
-            model = model.half()
-            dummy_input = (input_m["input_ids"], input_m["attention_mask"].half())
-        else:
-            dummy_input = (input_m["input_ids"], input_m["attention_mask"])
+        dummy_input = (input_m["input_ids"], input_m["attention_mask"])
     if cf.mode != "spam_nav":
         to.onnx.export(
             model,
@@ -395,8 +386,8 @@ def exportONNX(config: str):
     else:
         model = spamDetectorNaiveFeatures(model)
         if cf.quantize.apply is True:
-            # model = quantize_spamnav(model,cf)
-            model = model 
+            model = quantize_spamnav(model,cf)
+            # model = model 
         to.onnx.export(
             model,
             dummy_input,

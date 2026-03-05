@@ -24,7 +24,6 @@ def model_epoch(
     optimizer: to.optim.Optimizer = None,
     schedule: SequentialLR = None,
     mode: str = "spam_nav",
-    bits16 : bool = False
 ):
     """A model epoch iteration might be for training or testing epochs
 
@@ -49,8 +48,6 @@ def model_epoch(
             label = data["label"].to(device)
         if train:
             optimizer.zero_grad()
-        if bits16:  
-            attention = attention.half()
         pred_label = model(tokens, attention)
         loss = loss_fun(pred_label, 1 * label)
         [acc, rec, pre, fsc] = batch_scores(pred_label, label)
@@ -217,8 +214,6 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
     if ng==0:
         ng = 1
     model.to(device)
-    if tt.testing.bits16 is True:
-        model = model.half()
     bow = loadJSON(tt.bowpath)
     if tt.mode != "huggingface":
         with open(tt.bowrules,"r") as f:
@@ -266,7 +261,6 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
                 False,
                 device,
                 mode = tt.mode,
-                bits16 = tt.testing.bits16
             )
             report_stats(0, vscores)
 

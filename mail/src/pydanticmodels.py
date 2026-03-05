@@ -37,14 +37,13 @@ class testic(BaseModel):
     batch_size: int
     tokenized: str = True
     checkpoint: str
-    bits16: bool
+
 
 class exportic(BaseModel):
     checkpoint: str = ""
     ouputonnx: str
     opset: int
     name: str = "prueba"
-    bits16 : bool
 
 
 class quantizetic(BaseModel):
@@ -62,6 +61,7 @@ class configall(BaseModel):
     number_heads: int = 8
     nclasses: int = 2
     classlayers: int = 1
+    bits16: bool
     device: str = "cuda"
     pos_encoding: str = "cos"  # cos, abs, rope, alibi
     mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm", "dense"

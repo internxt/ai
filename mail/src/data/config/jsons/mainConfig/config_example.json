@@ -51,14 +51,12 @@
         "numworkers": 8,
         "batch_size": 40,
         "tokenized": "True",
-        "checkpoint":  "/path/to/your/prueba.pt",
-        "bits16": "False"
+        "checkpoint":  "/path/to/your/prueba.pt"
     },
     "exporting": {
         "checkpoint": "/path/to/your/prueba.pt",
         "ouputonnx": "/dir/where/onnx/is/saved",
         "opset": 18,
-        "name": "pruebaonnx",
-        "bits16": "False"
+        "name": "pruebaonnx"
     }
 }
