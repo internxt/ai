@@ -7,7 +7,7 @@ from .utils import *
 from .pydanticmodels import *
 from .tokenizer import *
 from .dataset import *
-from .quantization import *
+from .onnxquant import *
 
 
 @click.group()
@@ -368,6 +368,9 @@ def exportONNX(config: str):
             max_length=cf.length,
         )
         dummy_input = (input_m["input_ids"], input_m["attention_mask"])
+    print("*"*20)
+    print("Exporting model to onnx: "+cf.exporting.checkpoint)
+    print("*"*20)
     if cf.mode != "spam_nav":
         to.onnx.export(
             model,
@@ -384,10 +387,8 @@ def exportONNX(config: str):
             do_constant_folding=False,
         )
     else:
+
         model = spamDetectorNaiveFeatures(model)
-        if cf.quantize.apply is True:
-            model = quantize_spamnav(model,cf)
-            # model = model 
         to.onnx.export(
             model,
             dummy_input,
@@ -403,6 +404,12 @@ def exportONNX(config: str):
             },
             dynamo=False
         )
+        if cf.quantize.apply is True:
+            print("*"*20)
+            print("Quantization: "+cf.exporting.checkpoint)
+            print("*"*20)
+            qua = onnxquant(outputname,cf)
+            test_onnx(qua,cf )
 
 
 @click.command()

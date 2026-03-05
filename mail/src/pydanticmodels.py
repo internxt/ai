@@ -48,8 +48,8 @@ class exportic(BaseModel):
 
 class quantizetic(BaseModel):
     apply : bool = False
-    mode: str = "static" # static, dynamic
-    setup: str = "eager" # eager, fx
+    wtype: str = "u8" # u4, u8, u16
+    atype: str = "u8" # u4, u8, u16
 
 
 class configall(BaseModel):
@@ -61,7 +61,6 @@ class configall(BaseModel):
     number_heads: int = 8
     nclasses: int = 2
     classlayers: int = 1
-    bits16: bool
     device: str = "cuda"
     pos_encoding: str = "cos"  # cos, abs, rope, alibi
     mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm", "dense"
