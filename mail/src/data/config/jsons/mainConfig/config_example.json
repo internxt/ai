@@ -12,8 +12,8 @@
     "device": "cuda",
     "quantize" :{
         "apply" : "True",
-        "mode" : "static",
-        "setup": "fx"
+        "atype" : "i8",
+        "wtype" : "i8"
     },
     "huggingface": {
         "pretrain": "False"

@@ -48,8 +48,8 @@ class exportic(BaseModel):
 
 class quantizetic(BaseModel):
     apply : bool = False
-    wtype: str = "u8" # u4, u8, u16
-    atype: str = "u8" # u4, u8, u16
+    wtype: str = "i8" # i4, i8, i16
+    atype: str = "i8" # i4, i8, i16
 
 
 class configall(BaseModel):

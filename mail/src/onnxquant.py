@@ -38,20 +38,20 @@ def onnxquant(outputname, cf: configall):
         outputname (_type_): _description_
         cf (configall): _description_
     """
-    if cf.quantize.wtype == "u4":
+    if cf.quantize.wtype == "i4":
         wt = QuantType.QInt4
-    elif cf.quantize.wtype == "8u":
+    elif cf.quantize.wtype == "i8":
         wt = QuantType.QInt8
-    elif cf.quantize.wtype == "16u":
+    elif cf.quantize.wtype == "i16":
         wt = QuantType.QInt16
     else:
         wt = QuantType.QInt8
 
-    if cf.quantize.atype == "4u":
+    if cf.quantize.atype == "i4":
         at = QuantType.QInt4
-    elif cf.quantize.atype == "8u":
+    elif cf.quantize.atype == "i8":
         at = QuantType.QInt8
-    elif cf.quantize.atype == "16u":
+    elif cf.quantize.atype == "i16":
         at = QuantType.QInt16
     else:
         at = QuantType.QInt8
