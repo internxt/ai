@@ -64,6 +64,7 @@ class configall(BaseModel):
     device: str = "cuda"
     pos_encoding: str = "cos"  # cos, abs, rope, alibi
     mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm", "dense"
+    penal: float = 1.5
     quantize: quantizetic
     huggingface: hugface
     pretraining: pretraintic

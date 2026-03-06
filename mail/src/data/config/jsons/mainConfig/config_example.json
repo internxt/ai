@@ -10,6 +10,7 @@
     "mode": "spam_nav",
     "pos_encoding": "abs",
     "device": "cuda",
+    "penal": 1.5,
     "quantize" :{
         "apply" : "True",
         "atype" : "i8",

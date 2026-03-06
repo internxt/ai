@@ -147,7 +147,7 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     pvloss = to.Tensor([to.inf]).to(device)
     ptloss = to.Tensor([to.inf]).to(device)
     if (tc.mode == "spam_nav"):
-        loss_fun = CELpen(model)
+        loss_fun = CELpen(model, tc.penal)
     else:
         loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
     optimizer = to.optim.AdamW(model.parameters(), lr=tc.training.lr)
@@ -249,7 +249,7 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
         if tt.mode != "spam_nav":
             loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
         else:
-            loss_fun = CELpen(model)
+            loss_fun = CELpen(model, tt.penal)
         with to.no_grad():
             vscores = to.zeros([5, 2]).to(device)
             model_epoch(

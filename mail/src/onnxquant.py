@@ -12,7 +12,6 @@ from onnxruntime.quantization import (
     quant_pre_process
 )
 
-from .loss import CELpen
 from .dataset import tokenDataset
 from .pydanticmodels import configall
 from .utils import loadJSON, batch_scores, report_stats
@@ -61,7 +60,7 @@ def onnxquant(outputname, cf: configall):
         rules = f.read()
         rules = rules.split("\n")[:-1]
     calibration_dataset = tokenDataset(
-            cf.training.csv_val,
+            cf.training.csv_train,
             bow,
             rules,
             cf.length,
