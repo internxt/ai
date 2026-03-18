@@ -146,10 +146,13 @@ def train_encoder_transformer(model: nn.Module, tc: configall, ng: int, device: 
     totalsteps = nloader * tc.training.epochs
     pvloss = to.Tensor([to.inf]).to(device)
     ptloss = to.Tensor([to.inf]).to(device)
-    if (tc.mode == "spam_nav"):
-        loss_fun = CELpen(model, tc.penal)
-    else:
+    if tc.mode != "spam_nav" and tc.mode != "dense":
         loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
+    else:
+        print("*"*20)
+        print("Using Penalized Cross-entropy")
+        print("*"*20)
+        loss_fun = CELpen(model, tc.penal)
     optimizer = to.optim.AdamW(model.parameters(), lr=tc.training.lr)
     schedule = cosine_schedule(optimizer, int(0.1 * totalsteps), totalsteps)
     for i in range(tc.training.epochs):
@@ -246,9 +249,12 @@ def test_encoder_transformer(model: nn.Module, tt: configall, ng: int, device: s
             num_workers=ng * tt.testing.numworkers,
         )
         nvloader = len(test_dataloader)
-        if tt.mode != "spam_nav":
+        if tt.mode != "spam_nav" and tt.mode != "dense":
             loss_fun = nn.CrossEntropyLoss(label_smoothing=0.1)
         else:
+            print("*"*20)
+            print("Using Penalized Cross-entropy")
+            print("*"*20)
             loss_fun = CELpen(model, tt.penal)
         with to.no_grad():
             vscores = to.zeros([5, 2]).to(device)

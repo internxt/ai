@@ -608,9 +608,26 @@ class DenseClassifier(nn.Module):
         self.classifier = spamClassifier(model_size, clayers, classe)
         self.length = tokens_length
     
+
     def forward(self, x, a):
         x = self.embedding(x)
         y = self.relevant(x,a)[:, :, None]
         x = x*y
         x = self.classifier(x)
         return x
+
+
+class DenseClassifierWrapp(DenseClassifier):
+
+    def __init__(self, base: DenseClassifier):
+        vars(self).update(vars(base))
+
+
+    def forward(self, x: to.Tensor, a: to.Tensor):
+        x = self.embedding(x)
+        y = self.relevant(x,a)[:, :, None]
+        x = x*y
+        x = self.classifier(x)
+        y = y[:,:,0]
+        y = (y-to.min(y))/(to.max(y)-to.min(y))
+        return x , y

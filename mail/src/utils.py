@@ -259,7 +259,7 @@ def report_stats(epoch: int, vscores: to.Tensor, scores: to.Tensor = None, p: in
     Args:
         epoch (int): epoch index
         scores (to.Tensor): tensor containing training scores
-        scores (to.Tensor): tensor containing validation scores
+        vscores (to.Tensor): tensor containing validation scores
         p (int): report significance digits
     """
 
@@ -555,12 +555,12 @@ def build_csv(folderJsonpath: str, build: bool = True):
         [os.path.join(TRECFOLDER, "body", "1", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "4", "ham"), "ham"],
         [os.path.join(TRECFOLDER, "body", "4", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es1", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es1", "ham"), "ham"],
-        [os.path.join(ESFOLDER, "es2", "ham"), "ham"],
-        [os.path.join(ESFOLDER, "es2", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es3", "spam"), "spam"],
-        [os.path.join(ESFOLDER, "es3", "ham"), "ham"],
+        # [os.path.join(ESFOLDER, "es1", "spam"), "spam"],
+        # [os.path.join(ESFOLDER, "es1", "ham"), "ham"],
+        # [os.path.join(ESFOLDER, "es2", "ham"), "ham"],
+        # [os.path.join(ESFOLDER, "es2", "spam"), "spam"],
+        # [os.path.join(ESFOLDER, "es3", "spam"), "spam"],
+        # [os.path.join(ESFOLDER, "es3", "ham"), "ham"],
     ]
 
     alli = building_csv(dirs)

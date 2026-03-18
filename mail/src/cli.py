@@ -1,5 +1,7 @@
 import click
 import torch as to
+import gzip
+import shutil
 from .constants import *
 from .models import *
 from .trainers import *
@@ -371,45 +373,36 @@ def exportONNX(config: str):
     print("*"*20)
     print("Exporting model to onnx: "+cf.exporting.checkpoint)
     print("*"*20)
-    if cf.mode != "spam_nav":
-        to.onnx.export(
-            model,
-            dummy_input,
-            outputname,
-            input_names=["input", "attention"],
-            output_names=["output"],
-            opset_version=cf.exporting.opset,
-            dynamic_axes={
-                "input": {0: "batch", 1: "ntokens"},
-                "output": {0: "batch", 1: "label"},
-            },
-            dynamo=False,
-            do_constant_folding=False,
-        )
-    else:
-
+    dynamic_x = {
+        "input": {0: "batch", 1: "ntokens"},
+        "attention": {0: "batch", 1: "ntokens"},
+        "output": {0: "batch", 1: "label"}
+    }
+    output_n = ["output"]
+    if cf.mode == "spam_nav":
         model = spamDetectorNaiveFeatures(model)
-        to.onnx.export(
-            model,
-            dummy_input,
-            outputname,
-            input_names=["input", "attention"],
-            output_names=["output","saliencies"],
-            opset_version=cf.exporting.opset,
-            dynamic_axes={
-                "input": {0: "batch", 1: "ntokens"},
-                "attention": {0: "batch", 1: "ntokens"},
-                "output": {0: "batch", 1: "label"},
-                "saliencies" : {0: "batch", 1: "postoken"}
-            },
-            dynamo=False
-        )
-        if cf.quantize.apply is True:
-            print("*"*20)
-            print("Quantization: "+cf.exporting.checkpoint)
-            print("*"*20)
-            qua = onnxquant(outputname,cf)
-            test_onnx(qua,cf )
+        output_n = ["output","saliencies"]
+        dynamic_x["saliencies"] =  {0: "batch", 1: "postoken"}
+    elif cf.mode == "dense":
+        model = DenseClassifierWrapp(model)
+        output_n = ["output","saliencies"]
+        dynamic_x["saliencies"] =  {0: "batch", 1: "postoken"}
+    to.onnx.export(
+        model,
+        dummy_input,
+        outputname,
+        input_names=["input", "attention"],
+        output_names=output_n,
+        opset_version=cf.exporting.opset,
+        dynamic_axes= dynamic_x,
+        dynamo=False
+    )
+    if cf.quantize.apply is True:
+        print("*"*20)
+        print("Quantization: "+cf.exporting.checkpoint)
+        print("*"*20)
+        qua = onnxquant(outputname,cf)
+        test_onnx(qua,cf )
 
 
 @click.command()
