@@ -143,7 +143,7 @@ In this case, we deciced to use a model with size 256 with 4 heads and 2 layers.
 
 # Tokenizer Byte Pair Encoding (BPE)
 
-The [BPE algorithm](https://en.wikipedia.org/wiki/Byte-pair_encoding) was used to perform the text encoding. The Enron training dataset was used to build the bag of words (BOW) and the merging rules required by the model. The BOW has a size of 6000, larger BOW can be constructed but that may induce models which much more parameters. 
+The [BPE algorithm](https://en.wikipedia.org/wiki/Byte-pair_encoding) was used to perform the text encoding. The Enron training dataset was used to build the bag of words (BOW) and the merging rules required by the model. The BOW has a size of 18000, larger BOW can be constructed but that may induce models which much more parameters. 
 
 The BPE was also implemented in cpp to be exported to JS using Emscripten. 
 
@@ -155,7 +155,9 @@ The [ADAM](https://arxiv.org/pdf/1412.6980) gradient descent routine is used to 
 
 Since we are working on a classification problem, the straightforward loss function is the [mean-cross-entropy metric](https://en.wikipedia.org/wiki/Structural_similarity_index_measure). In this case, we try to create a model that fits the distribution of the data partition, the higher the loss score, the less alike the predicted distribution is to the data one. Mathematically, if q is the target distribution and p is the predicted one, the MCE is:
 
-    Loss(p,q) = - sum p(x) log(q(x))
+    Loss(p,q) = - sum p(x) log(q(x))-||w||_2 
+
+Where w is a parameters used to give weights to the inputs using a exponential layer. 
 
 # Install
 
