@@ -15,16 +15,17 @@ from constants import VGGFACE2_PATH, DEVICE
 
 @click.command()
 @click.option('--m',help = "Mode of operation", type=click.Choice(["train","test","full"]))
-@click.option('--l', default = 90, help = "Bright level to deduce gammas")
+@click.option('--l', default = 100, help = "Bright level to deduce gammas")
 @click.option('--s', default = 64, help = "Size of the images for training")
 @click.option('--b', default = 500, help = "Batch size for training")
 @click.option('--lr', default= 1e-1, help = "Learning rate")
-@click.option('--e', default = 1000,  help = "Number of epochs for training")
+@click.option('--e', default = 2000,  help = "Number of epochs for training")
 @click.option('--r', default=  1e-7, help= "Error stoping criterion")
 def main(m: str,l:float,s:int,b:int,lr: float,e:int,r:float):
     cutting_point = len(VGGFACE2_PATH)
+    weights = (to.Tensor([0.2126,0.7152,0.0722])[None,:,None,None]).to(DEVICE)
     if m == "train" or m== "full":
-        os.makedirs("csvs/training",exist_ok=True)
+        os.makedirs("data/csvs/training",exist_ok=True)
         train_path = os.path.join(VGGFACE2_PATH,"train")
         folders = os.listdir(train_path)
         folders.sort()
@@ -37,25 +38,29 @@ def main(m: str,l:float,s:int,b:int,lr: float,e:int,r:float):
             images.sort()
             read_image = DataLoader(GammaDataset(images, tv.transforms.Resize([s,s])),batch_size=b)
             for i, data in enumerate(read_image):
-                paths, images  = data
+                paths, images, bright  = data
                 images = images.to(DEVICE)
-                gamma: to.Tensor = optimize_gamma(images,l,nimages=len(paths),lr=lr,its=e,epsilon=r)
+                bright = bright.to(DEVICE)
+                gamma: to.Tensor = optimize_gamma(images,bright,l,nimages=len(paths),lr=lr,its=e,epsilon=r)
+                imagesg   = 255*(images/255)**(to.Tensor(gamma[:,None,None,None]).to(DEVICE))
+                wimg_pre    = to.sum(to.mean(images*weights,dim=[2,3]),dim=1).to("cpu")
+                wimg_pos    = to.sum(to.mean(imagesg*weights,dim=[2,3]),dim=1).to("cpu")
                 npaths = len(paths)
                 for i in range(npaths):
-                    train_small.append([paths[i][cutting_point:],gamma[i]])
-            pd_train_i = pd.DataFrame(train_small,columns=["path","gamma"])
-            pd_train_i.to_csv("csvs/training/training_csv_{}.csv".format(folder),index=False)
+                    train_small.append([paths[i][cutting_point:],gamma[i],wimg_pre[i].item(),wimg_pos[i].item()])
+            pd_train_i = pd.DataFrame(train_small,columns=["path","gamma","brightness","post_brightness"])
+            pd_train_i.to_csv("data/csvs/training/training_csv_{}.csv".format(folder),index=False)
             i = i+1
-            pd_train = pd.concat([pd.read_csv(os.path.join("csvs/training",x)) for x in os.listdir("csvs/training")])
+            pd_train = pd.concat([pd.read_csv(os.path.join("data/csvs/training",x)) for x in os.listdir("data/csvs/training")])
         np.random.seed(42)
         indices = np.random.sample(len(pd_train))
         pd_tr  = pd_train.iloc[indices<0.8].reset_index().drop(labels=["index"],axis=1).dropna()
         pd_val = pd_train.iloc[indices>=0.8].reset_index().drop(labels=["index"],axis=1).dropna()
-        pd_tr.to_csv("csvs/training_csv.csv",index=False)
-        pd_val.to_csv("csvs/validation_csv.csv",index=False)
+        pd_tr.to_csv("data/csvs/training_csv.csv",index=False)
+        pd_val.to_csv("data/csvs/validation_csv.csv",index=False)
 
     if m == "test" or m== "full":
-        os.makedirs("csvs/testing",exist_ok=True)
+        os.makedirs("data/csvs/testing",exist_ok=True)
         test_path  = os.path.join(VGGFACE2_PATH,"val")
         folders = os.listdir(test_path)
         folders.sort()
@@ -68,17 +73,18 @@ def main(m: str,l:float,s:int,b:int,lr: float,e:int,r:float):
             images.sort()
             read_image = DataLoader(GammaDataset(images, tv.transforms.Resize([s,s])),batch_size=b)
             for i, data in enumerate(read_image):
-                paths, images  = data
+                paths, images, bright  = data
                 images = images.to(DEVICE)
-                gamma: to.Tensor = optimize_gamma(images,l,nimages=len(paths),lr=lr,its=e,epsilon=r)
+                bright = bright.to(DEVICE)
+                gamma: to.Tensor = optimize_gamma(images,bright,l,nimages=len(paths),lr=lr,its=e,epsilon=r)
                 npaths = len(paths)
                 for i in range(npaths):
                     test_small.append([paths[i][cutting_point:],gamma[i]])
             pd_test_i = pd.DataFrame(test_small,columns=["path","gamma"])
-            pd_test_i.to_csv("csvs/testing/testing_csv_{}.csv".format(folder),index=False)
+            pd_test_i.to_csv("data/csvs/testing/testing_csv_{}.csv".format(folder),index=False)
             i = i+1
-        pd_test  = pd.concat([pd.read_csv(os.path.join("csvs/testing",x)) for x in os.listdir("csvs/testing")]).dropna()
-        pd_test.to_csv("csvs/testing_csv.csv",index=False)
+        pd_test  = pd.concat([pd.read_csv(os.path.join("data/csvs/testing",x)) for x in os.listdir("data/csvs/testing")]).dropna()
+        pd_test.to_csv("data/csvs/testing_csv.csv",index=False)
 
 if __name__ == "__main__":
     main()

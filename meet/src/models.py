@@ -5,6 +5,40 @@ import torchvision.transforms.functional as F
 from torchvision.transforms import InterpolationMode
 from constants import DEVICE, KERNEL_SIZE, PADDING
 
+class GammaDecoder(nn.Module):
+    """ Determines the lightning correction gamma factor
+
+    Args:
+        nn (Module): Pytorch module
+    """
+    def __init__(self):
+        super(GammaDecoder,self).__init__()
+        self.gamma_decoder = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(8*8*4,8*8*3),
+            nn.ReLU(),
+            nn.Linear(8*8*3,8*8*2),
+            nn.ReLU(),
+            nn.Linear(8*8*2,8*8),
+            nn.ReLU(),
+            nn.Linear(8*8,8),
+            nn.ReLU(),
+            nn.Linear(8,1),
+        )
+
+    def forward(self,x: to.Tensor)->to.Tensor:
+        """ Assumes that the input comes from the encoder model
+
+        Args:
+            x (to.Tensor): batch of encoded images 
+
+        Returns:
+            to.Tensor: gamma correction factors for each imagen in the batch
+        """
+        x = tv.transforms.Resize((8,8),
+                                 antialias=False,interpolation=InterpolationMode.NEAREST)(x)
+        return self.gamma_decoder(x)
+
 class Encoder_CNN(nn.Module):
     def __init__(self):
         super(Encoder_CNN, self).__init__()
@@ -12,24 +46,53 @@ class Encoder_CNN(nn.Module):
     def forward(self,x):
         height = x.shape[2]
         width  = x.shape[3]
-        x = tv.transforms.Resize((height//2,width//2),antialias=False,interpolation=InterpolationMode.BILINEAR)(x)
-        return to.floor(x)        
+        x = tv.transforms.Resize((height//2,width//2),
+                                 antialias=False,interpolation=InterpolationMode.BILINEAR)(x)
+        return to.floor(x)
 
 class Decoder_CNN(nn.Module):
 
     def __init__(self):
         super(Decoder_CNN, self).__init__()
         self.upstream = nn.Sequential(
-            nn.Conv2d(4,6,KERNEL_SIZE,padding=PADDING),
-            nn.LeakyReLU(0.2),
+            # nn.Conv2d(4,3,KERNEL_SIZE,padding=PADDING),
+            # nn.LeakyReLU(0.2),
             nn.Upsample(scale_factor=2,mode="bilinear"),
-            nn.Conv2d(6,4,KERNEL_SIZE,padding=PADDING),
-            nn.LeakyReLU(0.2)
+            # nn.Conv2d(4,4,KERNEL_SIZE,padding=PADDING),
+            # nn.LeakyReLU(0.2)
             )
 
     def forward(self,x):
         x =  self.upstream(x/255)
         return 255*x
+
+class Encoder_CNN_WRAP(nn.Module):
+
+    def __init__(self, encoder : Encoder_CNN):
+        super(Encoder_CNN_WRAP,self).__init__()
+        self.model = encoder
+        
+
+    def forward(self,x):
+        x = x.transpose(3,2).transpose(2,1)
+        x = self.model(x)
+        x = x.transpose(1,2).transpose(2,3)
+        return x
+
+class Decoder_CNN_WRAP(nn.Module):
+
+    def __init__(self, decoder : Decoder_CNN,gamma: GammaDecoder):
+        super(Decoder_CNN_WRAP,self).__init__()
+        self.model = decoder
+        self.enhance = gamma
+
+    def forward(self,x):
+        x = x.transpose(3,2).transpose(2,1)
+        lamb = self.enhance(x)
+        x = 255*(x/255)**lamb
+        x = self.model(x)
+        x = x.transpose(1,2).transpose(2,3)
+        return x
 
 class AutoEncoder_CNN(nn.Module):
 
@@ -122,37 +185,6 @@ class Decoder_VAE(nn.Module):
         """
         return self.upstream(x)
 
-class GammaDecoder(nn.Module):
-    """ Determines the lightning correction gamma factor
-
-    Args:
-        nn (Module): Pytorch module
-    """
-    def __init__(self):
-        super(GammaDecoder,self).__init__()
-        self.gamma_decoder = nn.Sequential(
-            nn.Conv2d(3,1,KERNEL_SIZE,padding=PADDING),
-            nn.LeakyReLU(0.2),
-            nn.AvgPool2d(2),
-            nn.Flatten(),
-            nn.Linear(64,5),
-            nn.LeakyReLU(0.2),
-            nn.Linear(5,1),
-            nn.ReLU(0.2),
-        )
-
-    def forward(self,x: to.Tensor)->to.Tensor:
-        """ Assumes that the input comes from the encoder model
-
-        Args:
-            x (to.Tensor): batch of encoded images
-
-        Returns:
-            to.Tensor: gamma correction factors for each imagen in the batch
-        """
-        x = F.resize(x,[16,16],interpolation=InterpolationMode.BILINEAR,antialias=False)
-        return 10*self.gamma_decoder(x)
-
 class AutoEncoder_VAE(nn.Module):
     """ Encodes, decodes and computes the brightness correction factors for a batch of images
 
@@ -212,5 +244,5 @@ class Gamma(nn.Module):
         image   = 1.0*x.to(DEVICE)
         image   = 255*(image/255)**self.gamma[:,None,None,None]
         weights = (to.Tensor([0.2126,0.7152,0.0722])[None,:,None,None]).to(DEVICE)
-        wimg    = to.sum(to.mean(to.mean(image*weights,dim=2),dim=2),dim=1)
+        wimg    = to.sum(to.mean(image*weights,dim=[2,3]),dim=1)
         return wimg
