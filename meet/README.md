@@ -1,13 +1,13 @@
-# Current performance (2025/03/03)
+# Current performance (2026/20/03)
 
 <center>
 
-| **Metric** | **VAE Values** | **CNN Values**| 
-|:-----------------------|:--|:--|
-|Mean SSIM in training   | 0.9734| 0.9932|
-|Mean SSIM in Validation | 0.9796| 0.9940|
-|Mean SSIM in tests      | 0.9362| 0.9937|
-|Compression percentage  | 96.87%| 75.00%|
+| **Metric** | **VAE** | **CNN**| **CNN (decoder)**|
+|:-----------------------|:--|:--| :--|
+|Mean SSIM in training   | 0.9734| 0.9932| 0.9822|
+|Mean SSIM in Validation | 0.9796| 0.9940| 0.9822|
+|Mean SSIM in tests      | 0.9362| 0.9937| 0.9822|
+|Compression percentage  | 96.87%| 75.00%| 75.00%|
 
 
 
@@ -15,9 +15,11 @@
 |:-|:-|:-|:-|:-|:-|
 |VAE Mean time encoding |20 ms| 40 ms | 40 ms | 40 ms  |  40 ms |  
 |CNN Mean time encoding |5 ms | 4 ms  | 3 ms  | 3 ms   |  3 ms |  
+|CNN Decoder Mean time encoding |2 ms | 2 ms  | 2 ms  | 2 ms   |  2 ms |  
 |VAE Mean time decoding |28 ms| 56 ms| 56 ms| 56 ms | 56 ms  |
 |CNN Mean time decoding |22 ms| 21 ms | 21 ms |  21 ms  | 21 ms  |
- 
+ |CNN Decoder Mean time decoding |7 ms| 9 ms | 10 ms |  10 ms  | 10 ms  |
+
   **VAE sample reconstruction** 
 
  <img src="figures/ValidationResult_VAE.png" alt="drawing" width="300"/> 
@@ -38,7 +40,6 @@ In this repo we can find several scripts:
  - **constants.py**: Constants to be used for all the framework, such as target brightness or location of the VGGFace2 dataset
  - **trainer.py**: Contains functions with the optimization adn testing routines
  - **utils.py**: Miscelanious functions to help other modules
- - **main_stream.py**: A CLI (*in development*) that uses your camera to show the input image and the output image after passing by the autoencoder and the brightness enhancement routine
  - **main_train.py**: A CLI to train the autoencoders 
  - **convert_to_onnx.py**: A script to convert the pt models into onnx models to be used on browsers
 
@@ -48,7 +49,7 @@ The used dataset to train these models is the [VGGFace2 dataset](https://www.kag
 
 # Model
 
-Two models are shown in this repo, one simply called "VAE" that refers to a state of the art technique and other called "CNN" that represents an ad hoc solution for the environment where the model is going to be used. As seen in the results provided at the start of this repo, the VAE can achieve higher compression rates, but the inference times can be prohibitive for the application on browsers and devices without gpus. On the other hand, even though the CNN model is simpler, its inference time is lower which enables it to be used for real time videocalls. 
+Three models are shown in this repo, one simply called "VAE" that refers to a state of the art technique, other called "CNN" that represents an ad hoc solution for the environment where the model is going to be used and "CNN(decoder)" where the encoder part has been removed to accelerate the speed of the model. As seen in the results provided at the start of this repo, the VAE can achieve higher compression rates, but the inference times can be prohibitive for the application on browsers and devices without gpus. On the other hand, even though the CNN models are simpler, their inference time is lower which enables them to be used for real time videocalls. 
 
 ## VAE
 The model consists of three modules that can de decoupled depending on the needs of the user. This model is inspired in this [paper](https://arxiv.org/pdf/2407.03990v1) where variational autoencoders are used to encode and decoded faces. Nonetheless, we add an additional layer to infer the best gamma correction factor. Our proposed network can be summarized with the following picture:
@@ -74,6 +75,14 @@ The output of this network is a tensor of size (B,1), which is used as the gamma
 This model focuses on adding workload to the "decoder" and reduce the computational times. In this model the "encoder" reduces the image to a desired scale like 1:2 using [bilinear interpolation](https://pytorch.org/vision/main/generated/torchvision.transforms.Resize.html), and then the "decoder" resizes and predicts the missing details of the image. For the reconstruction a simple decoder with two layers is used to prevent high computational times. For this case the proposed network can be visualized with the following picture:
 
 ![full_network](figures/cnn.jpg)
+
+## CNN(Decoder)
+
+This model focuses on adding workload to the "decoder" and reduce the computational times. In comaprison to the previous CNN model, not only the "encoder" reduces the image to a desired scale like 1:2 using [bilinear interpolation](https://pytorch.org/vision/main/generated/torchvision.transforms.Resize.html) but the "decoder" also resizes and predicts the missing details of the image using the same resizer. Nonetheless, the gamma decoder is used to correct lightning in the video. For this case the proposed network can be visualized with the following picture where the encoder/decoder from the production enviroment is also considered:
+
+![full_network](figures/cnngamma.png)
+
+Clearly, since here the training is regarding the gamma decoder, the SSIM only affects the resizing part of the model. Since there are no tunable parameters for this part, the SSIM is the same for training, validation and testing. 
 
 # Optimization routine 
 
