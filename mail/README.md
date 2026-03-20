@@ -52,7 +52,7 @@ The [Enron dataset](https://www2.aueb.gr/users/ion/data/enron-spam/). This datas
 
 ## Trec2007 Dataset
 
-The [Trec2007](https://plg.uwaterloo.ca/~gvcormac/treccorpus07/about.html). This dataset from 2007 contains 75419 messages: 25220 ham and 50199 spam ones. These messages constitute all the messages delivered to a particular server between these dates: from Sun, 8 Apr 2007 13:07:21 -0400 to Fri, 6 Jul 2007 07:04:53 -0400.
+The [Trec2007](https://plg.uwaterloo.ca/~gvcormac/treccorpus07/about.html) [mirror_link](https://www.kaggle.com/datasets/imdeepmind/preprocessed-trec-2007-public-corpus-dataset). This dataset from 2007 contains 75419 messages: 25220 ham and 50199 spam ones. These messages constitute all the messages delivered to a particular server between these dates: from Sun, 8 Apr 2007 13:07:21 -0400 to Fri, 6 Jul 2007 07:04:53 -0400.
 
 ## Assasin Dataset
 
