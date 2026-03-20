@@ -1,0 +1,73 @@
+from pydantic import BaseModel
+
+class hugface(BaseModel):
+    pretrain: bool
+
+
+class pretraintic(BaseModel):
+    csv_train: str
+    csv_val: str
+    numworkers: int = 4
+    batch_size: int
+    epochs: int = 100
+    lr: float = 1e-5
+    eps: float = 1e-7
+    name: str = ""
+    tokenized: str = True
+    checkpoint: str = ""
+
+
+class traintic(BaseModel):
+    csv_train: str
+    csv_val: str
+    numworkers: int = 4
+    batch_size: int
+    epochs: int = 100
+    lr: float = 1e-5
+    eps: float = 1e-7
+    name: str = ""
+    tokenized: str = True
+    checkpoint: str = ""
+    precheckpoint: str = ""
+
+
+class testic(BaseModel):
+    csv_test: list
+    numworkers: int = 4
+    batch_size: int
+    tokenized: str = True
+    checkpoint: str
+
+
+class exportic(BaseModel):
+    checkpoint: str = ""
+    ouputonnx: str
+    opset: int
+    name: str = "prueba"
+
+
+class quantizetic(BaseModel):
+    apply : bool = False
+    wtype: str = "i8" # i4, i8, i16
+    atype: str = "i8" # i4, i8, i16
+
+
+class configall(BaseModel):
+    bowpath: str
+    bowrules: str
+    nlayers: int
+    length: int = 350
+    hidden_dim: int = 512
+    number_heads: int = 8
+    nclasses: int = 2
+    classlayers: int = 1
+    device: str = "cuda"
+    pos_encoding: str = "cos"  # cos, abs, rope, alibi
+    mode: str = "spam_nav"  # 'spam', 'spam_nav', "transformer", "huggingface", "hrm", "dense"
+    penal: float = 1.5
+    quantize: quantizetic
+    huggingface: hugface
+    pretraining: pretraintic
+    training: traintic
+    testing: testic
+    exporting: exportic

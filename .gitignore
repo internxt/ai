@@ -180,3 +180,5 @@ runs/
 *.onnx
 *.json
 *.sh
+*.png
+*.txt

@@ -1,31 +1,30 @@
-# Current performance (2025/06/22)
+# Current performance (2025/12/11)
 
 <center>
 
 | **Metric** | **Value** |
 |:-----------------------|:--|
-|Cross-entropy loss in testing|  0.15987|
-|Accuracy in testing  | 0.96887 ± 0.04367|
-|Recall in testing    | 0.97202 ± 0.04505|
-|Precision in testing | 0.99057 ± 0.02749|
-|F score in testing   | 0.98101 ± 0.02694|
+|Accuracy in testing  | 0.90952 ± 0.25333|
+|Recall in testing    | 0.88361 ± 0.39681|
+|Precision in testing | 0.95021 ± 0.30936|
+|F score in testing   | 0.90412 ± 0.32834|
+|Inference time       | 0.5 s |
+|Model's size         | 271 MB|
 
  </center>
 
 # Code presentation
 
-In this repo we can find several scripts regarding python:
- - **models.py**: Pytorch modules representing the transformer architecture needed by the RoBERTa model
-  - **attention.py**: Pytorch modules representing the transformer attention mechanisms layers
- - **loss.py**: Pytorch modules with custom loss functions, so long, it is an empty script
- - **dataset.py**: pytorch dataset management modules. They create batches to execute the gradient descent algorithms.
- - **tokenizer.py**: Here is our own implementation of the BPE tokenizer to generate bag of words (BoW) and their corresponding merge-rules
- - **constants.py**: Constants to be used for all the framework, such as maximum token size, number of heads for the attention mechanisms, model dimension, BoW JSON and size, etc...
- - **trainer.py**: Contains functions with the optimization adn testing routines
- - **utils.py**: Miscelanious functions to help other modules
- - **main_stream.py**: A CLI (*in development*) that uses your camera to show the input image and the output image after passing by the autoencoder and the brightness enhancement routine
- - **main.py**: A CLI to train and test the transformer-encoders a.k.a RoBERTa
- - **onnx_export.py**: A script to convert the pt models into onnx models to be used on browsers
+In this repo we can find several scripts at src regarding python to create [transformers](https://arxiv.org/abs/1706.03762) for binary spam detection:
+ - **src.models.py**: Pytorch modules representing the transformer architecture needed by the RoBERTa model
+ - **src.attention.py**: Pytorch modules representing the transformer attention mechanisms layers
+ - **src.loss.py**: Pytorch modules with custom loss functions, so long, it is an empty script
+ - **src.dataset.py**: pytorch dataset management modules. They create batches to execute the gradient descent algorithms
+ - **src.tokenizer.py**: Here is our own implementation of the BPE tokenizer to generate bag of words (BoW) and their corresponding merge-rules
+ - **src.constants.py**: Constants to be used for all the framework, such as computational device and others
+ - **src.trainers.py**: Contains functions with the training and testing routines
+ - **src.utils.py**: Miscelanious functions to help other modules
+ - **src.cli.py**: A CLI to train, test and export the spam-detector-transformers
 
 # Used datasets 
 
@@ -34,10 +33,10 @@ From all the datasets that are going to be mentioned, we have spam messages (ema
 
 |Category   |ham   |spam  |
 |:----------|:-----|:-----|
-|Total      |64245 |106631|  
-|Training   |42839 |45021 |
-|Testing    |9655  |49643 |
-|Validation |11751 |11967 |
+|Total      |159736 |182902|  
+|Training   |113254 |112647|
+|Testing    |19107  |31794 |
+|Validation |27375  |38461 |
 
 </center>
 
@@ -53,7 +52,7 @@ The [Enron dataset](https://www2.aueb.gr/users/ion/data/enron-spam/). This datas
 
 ## Trec2007 Dataset
 
-The [Trec2007](https://plg.uwaterloo.ca/~gvcormac/treccorpus07/about.html). This dataset from 2007 contains 75419 messages: 25220 ham and 50199 spam ones. These messages constitute all the messages delivered to a particular server between these dates: from Sun, 8 Apr 2007 13:07:21 -0400 to Fri, 6 Jul 2007 07:04:53 -0400.
+The [Trec2007](https://plg.uwaterloo.ca/~gvcormac/treccorpus07/about.html) [mirror_link](https://www.kaggle.com/datasets/imdeepmind/preprocessed-trec-2007-public-corpus-dataset). This dataset from 2007 contains 75419 messages: 25220 ham and 50199 spam ones. These messages constitute all the messages delivered to a particular server between these dates: from Sun, 8 Apr 2007 13:07:21 -0400 to Fri, 6 Jul 2007 07:04:53 -0400.
 
 ## Assasin Dataset
 
@@ -122,44 +121,65 @@ EMAIL- Gives out whether the message contains an email id or not.
 PHONE - Gives out whether the message contains a phone number or not.
 Python code for extraction of the above listed dataset attributes is attached. The snapshot of this dataset is also attached. Frequency chart of the attributes are also attached.
 
+# GPT generated data
+
+Using the chatGPT api, we could generate 'ham' and 'spam' datasets from different topics, length and nature. In total, 20720 ham messages and 18320 spam messages were generated. These messages were used only for training purposes and have not been added to testing nor validation phases, this, in order to prevent our model to be a detector of 'AI-spam-generated messages'. 
 
 # Model
 
-The model used for this application is a transformer, following the RoBERTa  architecture and training heuristic. 
+In this repository 5 possible models can be used:
+
+- "spam": A Pytorch RoBERTa model usign its transformer module, nonetheless, is not compatible with onnx
+- "spam_nav": A naive approximation to a [RoBERTa](https://arxiv.org/abs/1907.11692) model for spam detection
+- "huggingFace": A RoBERTa pretrained model from hugging face, finetuned for spam detection
+- "HRM" : A HRM model, check [here](https://arxiv.org/abs/2506.21734). This model is not compatible with onnx
+- "transformer": A spam detector using the full-transformer architecture. [Here](https://ieeexplore.ieee.org/document/9433507)
 
 ## RoBERTa
-The model consists of three modules that can de decoupled depending on the needs of the user. This model is inspired in this [paper](https://arxiv.org/pdf/2407.03990v1) where variational autoencoders are used to encode and decoded faces. Nonetheless, we add an additional layer to infer the best gamma correction factor. Our proposed network can be summarized with the following picture:
 
-![full_network](figures/architechture.png)
+![full_network](../figures/architechture.png)
 
 In this case, we deciced to use a model with size 256 with 4 heads and 2 layers. Also, the maximum zise of a token vector is 160. These parameters were chosen to ensure a high accuracy using the lowest ammount of parameters. The classification layer performs firstly a max pool operation followed by a linear layer, GeLU layer, linear Layer and a softmax layer to obtain the corresponding probabilities. 
 
 # Tokenizer Byte Pair Encoding (BPE)
 
-The [BPE algorithm](https://en.wikipedia.org/wiki/Byte-pair_encoding) was used to perform the text encoding. The Enron training dataset was used to build the bag of words (BOW) and the merging rules required by the model. The BOW has a size of 6000, larger BOW can be constructed but that may induce models which much more parameters. 
+The [BPE algorithm](https://en.wikipedia.org/wiki/Byte-pair_encoding) was used to perform the text encoding. The Enron training dataset was used to build the bag of words (BOW) and the merging rules required by the model. The BOW has a size of 18000, larger BOW can be constructed but that may induce models which much more parameters. 
 
 The BPE was also implemented in cpp to be exported to JS using Emscripten. 
 
 # Optimization routine 
 
-The [ADAM](https://arxiv.org/pdf/1412.6980) gradient descent routine is used to perform the optimizations. After several training loops, the learning rate of 5e-5 was found to be the most suitable for the current problem
+The [ADAM](https://arxiv.org/pdf/1412.6980) gradient descent routine is used to perform the optimizations. After several training loops, the learning rate around of 5e-5 was found to be the most suitable for the current problem
 
 # Loss function
 
 Since we are working on a classification problem, the straightforward loss function is the [mean-cross-entropy metric](https://en.wikipedia.org/wiki/Structural_similarity_index_measure). In this case, we try to create a model that fits the distribution of the data partition, the higher the loss score, the less alike the predicted distribution is to the data one. Mathematically, if q is the target distribution and p is the predicted one, the MCE is:
 
-    Loss(p,q) = - sum p(x) log(q(x))
+    Loss(p,q) = - sum p(x) log(q(x))-||w||_2 
+
+Where w is a parameters used to give weights to the inputs using a exponential layer. 
+
+# Install
+
+Install poetry:
+
+    $ pip install poetry
+
+and execute
+
+    $ poetry install
+
+It will install all dependencies and required packages to use this repo. Take into consideration that python version must be >3.11
 
 # Trainer CLI
 
-The CLI (command line interface) found at main_train.py can be invoked as:
+The CLI (command line interface) found at cli.py can be invoked as:
 
-
-    $(src) python main.py --help
+    $ poetry run cli --help
 
 The output should be the following: 
 
-    Usage: main.py [OPTIONS] COMMAND [ARGS]...
+    Usage: cli [OPTIONS] COMMAND [ARGS]...
 
     CLI interface for training Spam classification using RoBERTa algorithm
 
@@ -167,74 +187,81 @@ The output should be the following:
     --help  Show this message and exit.
 
     Commands:
-    buildingbow  Builds a bag of words (BoW) and its rules
-    onnexport    Exports Onnx models, only for spam_nav
-    pretraining  RoBERTa pre-training phase
-    testing      Testing models phase
-    training     RoBERTa model training phase
+    buildbow          Builds a bag of words (BoW) and its rules
+    buildfolders      Sorts messages into folders and builds training,...
+    buildtokenshf     Creates a custom vocab and merges for huggingFace models
+    buildwiki         Creates a corpus using wikipedia search terms
+    collapsefolder    Collapses txt files from an input folder into a...
+    exportonnx        Exports Onnx models, only for spam_nav
+    pretrain          RoBERTa pre-training phase
+    test              Testing models phase
+    tokentexts        Tokenizes folders with .txt files.
+    train             RoBERTa model training phase
+    translatefolders  Translates folder with subfolders with ham/spam...
 
 Each command has its own parameters, for example:
 
-    $(src) python main.py training --help
+    $ poetry run cli train --help
     
 Generates the following output:
-
-    Usage: main.py training [OPTIONS]
+    Usage: cli train [OPTIONS]
 
     RoBERTa model training phase
 
     Options:
-    --t TEXT                Path to your csv for training  [required]
-    --v TEXT                Path to your csv for validation  [required]
-    --b INTEGER             Batch size for training
-    --nl INTEGER            number of layers
-    --lr FLOAT              Learning rate
-    --e INTEGER             Number of epochs for training
-    --n TEXT                Model pt file name
-    --r FLOAT               Error stoping criterion
-    --cpre TEXT             Path to a pretrained model pt file
-    --c TEXT                Path to a checkpoint pt file
-    --mode [spam|spam_nav]  model to train
-    --tk BOOLEAN            If true input csv are tokens instead of raw text
-    --help                  Show this message and exit.
+    --config TEXT  Path to your config JSON  [required]
+    --help         Show this message and exit.
 
+The arguments --config must be a JSON file with the configuration for the pretraining, training, testing and exporting routines. An example config file can be found in **/mail/src/data/config/jsons/mainconfig/config_example.json**. It is possible to set in which devices the models will run. It is possible to use more GPUS in case that the batches and the model are too large for a single GPU, in its current version, DP is being used to broadcast tensors, so no speed is gained from using it. In future, is is expected to use DDP instead.  
 
-The arguments --t and --v  are necessary to execute the program, the remaining ones are optional and their default values are:
+ As the trainer uses tqdm and  tensorboard loggers, you will see two new folders /runs and /pt_models, in the first one, all the training and validation scores are saved. In the second one, the best models during the validation phase are recorded. Examples to use the CLI:
 
-- --b: 100
-- --nl: 2
-- --lr: 5e-4
-- --e: 120
-- --n: "my model"
-- --r: 1e-8
-- --c: ""
-- --tk: True 
+Example:
 
-The trainer and tester uses your GPU if possible, so be aware of it. The batch size and training figure size should be modified depending on your GPU capabilities. The default batch size was chosen using a NVIDIA GTX 1050 ti (4GB). As the trainer uses tqdm and  tensorboard loggers, you will see two new folders /runs and /pt_models, in the first one, all the training and validation scores are saved. In the second one, the best models during the validation phase are recorded. Examples to use the CLI:
-
-Example 1:
-    $ python main_train.py --t csvs/train.csv --v csvs/validation.csv --z csvs/test.csv
-
-Example 2:
-    $ python main_train.py --t csvs/train.csv --v csvs/validation.csv --z csvs/test.csv --b 50 --lr 1e-4 --n fist_model --r 1e-3 --e 10
+    $ poetry run cli train --config /path/to/your/congif/file.json
 
 After these commands are executed you will see outputs like this one:
 
-    ********************
-    BOW path: /Your/path/vocab_6000.json  with size:  6000
-    ********************
-    100%|█████████████████████████████████████████████████████████████████████████| 612/612 [10:23<00:00,  1.02s/it]
-    100%|█████████████████████████████████████████████████████████████████████████| 218/218 [03:56<00:00,  1.09s/it]
-    Epoch: 0, train_loss: 0.31577,  val_loss: 0.24167, train_accuracy : 0.90238 ± 0.18291, val_accuracy : 0.9443 ± 0.04438 
-    100%|█████████████████████████████████████████████████████████████████████████| 612/612 [10:38<00:00,  1.04s/it]
-    100%|█████████████████████████████████████████████████████████████████████████| 218/218 [03:54<00:00,  1.08s/it]
-    Epoch: 1, train_loss: 0.14848,  val_loss: 0.17732, train_accuracy : 0.96707 ± 0.03493, val_accuracy : 0.95063 ± 0.04345 
-    100%|█████████████████████████████████████████████████████████████████████████| 612/612 [10:27<00:00,  1.03s/it]
-    100%|█████████████████████████████████████████████████████████████████████████| 218/218 [03:45<00:00,  1.03s/it]
+    Using single GPU
+    100%|██████████████████████████████████████████████████████████████| 5519/5519 [01:15<00:00, 73.33it/s]
+    100%|██████████████████████████████████████████████████████████████| 1776/1776 [00:16<00:00, 110.10it/s]
+    Epoch: 0
+    **********
+    train_loss: 0.409± 0.221,  val_loss: 0.738 ± 0.207
+    train_acc: 0.853± 0.211,  val_acc: 0.635 ± 0.147
+    train_recc: 0.839± 0.281,  val_recc: 0.545 ± 0.203
+    train_prec: 0.864± 0.239,  val_prec: 0.738 ± 0.217
+    train_f: 0.846± 0.246,  val_f: 0.621 ± 0.177
 
+When using this repo for the first time, it is expected that the user has some of the previous datasets. Each dataset must be contained in a folder and a JSON for building the training, validation and testing csvs must be set. An example of such JSON can be found at **mail/src/data/config/jsons/buildFolders/build_folder_example.json** once the JSON has been set, run:
+
+    $ poetry run cli buildfolders --jsonpath path/to/my/build/folder/script.json --build True
+
+This command may take a while since it parses and organizes all the datasets into subfolders: spam/ham. It also creates the corresponding csv files for training and testing required by the models. Once these folders are set but the csv want to be rebuilt, just run:
+
+    $ poetry run cli buildfolders --jsonpath path/to/my/build/folder/script.json --build False
 
 If you have docker installed on your computer, you can check the evolution of the training process deploying a tensorboard container with the following command:
 
     $ docker run -p 8888:8888 -p 6006:6006 --rm -v your/path/to/your/runs:/logdir tensorflow/tensorflow tensorboard --logdir /logdir --bind_all 
 
 The tensorboard can be observed at http://localhost:6006
+
+# Tests
+
+Currently only shape related tests regarding models and attention mechanims have been implemented. To run the corresponding tests use:
+
+    $ poetry run pytest -s -v
+
+To check current coverage run:
+
+    $ poetry run coverage run -m pytest
+
+To have a in shell report run:
+
+    $ poetry run coverage report -m 
+
+To have a HTML report:
+
+    $ poetry run coverage html
+

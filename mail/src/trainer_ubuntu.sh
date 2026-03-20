@@ -1,36 +1,55 @@
-TRAINPATH=/home/ubuntu/mail/src/data/config/csv/spamMaps/ubuntu_train.csv
-VALPATH=/home/ubuntu/mail/src/data/config/csv/spamMaps/ubuntu_val.csv 
-TESTPATH=/home/ubuntu/mail/src/data/config/csv/spamMaps/ubuntu_test.csv 
-MODE=transformer
-NAMEPRE=ubuntupre
-NAME=ubuntu
-EPOCHS=20
-EPOCHSPRE=2
-NUMBERLAYERS=2
-BATCHSPRE=20
-BATCHS=110
-NHEADS=4
-DIMENSION=256
-TEXTL=180
-PRECHECKPOINT="/home/ubuntu/mail/src/data/pt_models/${NAMEPRE}_nl_${NUMBERLAYERS}_s_8000_d_${DIMENSION}_h_${NHEADS}_l_${TEXTL}.pt"
-CHECKPOINT="/home/ubuntu/mail/src/data/pt_models/${NAME}_nl_${NUMBERLAYERS}_s_8000_d_${DIMENSION}_h_${NHEADS}_l_${TEXTL}.pt"
-python mainhf.py buildfolders --jsonpath /home/ubuntu/mail/huggingFace/data/config/jsons/csv_tokens.json --build False 
-python main.py pretraining --t $TRAINPATH --v $VALPATH --b $BATCHSPRE  --e $EPOCHSPRE --mode $MODEPRE --lr 1e-4 --n $NAMEPRE --nl $NUMBERLAYERS --l $TEXTL --d $DIMENSION --h $NHEADS
-python main.py training --t $TRAINPATH --v $VALPATH --b $BATCHS  --e $EPOCHS --mode $MODE --lr 5e-5 --n $NAME --nl $NUMBERLAYERS --cpre $PRECHECKPOINT --l $TEXTL --d $DIMENSION --h $NHEADS
-python main.py testing --z $TESTPATH --b $BATCHS --mode $MODE --nl $NUMBERLAYERS --c $CHECKPOINT --l $TEXTL --d $DIMENSION --h $NHEADS
-unset TRAINPATH
-unset VALPATH
-unset TESTPATH
-unset MODE
-unset NAME
-unset EPOCHS
-unset CHECKPOINT
-unset BATCHS
-unset BATCHSPRE
-unset PRECHECKPOINT
-unset NAMEPRE
-unset EPOCHSPRE
-unset MODEPRE
-unset NUMBERLAYERS
-unset NHEADS
-unset DIMENSION
+FILES1="/home/ubuntu/mail/src/data/config/jsons/buildFolders/build_ubuntu_raw.json"
+FILES2="/home/ubuntu/mail/src/data/config/jsons/buildFolders/build_ubuntu_tk.json"
+FILES3="/home/ubuntu/mail/src/data/config/jsons/buildFolders/build_ubuntu_raw_es.json"
+FILES4="/home/ubuntu/mail/src/data/config/jsons/buildFolders/build_ubuntu_tk_es.json"
+
+CONFIG1="/home/ubuntu/mail/src/data/config/jsons/mainConfig/config_070126_01.json"
+CONFIG2="/home/ubuntu/mail/src/data/config/jsons/mainConfig/config_070126_02.json"
+CONFIG3="/home/ubuntu/mail/src/data/config/jsons/mainConfig/config_070126_03.json"
+CONFIG4="/home/ubuntu/mail/src/data/config/jsons/mainConfig/config_070126_04.json"
+CONFIG5="/home/ubuntu/mail/src/data/config/jsons/mainConfig/config_070126_05.json"
+CONFIG6="/home/ubuntu/mail/src/data/config/jsons/mainConfig/config_070126_06.json"
+poetry run cli buildfolders --jsonpath $FILES --build False
+poetry run cli buildfolders --jsonpath $FILES2 --build False
+poetry run cli buildfolders --jsonpath $FILES3 --build False
+poetry run cli buildfolders --jsonpath $FILES4 --build False
+
+poetry run cli pretrain --config $CONFIG1
+poetry run cli train --config $CONFIG1
+poetry run cli test --config $CONFIG1
+poetry run cli exportonnx --config $CONFIG1
+
+poetry run cli pretrain --config $CONFIG2
+poetry run cli train --config $CONFIG2
+poetry run cli test --config $CONFIG2
+poetry run cli exportonnx --config $CONFIG2
+
+poetry run cli pretrain --config $CONFIG3
+poetry run cli train --config $CONFIG3
+poetry run cli test --config $CONFIG3
+poetry run cli exportonnx --config $CONFIG3
+
+poetry run cli pretrain --config $CONFIG4
+poetry run cli train --config $CONFIG4
+poetry run cli test --config $CONFIG4
+poetry run cli exportonnx --config $CONFIG4
+
+poetry run cli pretrain --config $CONFIG5
+poetry run cli train --config $CONFIG5
+poetry run cli test --config $CONFIG5
+poetry run cli exportonnx --config $CONFIG5
+
+poetry run cli pretrain --config $CONFIG6
+poetry run cli train --config $CONFIG6
+poetry run cli test --config $CONFIG6
+poetry run cli exportonnx --config $CONFIG6
+
+unset CONFIG1
+unset CONFIG2
+unset CONFIG3
+unset CONFIG4
+unset CONFIG5
+unset CONFIG6
+
+unset FILES1
+unset FILES2

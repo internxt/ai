@@ -1,0 +1,63 @@
+{
+    "bowpath":   "/path/to/your/bow.json",
+    "bowrules":  "/path/to/your/bow/rules.txt",
+    "nlayers": 1,
+    "hidden_dim": 32,
+    "number_heads": 2,
+    "length": 25,
+    "nclasses":  2,
+    "classlayers": 1,
+    "mode": "spam_nav",
+    "pos_encoding": "abs",
+    "device": "cuda",
+    "penal": 1.5,
+    "quantize" :{
+        "apply" : "True",
+        "atype" : "i8",
+        "wtype" : "i8"
+    },
+    "huggingface": {
+        "pretrain": "False"
+    },
+    "pretraining": {
+        "csv_train": "/path/to/your/training.csv",
+        "csv_val":   "/path/to/your/validation.csv",
+        "numworkers" : 8,
+        "batch_size": 40,
+        "epochs": 4,
+        "lr": 1e-04,
+        "eps": 1e-07,
+        "name": "preprueba",
+        "tokenized": "True",
+        "checkpoint": ""
+    },
+    "training": {
+        "csv_train": "/path/to/your/training.csv",
+        "csv_val":   "/path/to/your/validation.csv",
+        "numworkers" : 8,
+        "batch_size": 40,
+        "epochs": 40,
+        "lr": 1e-05,
+        "eps": 1e-07,
+        "name": "prueba",
+        "tokenized": "True",
+        "checkpoint": "",
+        "precheckpoint": "/path/to/your/preprueba.pt"
+    },
+    "testing": {
+        "csv_test":  [
+            "/path/to/your/testing.csv",
+            "/path/to/your/testing2.csv"
+        ],
+        "numworkers": 8,
+        "batch_size": 40,
+        "tokenized": "True",
+        "checkpoint":  "/path/to/your/prueba.pt"
+    },
+    "exporting": {
+        "checkpoint": "/path/to/your/prueba.pt",
+        "ouputonnx": "/dir/where/onnx/is/saved",
+        "opset": 18,
+        "name": "pruebaonnx"
+    }
+}

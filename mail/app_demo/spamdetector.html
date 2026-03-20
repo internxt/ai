@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SPAM DETECTOR</title>
+  <link rel="stylesheet" href="spamdetector.css">
+</head>
+</head>
+<body>
+
+<h2>SPAM DETECTOR</h2>
+<p>Write down the sender, the header and content of the message to determine if it is spam or ham</p>
+
+<div class="container">
+  <div class="row">
+    <div class="col-25">
+      <label for="sender">Sender: </label>
+    </div>
+    <div class="col-75">
+      <input type="text" id="sender" name="sender" placeholder="mail@domain.etc">
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-25">
+      <label for="header">Header</label>
+    </div>
+    <div class="col-75">
+      <input type="text" id="header" name="header" placeholder="Header of the message ...">
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-25">
+      <label for="subject">Content</label>
+    </div>
+    <div class="col-75">
+      <textarea id="subject" name="subject" placeholder="Content of the message..." style="height:200px"></textarea>
+    </div>
+  </div>
+  <br>
+  <div class="row">
+    <button id="evaluate">Evaluate</button>
+    <label id="result">The mail is: ...</p>
+  </div>
+  <br>
+  <div class="row">
+    <label id="explanation">  </p></label>
+  </div>
+  <div id="output">
+  </div>
+</div>
+
+<script src="wasm/tokenizer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+<script src="spamdetector.js" type="module"></script>
+</body>
+</html>
