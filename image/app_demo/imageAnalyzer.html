@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image Analyzer</title>
+  <style>
+    html { color-scheme: light dark; }
+    /* --g0..--g7: segmentation groups in a fixed order (a validated categorical palette), --g-other: the rest */
+    :root { --accent: #2a78d6; --warning: #b26a00;
+      --g0: #2a78d6; --g1: #eb6834; --g2: #1baf7a; --g3: #eda100; --g4: #e87ba4; --g5: #008300; --g6: #6250d6;
+      --g7: #e34948; --g-other: #a3a29d; }
+    @media (prefers-color-scheme: dark) { :root { --accent: #3987e5; --warning: #e8a33d;
+      --g0: #3987e5; --g1: #d95926; --g2: #199e70; --g3: #c98500; --g4: #d55181; --g5: #0ca30c; --g6: #9085e9;
+      --g7: #e66767; --g-other: #6f6e69; } }
+    body { font-family: sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 1rem; }
+    figure, #result { margin: 0; flex: 1 1 300px; }
+    img { max-width: 100%; max-height: 60vh; }
+    .error { color: #c00; }
+    #topLabel { margin: 0 0 1rem; text-transform: capitalize; }
+    #topLabel.unknown { text-transform: none; }
+    #typicality { margin: 0 0 1rem; line-height: 1.4; }
+    #typicality.unknown { padding: 0.5rem 0.75rem; border-left: 4px solid var(--warning); border-radius: 2px;
+      background: color-mix(in srgb, var(--warning) 12%, transparent); }
+    #result.unknown #predictions { opacity: 0.6; }
+    .bars { list-style: none; margin: 0; padding: 0; }
+    .bars li { display: grid; grid-template-columns: 7rem 1fr 4rem; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+    .bars meter { width: 100%; }
+    .bars .prob { text-align: right; font-variant-numeric: tabular-nums; }
+    #resultMeta { opacity: 0.7; font-size: 0.9rem; }
+
+    #bayes { margin-top: 2rem; }
+    #bayes canvas { display: block; width: 100%; height: auto; }
+    #bayes figcaption, #bayesNote { margin-top: 0.5rem; font-size: 0.9rem; line-height: 1.4; }
+    #bayesNote { opacity: 0.8; }
+    #bayesResult { flex: 1 1 300px; }
+    #bayesTop { margin: 0 0 1rem; text-transform: capitalize; }
+    #bayesTop.none { text-transform: none; }
+    #bayesList li { grid-template-columns: 9.5rem 1fr 4rem; }
+    #domainLine { margin: 1rem 0 0; font-size: 0.9rem; line-height: 1.4; }
+    #whyTitle { margin: 1rem 0 0.25rem; font-weight: 600; }
+    #why { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    #why th, #why td { text-align: left; padding: 0.3rem 0.5rem 0.3rem 0;
+      border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+    #why th { font-weight: 600; opacity: 0.8; }
+    #why th:last-child, #why td:last-child { text-align: right; padding-right: 0; }
+
+    #explain { margin-top: 2rem; }
+    .choice { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+    .choice legend { padding: 0; margin-bottom: 0.4rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .pills label { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem;
+      border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px;
+      font-size: 0.9rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .pills label:has(input:checked) { border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .pills input { margin: 0; accent-color: var(--accent); }
+    .choice:disabled label { opacity: 0.6; cursor: progress; }
+    .swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 2px; }
+
+    #seg { margin-top: 2rem; }
+    #seg h3 { margin: 0 0 0.25rem; }
+    #segIntro { margin: 0 0 0.75rem; font-size: 0.9rem; line-height: 1.4; }
+    /* Share of the image per group: a 100% stacked bar, 2px surface gaps, rounded outer ends */
+    #segBar { display: flex; gap: 2px; height: 14px; max-width: 448px; margin: 0 0 0.75rem; }
+    #segBar span { min-width: 0; }
+    #segBar span:first-child { border-radius: 4px 0 0 4px; }
+    #segBar span:last-child { border-radius: 0 4px 4px 0; }
+    #explain canvas { display: block; width: 100%; height: auto; touch-action: none; }
+    #explain figcaption { margin-top: 0.5rem; font-size: 0.9rem; line-height: 1.4; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; font-size: 0.85rem; opacity: 0.8; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .swatch-ramp { width: 5rem; height: 0.8rem; border-radius: 2px;
+      background: linear-gradient(to right, color-mix(in srgb, currentColor 12%, transparent), currentColor); }
+    .swatch-top { width: 0.8rem; height: 0.8rem; border: 2px solid var(--accent); border-radius: 2px; }
+    #tip { position: fixed; pointer-events: none; padding: 0.25rem 0.5rem; font-size: 0.8rem;
+      background: Canvas; color: CanvasText; border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+      border-radius: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <h1>Image Analyzer</h1>
+
+  <p>
+    <input id="file" type="file" accept="image/*">
+    <label>
+      Model
+      <select id="model">
+        <option value="deit_tiny_patch16_224" selected>DeiT-Tiny</option>
+        <option value="vit_tiny_patch16_224">ViT-Tiny</option>
+      </select>
+    </label>
+    <button id="analyze" type="button" disabled>Analyze</button>
+    <span id="status" role="status"></span>
+  </p>
+
+  <div class="row">
+    <figure id="original" hidden>
+      <img id="preview" alt="Original">
+      <figcaption id="previewMeta"></figcaption>
+    </figure>
+    <section id="result" hidden>
+      <h2 id="topLabel"></h2>
+      <p id="typicality" hidden></p>
+      <ul id="predictions" class="bars"></ul>
+      <p id="resultMeta"></p>
+    </section>
+  </div>
+
+  <section id="bayes" hidden>
+    <h2>Objects and Bayesian network</h2>
+    <div class="row">
+      <figure>
+        <canvas id="objectsCanvas" role="img"></canvas>
+        <figcaption id="objectsCaption"></figcaption>
+      </figure>
+      <div id="bayesResult">
+        <h3 id="bayesTop"></h3>
+        <ul id="bayesList" class="bars"></ul>
+        <p id="domainLine"></p>
+        <p id="whyTitle"></p>
+        <table id="why">
+          <thead><tr><th scope="col">Evidence</th><th scope="col">Observed</th><th scope="col">Favors</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <p id="bayesNote"></p>
+  </section>
+
+  <section id="explain" hidden>
+    <h2>How the model sees it</h2>
+    <fieldset id="mapChoice" class="choice">
+      <legend>Show the evidence for</legend>
+      <div id="mapOptions" class="pills"></div>
+    </fieldset>
+    <div class="row">
+      <figure>
+        <canvas id="patchesCanvas" role="img"></canvas>
+        <figcaption id="patchesCaption"></figcaption>
+      </figure>
+      <figure>
+        <canvas id="saliencyCanvas" role="img"></canvas>
+        <figcaption id="saliencyCaption"></figcaption>
+      </figure>
+    </div>
+    <p class="legend">
+      <span><i class="swatch-ramp"></i> faint = little influence, bright = a lot</span>
+      <span><i class="swatch-top"></i> top 10% most influential</span>
+    </p>
+
+    <div id="seg" hidden>
+      <h3>What each patch shows</h3>
+      <p id="segIntro"></p>
+      <div id="segBar" role="img"></div>
+      <fieldset id="segChoice" class="choice">
+        <legend>Highlight</legend>
+        <div id="segOptions" class="pills"></div>
+      </fieldset>
+      <figure>
+        <canvas id="segCanvas" role="img"></canvas>
+        <figcaption id="segCaption"></figcaption>
+      </figure>
+    </div>
+  </section>
+  <div id="tip" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
+  <script src="js/resize.js"></script>
+  <script src="js/analyze.js"></script>
+  <script src="js/detect.js"></script>
+  <script src="js/bayes.js"></script>
+  <script>
+    const fileInput = document.getElementById("file");
+    const modelSelect = document.getElementById("model");
+    const analyzeBtn = document.getElementById("analyze");
+    const status = document.getElementById("status");
+    const original = document.getElementById("original");
+    const preview = document.getElementById("preview");
+    const previewMeta = document.getElementById("previewMeta");
+    const result = document.getElementById("result");
+    const topLabel = document.getElementById("topLabel");
+    const typicalityText = document.getElementById("typicality");
+    const predictionsList = document.getElementById("predictions");
+    const resultMeta = document.getElementById("resultMeta");
+    const bayes = document.getElementById("bayes");
+    const objectsCanvas = document.getElementById("objectsCanvas");
+    const objectsCaption = document.getElementById("objectsCaption");
+    const bayesTop = document.getElementById("bayesTop");
+    const bayesList = document.getElementById("bayesList");
+    const domainLine = document.getElementById("domainLine");
+    const whyTitle = document.getElementById("whyTitle");
+    const whyBody = document.querySelector("#why tbody");
+    const bayesNote = document.getElementById("bayesNote");
+    const explain = document.getElementById("explain");
+    const mapChoice = document.getElementById("mapChoice");
+    const mapOptions = document.getElementById("mapOptions");
+    const patchesCanvas = document.getElementById("patchesCanvas");
+    const patchesCaption = document.getElementById("patchesCaption");
+    const saliencyCanvas = document.getElementById("saliencyCanvas");
+    const saliencyCaption = document.getElementById("saliencyCaption");
+    const segBox = document.getElementById("seg");
+    const segIntro = document.getElementById("segIntro");
+    const segBar = document.getElementById("segBar");
+    const segOptions = document.getElementById("segOptions");
+    const segCanvas = document.getElementById("segCanvas");
+    const segCaption = document.getElementById("segCaption");
+    const tip = document.getElementById("tip");
+
+    let currentUrl = null;
+    let currentFile = null;
+
+    function setStatus(text, error = false) {
+      status.textContent = text;
+      status.classList.toggle("error", error);
+    }
+
+    function formatBytes(bytes) {
+      const units = ["B", "KB", "MB", "GB"];
+      let i = 0;
+      while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+      return `${bytes.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function resetResult() {
+      result.hidden = true;
+      predictionsList.replaceChildren();
+      bayes.hidden = true;
+      explain.hidden = true;
+      explanation = null;
+      segBox.hidden = true;
+      segmentation = null;
+      analysisId++;
+      mapOptions.replaceChildren();
+      tip.hidden = true;
+    }
+
+    // <li> rows of label, meter and percentage
+    function barItems(items) {
+      return items.map(({ label, prob }) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = label;
+        const meter = document.createElement("meter");
+        meter.min = 0;
+        meter.max = 1;
+        meter.value = prob;
+        const pct = document.createElement("span");
+        pct.className = "prob";
+        pct.textContent = `${(prob * 100).toFixed(1)}%`;
+        li.append(name, meter, pct);
+        return li;
+      });
+    }
+
+    // Share of the real validation images, as text
+    const ofValidation = (p) => `${p >= 1 ? "all" : `${Math.round(p * 100)}%`} of the real validation images`;
+
+    // Whether the image looks like the training images, from the Gaussian mixture
+    function showTypicality(typicality) {
+      typicalityText.hidden = !typicality;
+      if (!typicality) return;
+      const { known, percentile } = typicality;
+      typicalityText.classList.toggle("unknown", !known);
+      typicalityText.textContent = known
+        ? `✓ Looks like the training images: more typical than ${ofValidation(percentile)}.`
+        : `⚠︎ Doesn't look like any of the training images: less typical than ${ofValidation(1 - percentile)}. ` +
+          "The head still has to pick one class, so the probabilities below are not reliable.";
+    }
+
+    function showResult({ predictions, ms, typicality }, modelLabel) {
+      // Without a Gaussian mixture in the model, every image counts as one of the classes
+      const unknown = Boolean(typicality && !typicality.known);
+      topLabel.textContent = unknown ? `None of the ${predictions.length} classes` : predictions[0].label;
+      topLabel.classList.toggle("unknown", unknown);
+      result.classList.toggle("unknown", unknown);
+      showTypicality(typicality);
+      predictionsList.replaceChildren(...barItems(predictions));
+      resultMeta.textContent = `${modelLabel} · ${ms.toFixed(1)} ms` + (typicality
+        ? ` · Gaussian mixture log p(x) = ${typicality.logLikelihood.toFixed(1)} (threshold ${typicality.threshold.toFixed(1)})`
+        : "");
+      result.hidden = false;
+    }
+
+    // ---------- Objects and Bayesian network ----------
+
+    let detection = null;    // { file, objects, ms }: the current image's objects, the same for every model
+    let drawnObjects = null; // { objects, used } shown in objectsCanvas, kept to redraw it on a theme change
+
+    async function detectionFor(file) {
+      if (detection?.file !== file) detection = { file, ...(await detectObjects(preview)) };
+      return detection;
+    }
+
+    function formatFactor(f) {
+      return f >= 1000 ? "×1000+" : `×${f < 10 ? f.toFixed(1) : f.toFixed(0)}`;
+    }
+
+    // "person ×9, sports ball, clock"
+    function countLabels(objects) {
+      const counts = new Map();
+      objects.forEach((o) => counts.set(o.label, (counts.get(o.label) ?? 0) + 1));
+      return [...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join(", ");
+    }
+
+    async function showBayes(output, name) {
+      const [net, found] = await Promise.all([loadBayesNet(), detectionFor(currentFile)]);
+      const byLabel = new Map(output.predictions.map((p) => [p.label, p.prob]));
+      if (net.classes.some((c) => !byLabel.has(c))) throw new Error("the network and the model have different classes");
+      const posterior = bayesPosterior(net, {
+        vitProbs: net.classes.map((c) => byLabel.get(c)),
+        objects: found.objects,
+        segmentation: output.segmentation,
+        typical: output.typicality ? output.typicality.known : null,
+        model: name,
+      });
+      const top = posterior.ranking[0];
+      bayesTop.textContent = top.label;
+      bayesTop.classList.toggle("none", top.none);
+      bayesList.replaceChildren(...barItems(posterior.ranking));
+
+      // Two questions: is it one of the classes (mixture), and which one (ViT + objects)
+      const domain = explainDomain(posterior);
+      domainLine.hidden = !domain;
+      if (domain) {
+        domainLine.textContent = `One of the classes at all? ${(domain.pKnown * 100).toFixed(1)}%: the Gaussian ` +
+          `mixture finds the image ${domain.typical ? "typical" : "atypical"}, which favors ` +
+          (domain.factor > 1 ? `the classes ${formatFactor(domain.factor)}` : `none ${formatFactor(1 / domain.factor)}`) +
+          ". The ViT, the objects and the scene only say which class.";
+      }
+      const [first, second] = posterior.ranking.filter((r) => !r.none);
+      whyTitle.textContent = `Which class: why ${first.label} rather than ${second.label}`;
+      whyBody.replaceChildren(...explainClasses(net, posterior, first.label, second.label).map(({ name, state, factor }) => {
+        const favors = Math.abs(Math.log(factor)) < Math.log(1.05) ? "neither"
+          : factor > 1 ? `${first.label} ${formatFactor(factor)}` : `${second.label} ${formatFactor(1 / factor)}`;
+        const tr = document.createElement("tr");
+        for (const text of [name, state, favors]) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.append(td);
+        }
+        return tr;
+      }));
+
+      drawnObjects = { objects: found.objects, used: new Set(net.nodes.flatMap((n) => n.labels)) };
+      drawObjects();
+      const list = found.objects.length ? countLabels(found.objects) : "nothing";
+      objectsCaption.textContent =
+        `Objects found by YOLOS-tiny, a ViT detector trained on COCO (${found.ms.toFixed(0)} ms): ${list}. ` +
+        "Blue boxes are evidence for the network, gray ones are not used. COCO has no race cars or monkeys, so " +
+        "those come out as trucks, motorcycles, bears or dogs; the network learned that from the training images.";
+      objectsCanvas.setAttribute("aria-label", `Detected objects: ${list}.`);
+      const scene = net.scene?.[name];
+      bayesNote.textContent =
+        "How the network decides: whether the image is one of the classes at all comes from the Gaussian " +
+        `mixture (prior: ${(net.p_none * 100).toFixed(0)}% of images are none); which class comes from the ViT, ` +
+        `${net.nodes.length} object nodes` +
+        (scene && output.segmentation ? ` and ${scene.nodes.length} scene nodes (how much of the image is ${scene.groups.join(", ")}, from the segmentation below)` : "") +
+        ", with probability tables counted on the training images. The ViT counts with weight " +
+        `${net.weights.vit} (its own probabilities are too soft), the objects with ${net.weights.objects}` +
+        (scene ? ` and the scene with ${net.weights.scene}` : "") +
+        " (the ViT already sees them), all fitted on the validation images.";
+      bayes.hidden = false;
+    }
+
+    // The analyzed image with the detected boxes: evidence in the accent color, the rest in gray
+    function drawObjects() {
+      if (!drawnObjects) return;
+      const { objects, used } = drawnObjects;
+      const w = preview.naturalWidth;
+      const h = preview.naturalHeight;
+      const scale = Math.min(TARGET / w, (TARGET * 1.25) / h);
+      const cw = Math.round(w * scale);
+      const ch = Math.round(h * scale);
+      const dpr = window.devicePixelRatio || 1;
+      objectsCanvas.width = Math.round(cw * dpr);
+      objectsCanvas.height = Math.round(ch * dpr);
+      objectsCanvas.style.maxWidth = `${cw}px`;
+      const ctx = objectsCanvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(preview, 0, 0, cw, ch);
+
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      ctx.font = "12px sans-serif";
+      ctx.lineWidth = 2;
+      // Unused objects first, so the evidence stays on top
+      for (const o of [...objects].sort((a, b) => used.has(a.label) - used.has(b.label))) {
+        const color = used.has(o.label) ? accent : "#808080";
+        const [x0, y0, x1, y1] = o.box.map((v) => v * scale);
+        ctx.strokeStyle = color;
+        ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+        const text = `${o.label} ${(o.score * 100).toFixed(0)}%`;
+        const tw = ctx.measureText(text).width + 6;
+        const tx = Math.max(0, Math.min(x0 - 1, cw - tw));
+        const ty = y0 >= 16 ? y0 - 16 : Math.max(0, y0);
+        ctx.fillStyle = color;
+        ctx.fillRect(tx, ty, tw, 16);
+        ctx.fillStyle = "#fff";
+        ctx.fillText(text, tx + 3, ty + 12);
+      }
+    }
+
+    // ---------- Patches and saliency ----------
+
+    const GAP = 3;          // px between patches; the top-10% outline is drawn inside it
+    const TARGET = 448;     // approximate canvas width in CSS px
+    const ATTENTION = "attention"; // key of the class-agnostic attention rollout among the maps
+    // { id, name, modelInput, grid, cell, total, labels: index -> label,
+    //   maps: key -> values (key = class index or ATTENTION), key, values, top }
+    let explanation = null;
+    let analysisId = 0;     // changes with every new analysis, so a late class map of an old one is dropped
+    let hoverIndex = null;
+
+    function rowCol(i, grid) {
+      return `row ${Math.floor(i / grid) + 1}, col ${(i % grid) + 1}`;
+    }
+
+    function showExplanation({ modelInput, saliency, classSaliency, predictions }, name) {
+      if (!saliency && !classSaliency) { explain.hidden = true; explanation = null; return; }
+      const grid = (classSaliency ?? saliency).grid;
+      // A GAP margin around the grid too, so the outlines of edge patches are not clipped
+      const cell = Math.floor((TARGET - (grid + 1) * GAP) / grid);
+      const maps = new Map();
+      if (classSaliency) maps.set(classSaliency.index, classSaliency.values);
+      if (saliency) maps.set(ATTENTION, saliency.values);
+      explanation = {
+        id: analysisId, name, modelInput, grid, cell, total: grid * cell + (grid + 1) * GAP, maps,
+        labels: new Map(predictions.map((p) => [p.index, p.label])),
+      };
+
+      const size = modelInput.width;
+      const px = size / grid;
+      const { naturalWidth: w, naturalHeight: h } = preview;
+      patchesCaption.textContent =
+        `What the model sees: the whole ${w} × ${h} image resized to ${size} × ${size}` +
+        `${w === h ? "" : " (stretched to a square)"}, cut into ${grid} × ${grid} = ${grid * grid} patches of ` +
+        `${px} × ${px} px. Each patch becomes one token.`;
+      patchesCanvas.setAttribute("aria-label", `The analyzed image split into ${grid} × ${grid} patches.`);
+
+      // One option per class, most probable first, then the map that is the same for every class
+      const options = classSaliency
+        ? predictions.map((p) => [p.index, `${p.label} ${(p.prob * 100).toFixed(0)}%`])
+        : [];
+      if (saliency) options.push([ATTENTION, "any class (attention)"]);
+      mapOptions.replaceChildren(...options.map(([key, text]) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "map";
+        input.value = String(key);
+        input.addEventListener("change", () => selectMap(key));
+        label.append(input, text);
+        return label;
+      }));
+      mapChoice.hidden = options.length < 2;
+
+      explain.hidden = false;
+      showMap(classSaliency ? classSaliency.index : ATTENTION);
+    }
+
+    function showMap(key) {
+      const { grid, maps, labels } = explanation;
+      const values = maps.get(key);
+      const order = values.map((v, i) => i).sort((a, b) => values[b] - values[a]);
+      const top = new Set(order.slice(0, Math.max(1, Math.round(grid * grid * 0.1))));
+      Object.assign(explanation, { key, values, top });
+      mapOptions.querySelector(`input[value="${key}"]`).checked = true;
+      hoverIndex = null;
+      tip.hidden = true;
+
+      const most = order.slice(0, 5).map((i) => rowCol(i, grid)).join("; ");
+      if (key === ATTENTION) {
+        saliencyCaption.textContent =
+          "Where the model looks (attention rollout): how much the [CLS] token, the one that makes the " +
+          "prediction, draws from each patch across all layers. It is the same map for every class.";
+        saliencyCanvas.setAttribute("aria-label", `Patches the model attends to most: ${most}.`);
+      } else {
+        const label = labels.get(key);
+        saliencyCaption.textContent =
+          `Evidence for ${label} (gradient-weighted attention rollout): the same chain of attention through ` +
+          `all layers, but each attention weight only counts as far as it raises the probability of ${label} ` +
+          `over the other classes. Bright patches push the decision toward ${label}.`;
+        saliencyCanvas.setAttribute("aria-label", `Patches with the most evidence for ${label}: ${most}.`);
+      }
+      drawExplanation();
+    }
+
+    // Maps of other classes need another run of the model, explaining that class
+    async function selectMap(key) {
+      if (explanation.maps.has(key)) { showMap(key); return; }
+      const { id, name, labels } = explanation;
+      analyzeBtn.disabled = modelSelect.disabled = mapChoice.disabled = true;
+      setStatus(`Finding the evidence for ${labels.get(key)}…`);
+      try {
+        const { classSaliency } = await classify(preview, name, key);
+        if (explanation?.id !== id) return; // another image or model was analyzed meanwhile
+        explanation.maps.set(key, classSaliency.values);
+        showMap(key);
+        setStatus("");
+      } catch (err) {
+        console.error(err);
+        if (explanation?.id !== id) return;
+        showMap(explanation.key);
+        setStatus(`Could not compute the map: ${err.message}`, true);
+      } finally {
+        modelSelect.disabled = mapChoice.disabled = false;
+        if (explanation?.id === id) analyzeBtn.disabled = false;
+      }
+    }
+
+    const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    // The model input cut into patches. alpha(i): opacity of patch i (null: all opaque);
+    // rings: [[patch indices, color]], outlines drawn in the gaps between patches
+    function paintPatches(canvas, alpha, rings) {
+      const { modelInput, grid, cell, total } = explanation;
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(total * dpr)) {
+        canvas.width = canvas.height = Math.round(total * dpr);
+        canvas.style.maxWidth = `${total}px`;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, total, total);
+      ctx.imageSmoothingQuality = "high";
+
+      const src = modelInput.width / grid;
+      const at = (i) => [GAP + (i % grid) * (cell + GAP), GAP + Math.floor(i / grid) * (cell + GAP)];
+      for (let i = 0; i < grid * grid; i++) {
+        const [x, y] = at(i);
+        // Faded patches let the page show through, so it works in light and dark mode
+        ctx.globalAlpha = alpha ? alpha(i) : 1;
+        ctx.drawImage(modelInput, (i % grid) * src, Math.floor(i / grid) * src, src, src, x, y, cell, cell);
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2;
+      for (const [indices, color] of rings) {
+        ctx.strokeStyle = color;
+        for (const i of indices) {
+          const [x, y] = at(i);
+          ctx.strokeRect(x - 1.5, y - 1.5, cell + 3, cell + 3);
+        }
+      }
+    }
+
+    function drawExplanation() {
+      if (!explanation) return;
+      const hover = hoverIndex === null ? [] : [[[hoverIndex], getComputedStyle(document.body).color]];
+      paintPatches(patchesCanvas, null, hover);
+      paintPatches(saliencyCanvas, (i) => 0.12 + 0.88 * explanation.values[i],
+                   [[explanation.top, cssVar("--accent")], ...hover]);
+    }
+
+    // Hovering a patch outlines it in both views; the gap counts as part of the patch
+    function cellAt(canvas, e) {
+      const { grid, cell, total } = explanation;
+      const scale = total / canvas.clientWidth;
+      const col = Math.floor((e.offsetX * scale - GAP / 2) / (cell + GAP));
+      const row = Math.floor((e.offsetY * scale - GAP / 2) / (cell + GAP));
+      return col >= 0 && row >= 0 && col < grid && row < grid ? row * grid + col : null;
+    }
+
+    for (const canvas of [patchesCanvas, saliencyCanvas]) {
+      canvas.addEventListener("pointermove", (e) => {
+        if (!explanation) return;
+        const i = cellAt(canvas, e);
+        if (i !== hoverIndex) { hoverIndex = i; drawExplanation(); }
+        if (i === null) { tip.hidden = true; return; }
+        const { grid, values, top, key, labels } = explanation;
+        const what = key === ATTENTION ? "attention" : `evidence for ${labels.get(key)}`;
+        tip.textContent = `Patch ${i + 1} · ${rowCol(i, grid)} · ${what} ${(values[i] * 100).toFixed(0)}%` +
+          (top.has(i) ? " · top 10%" : "");
+        showTip(e);
+      });
+      canvas.addEventListener("pointerleave", () => {
+        tip.hidden = true;
+        if (hoverIndex !== null) { hoverIndex = null; drawExplanation(); }
+      });
+    }
+
+    function showTip(e) {
+      tip.hidden = false;
+      const x = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+      tip.style.left = `${Math.max(8, x)}px`;
+      tip.style.top = `${e.clientY + 16}px`;
+    }
+
+    // ---------- Segmentation ----------
+
+    let segmentation = null; // classify()'s segmentation + { n, best: most likely group per patch, selected }
+    let segHover = null;
+
+    // Group g's color: fixed order of the palette, "other" (the last group) in gray
+    const groupVar = (g, groups) => (g === groups.length - 1 ? "--g-other" : `--g${g}`);
+
+    function showSegmentation(output) {
+      const seg = output.segmentation;
+      segBox.hidden = !seg || !explanation;
+      if (segBox.hidden) { segmentation = null; return; }
+      const { groups, grid, probs, shares } = seg;
+      const n = grid * grid;
+      const best = Array.from({ length: n }, (_, i) =>
+        groups.reduce((b, _, g) => (probs[g * n + i] > probs[b * n + i] ? g : b), 0));
+      segmentation = { ...seg, n, best, selected: null };
+      const pct = (g) => `${(shares[g] * 100).toFixed(0)}%`;
+
+      segIntro.textContent = `A linear layer on the patch tokens of block ${seg.layer + 1} of the same ViT says ` +
+        "what each patch shows. It learned it from a segmentation model (DETR panoptic, trained on COCO) on " +
+        `the training images, and agrees with it on ${(seg.test_patch_accuracy * 100).toFixed(0)}% of the test patches.`;
+      // Share of the image of every group, in their fixed order
+      segBar.replaceChildren(...groups.flatMap((name, g) => {
+        if (shares[g] < 0.005) return [];
+        const span = document.createElement("span");
+        span.style.flex = `${shares[g]} 1 0`;
+        span.style.background = `var(${groupVar(g, groups)})`;
+        span.title = `${name} ${pct(g)}`;
+        return [span];
+      }));
+      segBar.setAttribute("aria-label", "Share of the image: " + groups.map((name, g) => `${name} ${pct(g)}`).join(", "));
+      // The options are the legend too: color, name and share; picking one highlights its patches
+      segOptions.replaceChildren(...groups.map((name, g) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "segGroup";
+        input.value = String(g);
+        input.addEventListener("change", () => selectGroup(g));
+        const swatch = document.createElement("i");
+        swatch.className = "swatch";
+        swatch.style.background = `var(${groupVar(g, groups)})`;
+        label.append(input, swatch, `${name} ${pct(g)}`);
+        return label;
+      }));
+      // Start with the biggest group that isn't "other"
+      selectGroup(groups.slice(0, -1).reduce((b, _, g) => (shares[g] > shares[b] ? g : b), 0));
+    }
+
+    function selectGroup(g) {
+      segmentation.selected = g;
+      segHover = null;
+      segOptions.querySelector(`input[value="${g}"]`).checked = true;
+      const { groups, best, n } = segmentation;
+      const mostly = best.filter((b) => b === g).length;
+      segCaption.textContent = `Bright patches are likely ${groups[g]}; outlined ones show ${groups[g]} more ` +
+        `than anything else (${mostly} of ${n} patches).`;
+      segCanvas.setAttribute("aria-label", `${mostly} of ${n} patches show mostly ${groups[g]}.`);
+      drawSegmentation();
+    }
+
+    function drawSegmentation() {
+      if (!segmentation || !explanation) return;
+      const { groups, probs, best, n, selected } = segmentation;
+      const rings = [[best.flatMap((b, i) => (b === selected ? [i] : [])), cssVar(groupVar(selected, groups))]];
+      if (segHover !== null) rings.push([[segHover], getComputedStyle(document.body).color]);
+      paintPatches(segCanvas, (i) => 0.12 + 0.88 * probs[selected * n + i], rings);
+    }
+
+    segCanvas.addEventListener("pointermove", (e) => {
+      if (!segmentation || !explanation) return;
+      const i = cellAt(segCanvas, e);
+      if (i !== segHover) { segHover = i; drawSegmentation(); }
+      if (i === null) { tip.hidden = true; return; }
+      const { groups, probs, n, best, selected } = segmentation;
+      const pct = (g) => `${(probs[g * n + i] * 100).toFixed(0)}%`;
+      tip.textContent = `Patch ${i + 1} · ${rowCol(i, explanation.grid)} · ${groups[selected]} ${pct(selected)}` +
+        (best[i] !== selected ? ` · mostly ${groups[best[i]]} ${pct(best[i])}` : "");
+      showTip(e);
+    });
+    segCanvas.addEventListener("pointerleave", () => {
+      tip.hidden = true;
+      if (segHover !== null) { segHover = null; drawSegmentation(); }
+    });
+
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      drawExplanation();
+      drawSegmentation();
+      drawObjects();
+    });
+
+    // ---------- Image loading and analysis ----------
+
+    function loadFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        setStatus("Selected file is not an image.", true);
+        return;
+      }
+      resetResult();
+      analyzeBtn.disabled = true;
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentFile = file;
+      detection = null;
+      drawnObjects = null;
+      currentUrl = URL.createObjectURL(file);
+      setStatus("Loading…");
+      preview.src = currentUrl;
+    }
+
+    preview.addEventListener("load", () => {
+      original.hidden = false;
+      analyzeBtn.disabled = false;
+      previewMeta.textContent =
+        `Original: ${currentFile.name} · ${preview.naturalWidth} × ${preview.naturalHeight} px · ${formatBytes(currentFile.size)}`;
+      setStatus("");
+    });
+
+    preview.addEventListener("error", () => {
+      if (!preview.getAttribute("src")) return;
+      original.hidden = true;
+      analyzeBtn.disabled = true;
+      setStatus("Could not read the image (format not supported by the browser).", true);
+    });
+
+    async function run() {
+      if (analyzeBtn.disabled) return;
+      analyzeBtn.disabled = true;
+      modelSelect.disabled = true;
+      const name = modelSelect.value;
+      const modelLabel = modelSelect.selectedOptions[0].textContent;
+      analysisId++;
+      try {
+        setStatus(`Loading ${modelLabel}…`);
+        await loadModel(name);
+        setStatus("Analyzing…");
+        const output = await classify(preview, name);
+        showResult(output, modelLabel);
+        showExplanation(output, name);
+        showSegmentation(output);
+        // The classification is already on screen; detection and the network come after it
+        setStatus("Detecting objects…");
+        try {
+          await showBayes(output, name);
+          setStatus("");
+        } catch (err) {
+          console.error(err);
+          bayes.hidden = true;
+          setStatus(`Objects and Bayesian network unavailable: ${err.message}`, true);
+        }
+      } catch (err) {
+        console.error(err);
+        resetResult();
+        setStatus(`Analysis failed: ${err.message}`, true);
+      } finally {
+        analyzeBtn.disabled = false;
+        modelSelect.disabled = false;
+      }
+    }
+
+    analyzeBtn.addEventListener("click", run);
+
+    // Changing the model re-analyzes the current image, or just preloads the model
+    modelSelect.addEventListener("change", () => {
+      if (!original.hidden && !analyzeBtn.disabled) run();
+      else loadModel(modelSelect.value).catch(() => {});
+    });
+
+    fileInput.addEventListener("change", () => {
+      loadFile(fileInput.files[0]);
+      fileInput.value = "";
+    });
+
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      loadFile(e.dataTransfer.files[0]);
+    });
+
+    // Start downloading the default model, the detector and the network while the user picks an image
+    loadModel(modelSelect.value).catch(() => {});
+    loadDetector().catch(() => {});
+    loadBayesNet().catch(() => {});
+  </script>
+</body>
+</html>
