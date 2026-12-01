@@ -1,0 +1,11 @@
+# The root .gitignore ignores every *.txt and *.csv; keep these two
+!requirements.txt
+
+# The dataset (images/{train,val,test}/) is not in the repository, see README.md
+images/*/
+
+# Written by the scripts: checkpoints, the segmentation teacher, ONNX models and their configs
+runs/
+app_demo/models/
+
+.DS_Store
