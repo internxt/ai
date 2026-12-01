@@ -1,0 +1,86 @@
+html { color-scheme: light dark; }
+:root {
+  --accent: #2a78d6; --warning: #b26a00;
+  --g0: #2a78d6; --g1: #eb6834; --g2: #1baf7a; --g3: #eda100; --g4: #e87ba4; --g5: #008300; --g6: #6250d6;
+  --g7: #e34948; --g-other: #a3a29d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #3987e5; --warning: #e8a33d;
+    --g0: #3987e5; --g1: #d95926; --g2: #199e70; --g3: #c98500; --g4: #d55181; --g5: #0ca30c; --g6: #9085e9;
+    --g7: #e66767; --g-other: #6f6e69;
+  }
+}
+
+body { font-family: sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+img { max-width: 100%; max-height: 60vh; }
+canvas { display: block; width: 100%; height: auto; }
+.row { display: flex; flex-wrap: wrap; gap: 1rem; }
+figure, #result, #bayesResult { margin: 0; flex: 1 1 300px; }
+.error { color: #c00; }
+
+#topLabel, #bayesTop { margin: 0 0 1rem; text-transform: capitalize; }
+#topLabel.unknown, #bayesTop.none { text-transform: none; }
+#typicality { margin: 0 0 1rem; line-height: 1.4; }
+#typicality.unknown {
+  padding: 0.5rem 0.75rem; border-left: 4px solid var(--warning); border-radius: 2px;
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+}
+#result.unknown #predictions { opacity: 0.6; }
+#resultMeta { opacity: 0.7; font-size: 0.9rem; }
+
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li { display: grid; grid-template-columns: 7rem 1fr 4rem; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+.bars meter { width: 100%; }
+.bars .prob { text-align: right; font-variant-numeric: tabular-nums; }
+#bayesList li { grid-template-columns: 9.5rem 1fr 4rem; }
+
+#bayes, #explain { margin-top: 2rem; }
+#bayes figcaption, #explain figcaption, #bayesNote, #domainLine, #segIntro { font-size: 0.9rem; line-height: 1.4; }
+#bayes figcaption, #explain figcaption, #bayesNote { margin-top: 0.5rem; }
+#bayesNote { opacity: 0.8; }
+#domainLine { margin: 1rem 0 0; }
+#whyTitle { margin: 1rem 0 0.25rem; font-weight: 600; }
+#why { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+#why th, #why td {
+  text-align: left; padding: 0.3rem 0.5rem 0.3rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+#why th { font-weight: 600; opacity: 0.8; }
+#why th:last-child, #why td:last-child { text-align: right; padding-right: 0; }
+
+#explain canvas { touch-action: none; }
+.choice { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+.choice legend { padding: 0; margin-bottom: 0.4rem; }
+.choice:disabled label { opacity: 0.6; cursor: progress; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pills label {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px;
+  font-size: 0.9rem; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.pills label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pills input { margin: 0; accent-color: var(--accent); }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; font-size: 0.85rem; opacity: 0.8; }
+.legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 2px; }
+.swatch-ramp {
+  width: 5rem; height: 0.8rem; border-radius: 2px;
+  background: linear-gradient(to right, color-mix(in srgb, currentColor 12%, transparent), currentColor);
+}
+.swatch-top { width: 0.8rem; height: 0.8rem; border: 2px solid var(--accent); border-radius: 2px; }
+
+#seg { margin-top: 2rem; }
+#seg h3 { margin: 0 0 0.25rem; }
+#segIntro { margin: 0 0 0.75rem; }
+#segBar { display: flex; gap: 2px; height: 14px; max-width: 448px; margin: 0 0 0.75rem; }
+#segBar span { min-width: 0; }
+#segBar span:first-child { border-radius: 4px 0 0 4px; }
+#segBar span:last-child { border-radius: 0 4px 4px 0; }
+
+#tip {
+  position: fixed; pointer-events: none; padding: 0.25rem 0.5rem; font-size: 0.8rem;
+  background: Canvas; color: CanvasText; border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  border-radius: 4px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
