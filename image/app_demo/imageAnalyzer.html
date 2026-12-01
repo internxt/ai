@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image Analyzer</title>
+  <link rel="stylesheet" href="css/imageAnalyzer.css">
+</head>
+<body>
+  <h1>Image Analyzer</h1>
+
+  <p>
+    <input id="file" type="file" accept="image/*">
+    <label>
+      Model
+      <select id="model">
+        <option value="deit_tiny_patch16_224" selected>DeiT-Tiny</option>
+        <option value="vit_tiny_patch16_224">ViT-Tiny</option>
+      </select>
+    </label>
+    <button id="analyze" type="button" disabled>Analyze</button>
+    <span id="status" role="status"></span>
+  </p>
+
+  <div class="row">
+    <figure id="original" hidden>
+      <img id="preview" alt="Original">
+      <figcaption id="previewMeta"></figcaption>
+    </figure>
+    <section id="result" hidden>
+      <h2 id="topLabel"></h2>
+      <p id="typicality" hidden></p>
+      <ul id="predictions" class="bars"></ul>
+      <p id="resultMeta"></p>
+    </section>
+  </div>
+
+  <section id="bayes" hidden>
+    <h2>Objects and Bayesian network</h2>
+    <div class="row">
+      <figure>
+        <canvas id="objectsCanvas" role="img"></canvas>
+        <figcaption id="objectsCaption"></figcaption>
+      </figure>
+      <div id="bayesResult">
+        <h3 id="bayesTop"></h3>
+        <ul id="bayesList" class="bars"></ul>
+        <p id="domainLine"></p>
+        <p id="whyTitle"></p>
+        <table id="why">
+          <thead><tr><th scope="col">Evidence</th><th scope="col">Observed</th><th scope="col">Favors</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <p id="bayesNote"></p>
+  </section>
+
+  <section id="explain" hidden>
+    <h2>How the model sees it</h2>
+    <fieldset id="mapChoice" class="choice">
+      <legend>Show the evidence for</legend>
+      <div id="mapOptions" class="pills"></div>
+    </fieldset>
+    <div class="row">
+      <figure>
+        <canvas id="patchesCanvas" role="img"></canvas>
+        <figcaption id="patchesCaption"></figcaption>
+      </figure>
+      <figure>
+        <canvas id="saliencyCanvas" role="img"></canvas>
+        <figcaption id="saliencyCaption"></figcaption>
+      </figure>
+    </div>
+    <p class="legend">
+      <span><i class="swatch-ramp"></i> faint = little influence, bright = a lot</span>
+      <span><i class="swatch-top"></i> top 10% most influential</span>
+    </p>
+
+    <div id="seg" hidden>
+      <h3>What each patch shows</h3>
+      <p id="segIntro"></p>
+      <div id="segBar" role="img"></div>
+      <fieldset id="segChoice" class="choice">
+        <legend>Highlight</legend>
+        <div id="segOptions" class="pills"></div>
+      </fieldset>
+      <figure>
+        <canvas id="segCanvas" role="img"></canvas>
+        <figcaption id="segCaption"></figcaption>
+      </figure>
+    </div>
+  </section>
+  <div id="tip" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
+  <script src="js/resize.js"></script>
+  <script src="js/analyze.js"></script>
+  <script src="js/detect.js"></script>
+  <script src="js/bayes.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
