@@ -6,6 +6,7 @@ Classifies a Spanish text as `safe`, `terrorism` (glorification of jihadist terr
 
 - It only works in Spanish. The dataset also has English texts, but the models are trained only on the Spanish ones.
 - The datasets have sensitive material and are not in this repository. The models are not in it either.
+- `src/data/synthetic.csv` cannot be regenerated: the templates it was made from are lost. `buildsynthetic` only writes `synthetic_slang_es.csv`.
 
 ## Setup
 
@@ -36,6 +37,7 @@ And build the splits, with the tweets annotated as in [Annotation](#annotation):
 
 - `downloadreddit`: Reddit TL;DR, about 3 GB. `builddataset` downloads GoEmotions.
 - `builddataset --annotations src/data/annotation/tweets.csv`: writes `train.csv`, `val.csv`, `test.csv` (columns `text, label, source, lang`) and `stats.json`. Half of each class is also translated to Spanish with a local model. The texts written in Spanish only go to `test_native_es.csv`, to measure false alarms.
+- `buildsynthetic`: Spanish sale texts with slang and hard negatives, from the templates of `src/config/synthetic_slang_es.json`. They are only for training. There are no terrorism templates.
 
 ## Annotation
 
