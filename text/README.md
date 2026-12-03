@@ -38,6 +38,7 @@ And build the splits, with the tweets annotated as in [Annotation](#annotation):
 - `downloadreddit`: Reddit TL;DR, about 3 GB. `builddataset` downloads GoEmotions.
 - `builddataset --annotations src/data/annotation/tweets.csv`: writes `train.csv`, `val.csv`, `test.csv` (columns `text, label, source, lang`) and `stats.json`. Half of each class is also translated to Spanish with a local model. The texts written in Spanish only go to `test_native_es.csv`, to measure false alarms.
 - `buildsynthetic`: Spanish sale texts with slang and hard negatives, from the templates of `src/config/synthetic_slang_es.json`. They are only for training. There are no terrorism templates.
+- `baseline`: TF-IDF and logistic regression, to find shortcuts in the dataset. It also runs the sentences of `src/config/probes.json`.
 
 ## Annotation
 
