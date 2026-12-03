@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detector de contenido ilícito</title>
+  <link rel="stylesheet" href="ilicitContentDetector.css">
+</head>
+<body>
+
+<main>
+  <h1>Detector de contenido ilícito</h1>
+  <textarea id="subject" name="subject" placeholder="Escribe un texto para analizar..."></textarea>
+  <select id="model" aria-label="Modelo">
+    <option value="selectra_es_v4">SELECTRA v4, capa probabilística: la evidencia es de cada palabra</option>
+    <option value="selectra_es_v3" selected>SELECTRA v3, tildes + normalizador + textos mal escritos</option>
+  </select>
+  <button id="evaluate">Analizar</button>
+  <section class="analysis">
+    <div id="result"></div>
+    <ol id="steps"></ol>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.min.js"></script>
+<script src="ilicitContentDetector.js" type="module"></script>
+</body>
+</html>

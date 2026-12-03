@@ -5,7 +5,7 @@ Classifies a Spanish text as `safe`, `terrorism` (glorification of jihadist terr
 ## Limitations
 
 - It only works in Spanish. The dataset also has English texts, but the models are trained only on the Spanish ones.
-- The datasets have sensitive material and are not in this repository. The models are not in it either.
+- The datasets have sensitive material and are not in this repository. The models are not in it either, so **the demo does not work right after cloning**: see [Demo](#demo).
 - `src/data/synthetic.csv` cannot be regenerated: the templates it was made from are lost. `buildsynthetic` only writes `synthetic_slang_es.csv`.
 - The thresholds of the v3 and v4 models are 0.9 for every class and have not been recalibrated.
 
@@ -84,3 +84,17 @@ Both read `synthetic.csv`, which is not available. Take it out of `synthetic` in
 `P(class) = 1 − (1 − leak) · ∏ₜ (1 − P(token t is evidence))`
 
 The leak is the evidence that no token carries alone, and a sparse prior keeps the evidence in few tokens. With local evidence, a word is evidence only by itself and its context can only veto it, so removing a word removes its evidence. This gives the probability that each word is the cause of the class, and the probability of the class without it, with no more runs of the model.
+
+## Demo
+
+`app_demo/` needs these files, which `exportfinetuned` writes, for `v3` and `v4`:
+
+- `app_demo/onnx/selectra_es_v3_int8.onnx`
+- `app_demo/onnx/selectra_es_v3_int8_thresholds.json`
+- `app_demo/vocab/tokenizer_selectra_es_v3.json`
+
+```
+python -m http.server 8000 --directory app_demo
+```
+
+Open http://localhost:8000/ilicitContentDetector.html. The page loads `onnxruntime-web` from jsDelivr.
