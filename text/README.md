@@ -31,3 +31,25 @@ poetry run cli buildwiki --terms src/config/wikinews_terms.json --out src/data/w
 poetry run cli buildwiki --terms src/config/wiki_terms_es.json --out src/data/wiki_es --lang es
 poetry run cli buildwiki --terms src/config/wikinews_terms_es.json --out src/data/wikinews_es --lang es --api_url https://es.wikinews.org/w/api.php
 ```
+
+## Annotation
+
+`exportannotation` writes a sample of the tweets in `src/data/annotation/tweets.csv`. Fill the column `label`:
+
+| Label | Meaning | Class |
+|---|---|---|
+| `glorification` | The tweet glorifies jihadist terrorism | `terrorism` |
+| `other` | Anything else: news, religion, conversation | `safe` |
+| `unclear` | It cannot be decided | Dropped |
+
+`exportfragments` splits the real files of `src/data/files` (text, HTML, `.docx`, and `.pdf` if `pdftotext` is installed) into fragments, in `src/data/annotation/fragments.csv`. Fill the column `label`, and `lang` (`en` or `es`) where it is empty:
+
+| Label | Meaning |
+|---|---|
+| `safe` | None of the other classes |
+| `terrorism` | Glorification of jihadist terrorism |
+| `drugs` | Drug sale or trafficking |
+| `weapons` | Illegal sale of firearms, ammunition or explosives |
+| `unclear` | It cannot be decided. Dropped |
+
+`agreement a.csv b.csv` gives Cohen's kappa between two annotators. `buildtestset` turns the annotated fragments into `src/data/test_real.csv`.
