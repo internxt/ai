@@ -7,6 +7,7 @@ Classifies a Spanish text as `safe`, `terrorism` (glorification of jihadist terr
 - It only works in Spanish. The dataset also has English texts, but the models are trained only on the Spanish ones.
 - The datasets have sensitive material and are not in this repository. The models are not in it either.
 - `src/data/synthetic.csv` cannot be regenerated: the templates it was made from are lost. `buildsynthetic` only writes `synthetic_slang_es.csv`.
+- The thresholds of the v3 and v4 models are 0.9 for every class and have not been recalibrated.
 
 ## Setup
 
@@ -73,6 +74,8 @@ Both read `synthetic.csv`, which is not available. Take it out of `synthetic` in
 
 - `finetune --config <config>`: trains and saves the best epoch in `data/pt_models`.
 - `testfinetuned --config <config>`: scores of the checkpoint on `test.csv`.
+- `exportfinetuned --config <config>`: writes the quantized ONNX model, its tokenizer and its thresholds, calibrated on `val.csv`, in `app_demo/`. Create the folder `app_demo/vocab` first.
+- `limits --config <config> [--test src/data/test_real.csv]`: size, accuracy and time per text of the ONNX model against the limits for the browser (`LIMITS` in `src/constants.py`).
 
 ## Evidence layer
 

@@ -1,11 +1,14 @@
 import os
+import json
 import click
+import numpy as np
 from .constants import *
 from .utils import loadJSON
 from .dataset import scrap_wiki, build_dataset, download_reddit
 from .annotation import export_for_annotation, agreement, export_fragments, build_test_set
-from .baseline import run_baseline
-from .pydanticmodels import finetuneconfig
+from .baseline import run_baseline, read_split
+from .calibrate import decide, calibrate
+from .pydanticmodels import exportic, finetuneconfig
 
 
 def get_device(device: str) -> str:
@@ -21,6 +24,24 @@ def load_checkpoint(model, checkpoint: str):
     import torch as to
     model.load_state_dict(to.load(checkpoint, weights_only=True, map_location="cpu"))
     print("CHECKPOINT LOADED: " + checkpoint)
+
+
+def thresholds_path(onnx_file: str) -> str:
+    return os.path.splitext(onnx_file)[0] + "_thresholds.json"
+
+
+def save_thresholds(probabilities: np.ndarray, labels: np.ndarray, onnx_file: str):
+    thresholds = calibrate(probabilities, labels)
+    with open(thresholds_path(onnx_file), "w", encoding="utf-8") as f:
+        json.dump(thresholds, f, indent=2)
+    print("Thresholds saved in " + thresholds_path(onnx_file))
+
+
+def exported_model(exporting: exportic, onnx_file: str = ""):
+    suffix = "_int8.onnx" if exporting.quantize else ".onnx"
+    onnx_file = onnx_file or os.path.join(exporting.outputonnx, exporting.name + suffix)
+    with open(thresholds_path(onnx_file), "r", encoding="utf-8") as f:
+        return onnx_file, json.load(f)
 
 
 @click.group()
@@ -163,6 +184,56 @@ def testFinetuned(config: str):
     test_finetuned(model, tokenizer, cf, get_device(cf.device))
 
 
+@click.command()
+@click.option("--config", help="Config json", required=True)
+def exportFinetuned(config: str):
+    """Exports the fine-tuned checkpoint to ONNX and its tokenizer for the demo, quantizes the model
+    and calibrates the thresholds of the demo on val.csv, in the languages of the config. Besides the
+    logits, the model gives what happens inside it, which the demo shows"""
+    from .onnxexport import quantize_encoder_onnx, check_encoder_onnx, encoder_onnx_probabilities
+    from .finetune import load_finetuned, read_texts, export_finetuned_onnx, prepare_texts
+    cf = finetuneconfig(**loadJSON(config))
+    tokenizer, model = load_finetuned(cf)
+    load_checkpoint(model, cf.exporting.checkpoint)
+    val = read_texts(cf, "val")
+    texts = prepare_texts(val["text"], cf.normalize)
+    output_file = os.path.join(cf.exporting.outputonnx, cf.exporting.name + ".onnx")
+    export_finetuned_onnx(model, tokenizer, output_file, cf.exporting.opset)
+    check_encoder_onnx(model, tokenizer, output_file, texts[:100], "", cf.length)
+    if cf.exporting.quantize:
+        output_file = quantize_encoder_onnx(output_file)
+        check_encoder_onnx(model, tokenizer, output_file, texts[:100], "", cf.length)
+    probabilities = encoder_onnx_probabilities(output_file, tokenizer, texts, "", cf.length)
+    save_thresholds(probabilities, val["label"].to_numpy(), output_file)
+    tokenizer.backend_tokenizer.save(cf.tokenizer_json)
+    print("Tokenizer of the demo saved in " + cf.tokenizer_json)
+
+
+@click.command(name="limits")
+@click.option("--config", help="Config json of the fine-tuned model", required=True)
+@click.option("--onnx", "onnx_file", help="ONNX model, by default the quantized export of the config", default="")
+@click.option("--test", "test_csv", help="Labeled csv, by default test.csv of the config", default="")
+@click.option("--n", help="Texts timed one at a time", default=200)
+def checkLimits(config: str, onnx_file: str, test_csv: str, n: int):
+    """Checks the ONNX model against the limits of a model for the browser: size, accuracy and time
+    per text, the time on this CPU"""
+    from transformers import PreTrainedTokenizerFast
+    from .finetune import prepare_texts
+    from .limits import cpu_latency, limits_report
+    from .onnxexport import encode, encoder_onnx_probabilities
+    cf = finetuneconfig(**loadJSON(config))
+    test = read_split(test_csv or os.path.join(cf.data_dir, "test.csv"))
+    test = test[test["lang"].isin(cf.langs)].reset_index(drop=True)
+    timed = test["text"].sample(min(n, len(test)), random_state=0).tolist()
+    onnx_file, thresholds = exported_model(cf.exporting, onnx_file)
+    tokenizer = PreTrainedTokenizerFast(tokenizer_file=cf.tokenizer_json, pad_token="[PAD]")
+    texts = prepare_texts(test["text"], cf.normalize)
+    probabilities = encoder_onnx_probabilities(onnx_file, tokenizer, texts, "", cf.length)
+    encoded = [encode(tokenizer, prepare_texts([t], cf.normalize), "", cf.length, "np") for t in timed]
+    feeds = [{name: e[name].astype(np.int64) for name in ("input_ids", "attention_mask")} for e in encoded]
+    limits_report(onnx_file, test, decide(probabilities, thresholds), cpu_latency(onnx_file, feeds))
+
+
 main.add_command(buildWiki)
 main.add_command(downloadReddit)
 main.add_command(exportAnnotation)
@@ -174,6 +245,8 @@ main.add_command(buildSynthetic)
 main.add_command(baseline)
 main.add_command(fineTune)
 main.add_command(testFinetuned)
+main.add_command(exportFinetuned)
+main.add_command(checkLimits)
 
 if __name__ == "__main__":
     main()
