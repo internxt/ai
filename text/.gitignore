@@ -1,0 +1,8 @@
+/src/data*/
+/data/
+/app_demo/onnx/
+/app_demo/vocab/
+/*.data
+.DS_Store
+!/src/config/*.json
+!/src/config/emojis.txt
