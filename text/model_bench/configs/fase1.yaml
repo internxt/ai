@@ -1,0 +1,71 @@
+name: fase1
+title: "Fase 1: detección de odio en español"
+results_dir: results/fase1
+report_dir: reports
+device: auto
+
+models: [beto, distilbeto, mrbert_es]
+seeds: [13, 21, 42, 87, 100]
+
+dataset: hate_superset_es
+
+train:
+  max_length: 128
+  batch_size: 32
+  lr_grid: [2.0e-5, 3.0e-5, 5.0e-5]
+  search_seed: 13
+  max_epochs: 5
+  patience: 2
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  max_train_samples: null
+
+classification: {ece_bins: 15, min_precision: 0.90, bootstrap: 1000, bootstrap_seed: 2026}
+
+efficiency: {cpu_threads: 4, latency_messages: 300, warmup_messages: 20, throughput_batch: 32, throughput_messages: 640}
+
+explain:
+  examples: 200
+  stability_examples: 60
+  min_words: 5
+  sample_seed: 2026
+  ks: [1, 5, 10, 20]
+  curve_ks: [1, 5, 10, 20, 30, 50]
+  top_fraction: 0.2
+  html_examples: 20
+  lexicon: share_lexicon
+  methods:
+    aleatoria: {repeats: 5}
+    atencion_ultima_capa: {}
+    attention_rollout: {}
+    integrated_gradients: {steps: 50}
+    oclusion: {}
+    shap: {permutations: 4}
+
+robustness:
+  word_rate: 0.3
+  seed: 2026
+  types: [erratas, intercambio, espacios, leetspeak, sin_tildes, mayusculas, minusculas, emojis, sinonimos]
+  attack: {examples: 200, max_words: 0.3}
+
+hatecheck: {dataset: hatecheck_es, smoke_test: false}
+
+out_of_domain: [offendes_grupo, offendes_amplio]
+
+ner:
+  dataset: conll2002_es
+  lr_grid: [2.0e-5, 3.0e-5, 5.0e-5]
+  search_seed: 13
+  batch_size: 16
+  max_epochs: 3
+  patience: 1
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  max_length: 128
+  max_train_samples: null
+
+selection:
+  max_latency_p95_ms: 50
+  min_comprehensiveness: 0.15
+  max_robustness_drop: 6
+  max_fpr_gap: 15
