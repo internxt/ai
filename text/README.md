@@ -61,3 +61,11 @@ And build the splits, with the tweets annotated as in [Annotation](#annotation):
 | `unclear` | It cannot be decided. Dropped |
 
 `agreement a.csv b.csv` gives Cohen's kappa between two annotators. `buildtestset` turns the annotated fragments into `src/data/test_real.csv`.
+
+## Evidence layer
+
+`src/evidence.py` is a Bayesian network on the tokens of the encoder. Each token has a probability of being evidence of each illicit class, and a noisy-OR joins them:
+
+`P(class) = 1 − (1 − leak) · ∏ₜ (1 − P(token t is evidence))`
+
+The leak is the evidence that no token carries alone, and a sparse prior keeps the evidence in few tokens. With local evidence, a word is evidence only by itself and its context can only veto it, so removing a word removes its evidence. This gives the probability that each word is the cause of the class, and the probability of the class without it, with no more runs of the model.
