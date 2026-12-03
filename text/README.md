@@ -62,6 +62,18 @@ And build the splits, with the tweets annotated as in [Annotation](#annotation):
 
 `agreement a.csv b.csv` gives Cohen's kappa between two annotators. `buildtestset` turns the annotated fragments into `src/data/test_real.csv`.
 
+## Model
+
+Two configurations of the same encoder:
+
+- `src/config/config_finetune_v3.json`: classification head on `[CLS]`.
+- `src/config/config_finetune_v4.json`: evidence layer, see below.
+
+Both read `synthetic.csv`, which is not available. Take it out of `synthetic` in the config to train without it.
+
+- `finetune --config <config>`: trains and saves the best epoch in `data/pt_models`.
+- `testfinetuned --config <config>`: scores of the checkpoint on `test.csv`.
+
 ## Evidence layer
 
 `src/evidence.py` is a Bayesian network on the tokens of the encoder. Each token has a probability of being evidence of each illicit class, and a noisy-OR joins them:

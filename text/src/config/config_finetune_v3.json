@@ -1,0 +1,34 @@
+{
+  "model": "Recognai/selectra_small",
+  "data_dir": "src/data",
+  "langs": ["es"],
+  "synthetic": ["src/data/synthetic.csv"],
+  "augment": 0.5,
+  "strip_accents": false,
+  "normalize": true,
+  "emojis": "src/config/emojis.txt",
+  "tokenizer_json": "app_demo/vocab/tokenizer_selectra_es_v3.json",
+  "length": 128,
+  "nclasses": 4,
+  "device": "mps",
+  "training": {
+    "batch_size": 32,
+    "epochs": 5,
+    "lr": 0.0001,
+    "eps": 1e-07,
+    "name": "selectra_es_v3",
+    "checkpoint": ""
+  },
+  "testing": {
+    "checkpoint": "data/pt_models/selectra_es_v3.pt",
+    "split": "test",
+    "batch_size": 128
+  },
+  "exporting": {
+    "checkpoint": "data/pt_models/selectra_es_v3.pt",
+    "outputonnx": "app_demo/onnx",
+    "opset": 17,
+    "name": "selectra_es_v3",
+    "quantize": true
+  }
+}
