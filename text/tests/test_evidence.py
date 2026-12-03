@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import torch as to
+import onnxruntime as ort
 from tokenizers import Tokenizer
 from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import WhitespaceSplit
@@ -11,6 +12,7 @@ from transformers import AutoModel, ElectraConfig, PreTrainedTokenizerFast
 from src.constants import LABELS, ROOT
 from src.evidence import (noisy_or, inhibited, evidence_posterior, counterfactual, evidenceHead, localEvidenceHead,
                           evidenceDetector, noisyORLoss, sparse_prior, word_mean)
+from src.finetune import export_finetuned_onnx
 from src.pydanticmodels import finetuneconfig
 from src.utils import loadJSON
 
@@ -154,6 +156,28 @@ def test_word_evidence_is_in_the_first_piece_and_of_the_whole_word():
     assert to.allclose(far[0], far[1])
     assert not to.allclose(far[0], far[2])
     assert (model.evidence <= model.lexical + 1e-6).all()
+
+
+@pytest.mark.parametrize("local, words", [(False, False), (True, False), (True, True)])
+def test_evidence_onnx_matches_pytorch(tmp_path, local, words):
+    tokenizer, model = tiny_detector(local, words)
+    output_file = str(tmp_path / "evidence.onnx")
+    export_finetuned_onnx(model, tokenizer, output_file, 17)
+    session = ort.InferenceSession(output_file, providers=["CPUExecutionProvider"])
+    lexical = ["lexical"] if local else []
+    assert [o.name for o in session.get_outputs()] == ["output", "evidence"] + lexical + ["leak", "embeddings",
+                                                                                          "cls_layers", "cls_attention"]
+    inputs = tokenizer(TEXTS + ["hola far ##lop ##a"], padding=True, return_tensors="pt")
+    outputs = session.run(["output", "evidence", "leak"] + lexical, {name: inputs[name].numpy().astype(np.int64)
+                                                                     for name in ("input_ids", "attention_mask")})
+    with to.no_grad():
+        expected = model(inputs["input_ids"], inputs["attention_mask"])
+    assert np.abs(outputs[0] - expected.numpy()).max() < 1e-4
+    assert np.abs(outputs[1] - model.evidence.numpy()).max() < 1e-5
+    assert outputs[2].shape == (len(TEXTS) + 1, ILLICIT)
+    assert np.allclose(outputs[2], to.sigmoid(model.head.leak).detach().numpy()[None], atol=1e-6)
+    if local:
+        assert np.abs(outputs[3] - model.lexical.numpy()).max() < 1e-5
 
 
 def toy_texts(n: int = 240, length: int = 12, negatives: bool = False):

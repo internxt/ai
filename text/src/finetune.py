@@ -9,7 +9,7 @@ from torch.utils.data import Dataset, DataLoader
 from sklearn.metrics import classification_report, confusion_matrix
 from .constants import LABELS
 from .loss import smoothedCE
-from .evidence import evidenceDetector, noisyORLoss
+from .evidence import evidenceDetector, inspectedEvidence, noisyORLoss
 from .baseline import read_split
 from .pydanticmodels import finetuneconfig
 from .trainers import class_weights, fit
@@ -30,6 +30,49 @@ class finetunedDetector(nn.Module):
 
     def forward(self, input_ids: to.Tensor, attention_mask: to.Tensor):
         return self.model(input_ids=input_ids, attention_mask=attention_mask).logits
+
+
+class inspectedDetector(nn.Module):
+    def __init__(self, detector: finetunedDetector):
+        super(inspectedDetector, self).__init__()
+        self.model = detector.model
+
+    def forward(self, input_ids: to.Tensor, attention_mask: to.Tensor):
+        out = self.model.electra(input_ids=input_ids, attention_mask=attention_mask,
+                                 output_hidden_states=True, output_attentions=True)
+        classifier = self.model.classifier
+        head = classifier.activation(classifier.dense(out.hidden_states[-1][:, 0]))
+        cls_layers = to.stack([hidden[:, 0] for hidden in out.hidden_states], dim=1)
+        cls_attention = to.stack([attention[:, :, 0].mean(dim=1) for attention in out.attentions], dim=1)
+        return classifier.out_proj(head), out.hidden_states[0], cls_layers, cls_attention, head
+
+
+def export_finetuned_onnx(model: nn.Module, tokenizer, output_file: str, opset: int):
+    os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
+    example = encode_texts(tokenizer, ["hola", "un texto más largo que el primero"], 16)
+    batch, tokens = {0: "batch"}, {0: "batch", 1: "tokens"}
+    axes = {"input_ids": tokens, "attention_mask": tokens, "output": batch, "embeddings": tokens,
+            "cls_layers": batch, "cls_attention": {0: "batch", 2: "tokens"}}
+    if isinstance(model, evidenceDetector):
+        inspected = inspectedEvidence(model)
+        outputs = ["output", "evidence"] + (["lexical"] if model.local else []) + ["leak", "embeddings", "cls_layers",
+                                                                                   "cls_attention"]
+        axes.update({name: tokens for name in ("evidence", "lexical") if name in outputs})
+        axes["leak"] = batch
+    else:
+        inspected = inspectedDetector(model)
+        outputs = ["output", "embeddings", "cls_layers", "cls_attention", "head"]
+        axes["head"] = batch
+    to.onnx.export(
+        inspected.cpu().eval(),
+        (example["input_ids"], example["attention_mask"]),
+        output_file,
+        input_names=["input_ids", "attention_mask"],
+        output_names=outputs,
+        opset_version=opset,
+        dynamic_axes=axes,
+        dynamo=False,
+    )
 
 
 def load_finetuned(cf: finetuneconfig):
