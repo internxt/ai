@@ -1,0 +1,8 @@
+!requirements.txt
+!reports/**/*.png
+results/
+runs/
+.venv/
+data/splits/
+data/annotations/*.jsonl
+reports/**/explicaciones_*.html
