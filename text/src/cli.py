@@ -2,7 +2,7 @@ import os
 import click
 from .constants import *
 from .utils import loadJSON
-from .dataset import scrap_wiki
+from .dataset import scrap_wiki, build_dataset, download_reddit
 from .annotation import export_for_annotation, agreement, export_fragments, build_test_set
 
 
@@ -25,6 +25,14 @@ def buildWiki(terms: str, out_folder: str, lang: str, api_url: str, nresults: in
         print("Scraping group: " + group)
         print("*" * 20)
         scrap_wiki(group_terms, os.path.join(out_folder, group), lang, api_url, nresults)
+
+
+@click.command()
+@click.option("--out", "folder", help="Folder for the shards", default=os.path.join(DATA_DIR, "reddit"))
+@click.option("--shards", help="Number of shards, ~300 MB each", default=REDDIT_SHARDS)
+def downloadReddit(folder: str, shards: int):
+    """Downloads the Reddit TL;DR shards (~3 GB) used for safe and drugs texts"""
+    download_reddit(folder, shards)
 
 
 @click.command()
@@ -66,11 +74,37 @@ def buildTestSet(annotations: str, output_csv: str):
     build_test_set(annotations, output_csv)
 
 
+@click.command()
+@click.option("--agora", help="Agora csv (drugs and weapons)", default=os.path.join(DATA_DIR, "Agora.csv"))
+@click.option("--tweets", help="Tweets csv (terrorism)", default=os.path.join(DATA_DIR, "Tweets.csv"))
+@click.option("--annotations", help="Annotated tweets, without them every tweet is terrorism", default="")
+@click.option("--wiki", help="Folder written by buildwiki", default=os.path.join(DATA_DIR, "wiki"))
+@click.option("--wikinews", help="Folder written by buildwiki from Wikinews", default=os.path.join(DATA_DIR, "wikinews"))
+@click.option("--goemotions", help="GoEmotions parquet, downloaded if missing", default=os.path.join(DATA_DIR, "goemotions.parquet"))
+@click.option("--reddit", help="Folder with the Reddit TL;DR shards (cli downloadreddit)", default=os.path.join(DATA_DIR, "reddit"))
+@click.option("--wiki_es", help="Like --wiki, from the Spanish Wikipedia", default=os.path.join(DATA_DIR, "wiki_es"))
+@click.option("--wikinews_es", help="Like --wikinews, from the Spanish Wikinews", default=os.path.join(DATA_DIR, "wikinews_es"))
+@click.option("--out", "output_dir", help="Folder for train, val and test csvs", default=DATA_DIR)
+@click.option("--per_class", help="Texts per class, 0 for the number of terrorism texts", default=0)
+@click.option("--es_frac", help="Fraction of each split translated to Spanish", default=0.5)
+@click.option("--min_words", help="Texts with fewer words are dropped", default=5)
+@click.option("--seed", help="Random seed", default=0)
+@click.option("--synthetic", help="Synthetic texts (cli buildsynthetic), added only to train", default="")
+def buildDataset(agora: str, tweets: str, annotations: str, wiki: str, wikinews: str, goemotions: str, reddit: str,
+                 wiki_es: str, wikinews_es: str, output_dir: str, per_class: int, es_frac: float, min_words: int, seed: int,
+                 synthetic: str):
+    """Cleans, deduplicates, balances, splits and translates the dataset"""
+    build_dataset(agora, tweets, annotations, wiki, wikinews, goemotions, reddit, wiki_es, wikinews_es,
+                  output_dir, per_class, es_frac, min_words, seed, synthetic_csv=synthetic)
+
+
 main.add_command(buildWiki)
+main.add_command(downloadReddit)
 main.add_command(exportAnnotation)
 main.add_command(annotationAgreement)
 main.add_command(exportFragments)
 main.add_command(buildTestSet)
+main.add_command(buildDataset)
 
 if __name__ == "__main__":
     main()
