@@ -8,7 +8,7 @@ import pandas as pd
 import wikipedia
 from datetime import timedelta
 from tqdm import tqdm
-from .constants import LABELS, WIKI_USER_AGENT, AGORA_CATEGORIES, AGORA_EXCLUDED
+from .constants import LABELS, WIKI_USER_AGENT, AGORA_CATEGORIES, AGORA_EXCLUDED, ANNOTATION_LABELS
 
 
 URL_RE = re.compile(r"(\bhttps?\S*|www\.\S+|\S+\.co/\S+)", re.IGNORECASE)
@@ -129,6 +129,19 @@ def load_agora(csv_path: str) -> pd.DataFrame:
 def load_tweets(csv_path: str) -> pd.DataFrame:
     df = pd.read_csv(csv_path, encoding="utf-8", encoding_errors="ignore")
     return pd.DataFrame({"text": df["tweets"].fillna(""), "label": LABELS.index("terrorism"), "source": "tweets"})
+
+
+def apply_annotations(tweets: pd.DataFrame, annotations_csv: str):
+    annotations = pd.read_csv(annotations_csv, keep_default_na=False)
+    annotations = annotations[annotations["label"].str.strip() != ""]
+    unknown = set(annotations["label"].str.strip()) - set(ANNOTATION_LABELS)
+    if unknown:
+        raise ValueError(f"Unknown labels in {annotations_csv}: {sorted(unknown)}, use {list(ANNOTATION_LABELS)}")
+    names = dict(zip(annotations["key"], annotations["label"].str.strip().map(ANNOTATION_LABELS)))
+    name = tweets["key"].map(names)
+    glorification = tweets[name == "terrorism"].assign(label=LABELS.index("terrorism"), source="tweets")
+    other = tweets[name == "safe"].assign(label=LABELS.index("safe"), source="tweets_other")
+    return glorification, other
 
 
 def chunk_article(text: str, lengths: np.ndarray, rng: np.random.Generator) -> list:

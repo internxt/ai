@@ -3,6 +3,7 @@ import click
 from .constants import *
 from .utils import loadJSON
 from .dataset import scrap_wiki
+from .annotation import export_for_annotation, agreement, export_fragments, build_test_set
 
 
 @click.group()
@@ -26,7 +27,50 @@ def buildWiki(terms: str, out_folder: str, lang: str, api_url: str, nresults: in
         scrap_wiki(group_terms, os.path.join(out_folder, group), lang, api_url, nresults)
 
 
+@click.command()
+@click.option("--tweets", help="Tweets csv", default=os.path.join(DATA_DIR, "Tweets.csv"))
+@click.option("--out", "output_csv", help="Csv to annotate", default=os.path.join(DATA_DIR, "annotation", "tweets.csv"))
+@click.option("--n", help="Number of tweets", default=3000)
+@click.option("--min_words", help="Same value as in buildDataset", default=5)
+@click.option("--seed", help="Random seed", default=0)
+def exportAnnotation(tweets: str, output_csv: str, n: int, min_words: int, seed: int):
+    """Writes a sample of tweets to annotate as glorification, other or unclear"""
+    export_for_annotation(tweets, output_csv, n, min_words, seed)
+
+
+@click.command(name="agreement")
+@click.argument("csv_a")
+@click.argument("csv_b")
+def annotationAgreement(csv_a: str, csv_b: str):
+    """Cohen's kappa between two annotations of the same tweets or fragments"""
+    agreement(csv_a, csv_b)
+
+
+@click.command()
+@click.option("--files", "files_dir", help="Folder with the real files, a subfolder per origin", default=FILES_DIR)
+@click.option("--out", "output_csv", help="Csv to annotate", default=os.path.join(DATA_DIR, "annotation", "fragments.csv"))
+@click.option("--words", help="Maximum words per fragment, about what the model reads at once", default=80)
+@click.option("--per_file", help="Maximum fragments per file", default=20)
+@click.option("--min_words", help="Shorter fragments are dropped", default=5)
+@click.option("--seed", help="Random seed", default=0)
+def exportFragments(files_dir: str, output_csv: str, words: int, per_file: int, min_words: int, seed: int):
+    """Splits real files into fragments to annotate as safe, terrorism, drugs, weapons or unclear"""
+    export_fragments(files_dir, output_csv, words, per_file, min_words, seed)
+
+
+@click.command()
+@click.option("--annotations", help="Csv written by exportfragments, annotated", default=os.path.join(DATA_DIR, "annotation", "fragments.csv"))
+@click.option("--out", "output_csv", help="Test csv", default=os.path.join(DATA_DIR, "test_real.csv"))
+def buildTestSet(annotations: str, output_csv: str):
+    """Builds the test of real files from the annotated fragments, for cli limits --test"""
+    build_test_set(annotations, output_csv)
+
+
 main.add_command(buildWiki)
+main.add_command(exportAnnotation)
+main.add_command(annotationAgreement)
+main.add_command(exportFragments)
+main.add_command(buildTestSet)
 
 if __name__ == "__main__":
     main()
