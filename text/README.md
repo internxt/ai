@@ -32,6 +32,11 @@ poetry run cli buildwiki --terms src/config/wiki_terms_es.json --out src/data/wi
 poetry run cli buildwiki --terms src/config/wikinews_terms_es.json --out src/data/wikinews_es --lang es --api_url https://es.wikinews.org/w/api.php
 ```
 
+And build the splits, with the tweets annotated as in [Annotation](#annotation):
+
+- `downloadreddit`: Reddit TL;DR, about 3 GB. `builddataset` downloads GoEmotions.
+- `builddataset --annotations src/data/annotation/tweets.csv`: writes `train.csv`, `val.csv`, `test.csv` (columns `text, label, source, lang`) and `stats.json`. Half of each class is also translated to Spanish with a local model. The texts written in Spanish only go to `test_native_es.csv`, to measure false alarms.
+
 ## Annotation
 
 `exportannotation` writes a sample of the tweets in `src/data/annotation/tweets.csv`. Fill the column `label`:

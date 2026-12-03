@@ -1,8 +1,12 @@
+import os
+import json
 import numpy as np
 import pandas as pd
 from src.constants import LABELS
 from src.dataset import (clean_text, chunk_article, dedup_key, latin_ratio, agora_label, load_agora, apply_annotations,
-                         clean_and_dedup)
+                         mix_sources, add_spanish, clean_and_dedup, build_dataset)
+from src.augment import counterfactual, punctuation_noise
+from src.translate import translate_cached
 
 
 def test_clean_text_removes_source_traits():
@@ -72,3 +76,85 @@ def test_apply_annotations_rejects_unknown_labels(tmp_path):
         assert False
     except ValueError:
         pass
+
+
+def test_mix_sources_fills_the_gap_of_a_short_source():
+    texts = lambda name, n: pd.DataFrame({"text": [f"{name} text number {i} here" for i in range(n)], "label": 0})
+    sources = {"short": lambda: texts("short", 2), "long": lambda: texts("long", 20)}
+    seen = set()
+    taken, counts = mix_sources(sources, {"short": 0.5, "long": 0.5}, 10, seen, 5, 0)
+    assert counts == {"short": 2, "long": 8} and len(taken) == 10
+    assert seen == set(taken["key"])
+
+
+def test_add_spanish_translates_the_same_fraction_of_each_class():
+    split = pd.DataFrame({"text": [f"t{i}" for i in range(40)], "label": [0, 1, 2, 3] * 10, "lang": "en"})
+    spanish = add_spanish(split, 0.5, 0, lambda texts: ["es " + t for t in texts])
+    assert spanish["label"].value_counts().tolist() == [5, 5, 5, 5]
+    assert spanish["text"].str.startswith("es ").all() and set(spanish["lang"]) == {"es"}
+
+
+def test_counterfactual_swaps_places_both_ways():
+    data = pd.DataFrame({"text": ["Rain in London today", "Fighting in Aleppo", "Pills from Aleppo"],
+                         "label": [LABELS.index("safe"), LABELS.index("terrorism"), LABELS.index("drugs")]})
+    texts = counterfactual(data, np.random.default_rng(0), swap_p=1.0, greeting_p=0.0)
+    assert "London" not in texts[0] and "Aleppo" not in texts[1]
+    assert texts[2] == "Pills from Aleppo"
+
+
+def test_punctuation_noise_only_touches_commas():
+    texts = ["one, two, three", "four five six seven"]
+    noisy = punctuation_noise(texts, np.random.default_rng(0), p=1.0)
+    assert [t.replace(",", "") for t in noisy] == [t.replace(",", "") for t in texts]
+
+
+def test_translate_cached_only_translates_new_texts(tmp_path):
+    cache = str(tmp_path / "translations.csv")
+    calls = []
+    fake = lambda texts: calls.append(list(texts)) or ["es " + t for t in texts]
+    assert translate_cached(["a", "b", "a"], cache, fake) == ["es a", "es b", "es a"]
+    assert translate_cached(["b", "c"], cache, fake) == ["es b", "es c"]
+    assert calls == [["a", "b"], ["c"]]
+
+
+def test_build_dataset_end_to_end(tmp_path):
+    words = lambda name, i: f"{name} sample text number {i} with enough words"
+    n = 40
+    agora = tmp_path / "Agora.csv"
+    pd.DataFrame({
+        "Category": ["Drugs/Cannabis/Weed"] * n + ["Weapons/Lethal firearms/Pistols"] * n + ["Weapons/Fireworks"] * 3,
+        "Item": [words("drug", i) for i in range(n)] + [words("gun", i) for i in range(n)] + ["firework"] * 3,
+        "Item Description": "",
+    }).to_csv(agora, index=False)
+    tweets = tmp_path / "Tweets.csv"
+    pd.DataFrame({"tweets": [words("tweet", i) for i in range(2 * n)]}).to_csv(tweets, index=False)
+    keys = clean_and_dedup(pd.read_csv(tweets).rename(columns={"tweets": "text"}).assign(label=1), 5)["key"]
+    annotations = tmp_path / "annotated.csv"
+    pd.DataFrame({"key": keys, "text": "", "label": ["glorification", "other"] * n}).to_csv(annotations, index=False)
+    goemotions = tmp_path / "goemotions.parquet"
+    pd.DataFrame({"text": [words("comment about [RELIGION]", i) for i in range(2 * n)]}).to_parquet(goemotions)
+    wiki = tmp_path / "wiki"
+    for group in ["general", "hard_negatives"]:
+        os.makedirs(wiki / group)
+        (wiki / group / "a.txt").write_text("Title\n" + " ".join(f"Sentence {i} about {group} things." for i in range(200)), encoding="utf-8")
+    synthetic = tmp_path / "synthetic.csv"
+    pd.DataFrame({"text": [words("vendo farlopa", i) for i in range(6)], "label": LABELS.index("drugs"),
+                  "source": "synthetic_drugs", "lang": "es"}).to_csv(synthetic, index=False)
+    out = tmp_path / "out"
+    build_dataset(str(agora), str(tweets), str(annotations), str(wiki), str(tmp_path / "none"), str(goemotions),
+                  str(tmp_path / "none"), str(tmp_path / "none"), str(tmp_path / "none"), str(out),
+                  per_class=0, es_frac=0.5, translate=lambda texts: ["es " + t for t in texts],
+                  synthetic_csv=str(synthetic))
+    sources = {s: set(pd.read_csv(out / f"{s}.csv")["source"]) for s in ["train", "val", "test"]}
+    assert "synthetic_drugs" in sources["train"]
+    assert "synthetic_drugs" not in sources["val"] | sources["test"]
+
+    splits = pd.concat([pd.read_csv(out / f"{s}.csv") for s in ["train", "val", "test"]])
+    assert set(splits["label"]) == set(range(len(LABELS)))
+    assert set(splits["lang"]) == {"en", "es"}
+    assert not splits["text"].str.contains("firework").any()
+    stats = json.loads((out / "stats.json").read_text(encoding="utf-8"))
+    assert stats["full_counts"] == {"terrorism": n, "drugs": n, "weapons": n}
+    val = pd.read_csv(out / "val.csv")
+    english = set(val[val["lang"] == "en"]["text"])
+    assert all(t[3:] in english for t in val[val["lang"] == "es"]["text"])
