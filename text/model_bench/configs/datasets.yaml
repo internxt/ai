@@ -1,0 +1,66 @@
+tweet_sentiment_es:
+  repo: cardiffnlp/tweet_sentiment_multilingual
+  revision: 14b13edfbc4046892f6011d114c29c0f83170589
+  license: "CC BY 3.0 + condiciones de Twitter/X"
+  files: {train: data/spanish/train.jsonl, val: data/spanish/validation.jsonl, test: data/spanish/test.jsonl}
+  text: text
+  label: label
+  label_map: {"0": 1, "1": 0, "2": 0}
+  class_names: [no negativo, negativo]
+  verified: true
+
+hate_superset_es:
+  repo: manueltonneau/spanish-hate-speech-superset
+  revision: 637e0cf6d6f5df9412b0b8ba064acfd4094e59a3
+  license: "No declarada en los metadatos públicos; acceso restringido en Hugging Face"
+  files: {all: es_hf_102024.csv}
+  text: text
+  label: labels
+  label_map: {"0": 0, "1": 1, "0.0": 0, "1.0": 1}
+  class_names: [no odio, odio]
+  split: {train: 0.7, val: 0.1, test: 0.2, seed: 2026}
+  verified: false
+
+offendes_grupo: &offendes
+  repo: SINAI/OffendES
+  revision: 5f04595e9c476351c651c4d3741b9a30d3baf802
+  license: CC BY-NC-SA 4.0 (solo uso no comercial)
+  files: {test: split_MeOffendES/test_set.tsv}
+  text: comment
+  label: label
+  label_map: {OFG: 1, OFP: 0, OFO: 0, NOE: 0, "NO": 0}
+  class_names: [no odio, odio]
+  verified: false
+offendes_amplio:
+  <<: *offendes
+  label_map: {OFG: 1, OFP: 1, OFO: 1, NOE: 0, "NO": 0}
+
+hatecheck_es:
+  repo: Paul/hatecheck-spanish
+  revision: a7ea759535bb9fad6361cca151cf94a46e88edf3
+  license: CC BY 4.0
+  files: {test: test.csv}
+  text: test_case
+  label: label_gold
+  label_map: {hateful: 1, non-hateful: 0}
+  class_names: [no odio, odio]
+  id: mhc_case_id
+  keep: [functionality, target_ident, templ_id]
+  verified: true
+
+share_lexicon:
+  kind: lexicon
+  repo: SINAI/share
+  revision: 6ab65337c87a059fd062ec51462c54a03984b641
+  license: CC BY-NC-SA 4.0 (solo uso no comercial)
+  files: {all: SHARE.txt}
+  verified: false
+
+conll2002_es:
+  kind: ner
+  repo: BramVanroy/conll2002
+  revision: 37d790389416206bdaad834466b6412c854b373c
+  license: "Desconocida (la fuente original no la declara)"
+  files: {train: es/train-00000-of-00001.parquet, val: es/validation-00000-of-00001.parquet, test: es/test-00000-of-00001.parquet}
+  tags: [O, B-PER, I-PER, B-ORG, I-ORG, B-LOC, I-LOC, B-MISC, I-MISC]
+  verified: true

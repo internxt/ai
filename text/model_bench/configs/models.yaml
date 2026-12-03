@@ -1,0 +1,43 @@
+beto:
+  label: BETO
+  id: dccuchile/bert-base-spanish-wwm-cased
+  revision: c4d86612f51b4f46759c8390d1798c2febe71b93
+  license: "CC BY 4.0 según su model card, con reservas sobre los datos de preentrenamiento"
+  enabled: true
+
+distilbeto:
+  label: DistilBETO
+  id: dccuchile/distilbert-base-spanish-uncased
+  revision: 8b0f77825ae49a0d099bf5e3aea8da71f6c0851f
+  license: "Sin licencia declarada (no tiene model card)"
+  enabled: true
+
+mrbert_es:
+  label: MrBERT-es
+  id: BSC-LT/MrBERT-es
+  revision: 34a7cc86e0d0a2b77e802d07a189db1c0ef2e7d4
+  license: apache-2.0
+  enabled: true
+
+maria:
+  label: RoBERTa-BNE (MarIA)
+  id: PlanTL-GOB-ES/roberta-base-bne
+  license: apache-2.0
+  enabled: false
+  disabled_reason: "Pesos oficiales retirados del Hub (solo queda el README). La sustituye MrBERT-es"
+
+bertin:
+  label: BERTIN
+  id: bertin-project/bertin-roberta-base-spanish
+  revision: 72b7e584ff8552880b39045a8bb80d86dcc27672
+  license: cc-by-4.0
+  enabled: false
+  disabled_reason: "Alternativa a MarIA; se eligió MrBERT-es (RoBERTa-base en español, 125M parámetros)"
+
+mmbert_small:
+  label: mmBERT-small
+  id: jhu-clsp/mmBERT-small
+  revision: abc32620dd4f6ab06f5fbe905dc25f310618e09f
+  license: mit
+  enabled: false
+  disabled_reason: "Candidato futuro"
