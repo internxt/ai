@@ -5,6 +5,22 @@ from .utils import loadJSON
 from .dataset import scrap_wiki, build_dataset, download_reddit
 from .annotation import export_for_annotation, agreement, export_fragments, build_test_set
 from .baseline import run_baseline
+from .pydanticmodels import finetuneconfig
+
+
+def get_device(device: str) -> str:
+    import torch as to
+    if device == "mps" and to.backends.mps.is_available():
+        return "mps"
+    if device.startswith("cuda") and to.cuda.is_available():
+        return device
+    return "cpu"
+
+
+def load_checkpoint(model, checkpoint: str):
+    import torch as to
+    model.load_state_dict(to.load(checkpoint, weights_only=True, map_location="cpu"))
+    print("CHECKPOINT LOADED: " + checkpoint)
 
 
 @click.group()
@@ -119,6 +135,34 @@ def baseline(data_dir: str, probes: str):
     run_baseline(data_dir, probes)
 
 
+@click.command()
+@click.option("--config", help="Config json, see src/config/config_finetune_v3.json", required=True)
+def fineTune(config: str):
+    """Fine-tunes a pretrained model whole, encoder and classification head, on the texts of the
+    languages of the config"""
+    from .finetune import load_finetuned, train_finetuned
+    cf = finetuneconfig(**loadJSON(config))
+    tokenizer, model = load_finetuned(cf)
+    device = get_device(cf.device)
+    print("*" * 20)
+    print(f"Model: {cf.model} | parameters: {sum(p.numel() for p in model.parameters()):,} | device: {device}")
+    print("*" * 20)
+    if len(cf.training.checkpoint) > 0:
+        load_checkpoint(model, cf.training.checkpoint)
+    train_finetuned(model, tokenizer, cf, device)
+
+
+@click.command()
+@click.option("--config", help="Config json", required=True)
+def testFinetuned(config: str):
+    """Scores of the fine-tuned checkpoint on a split, per language"""
+    from .finetune import load_finetuned, test_finetuned
+    cf = finetuneconfig(**loadJSON(config))
+    tokenizer, model = load_finetuned(cf)
+    load_checkpoint(model, cf.testing.checkpoint)
+    test_finetuned(model, tokenizer, cf, get_device(cf.device))
+
+
 main.add_command(buildWiki)
 main.add_command(downloadReddit)
 main.add_command(exportAnnotation)
@@ -128,6 +172,8 @@ main.add_command(buildTestSet)
 main.add_command(buildDataset)
 main.add_command(buildSynthetic)
 main.add_command(baseline)
+main.add_command(fineTune)
+main.add_command(testFinetuned)
 
 if __name__ == "__main__":
     main()

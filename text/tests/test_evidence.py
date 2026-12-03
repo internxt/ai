@@ -1,3 +1,4 @@
+import os
 from types import SimpleNamespace
 import numpy as np
 import pytest
@@ -7,9 +8,11 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import WhitespaceSplit
 from tokenizers.processors import TemplateProcessing
 from transformers import AutoModel, ElectraConfig, PreTrainedTokenizerFast
-from src.constants import LABELS
+from src.constants import LABELS, ROOT
 from src.evidence import (noisy_or, inhibited, evidence_posterior, counterfactual, evidenceHead, localEvidenceHead,
                           evidenceDetector, noisyORLoss, sparse_prior, word_mean)
+from src.pydanticmodels import finetuneconfig
+from src.utils import loadJSON
 
 WORDS = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "hola", "vendo", "pipas", "de", "girasol", "farlopa", "pipa", "9mm", "far",
          "##lop", "##a"]
@@ -235,3 +238,9 @@ def test_sparse_prior_prefers_one_cause_to_many_weak_ones():
     spread[0, :, 0] = 1 - 0.05 ** (1 / 40)
     assert sparse_prior(one, 0.01) < sparse_prior(spread, 0.01) / 10
     assert sparse_prior(spread, 0.01) / sparse_prior(one, 0.01) > 4 * spread.sum() / one.sum()
+
+
+def test_example_evidence_config_is_valid():
+    cf = finetuneconfig(**loadJSON(os.path.join(ROOT, "src", "config", "config_finetune_v4.json")))
+    assert cf.head == "evidence" and cf.evidence_source == "local" and cf.evidence_words
+    assert cf.nclasses == len(LABELS)
