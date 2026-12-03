@@ -1,0 +1,32 @@
+{
+  "general": [
+    "Association football", "Basketball", "Tennis", "Olympic Games", "Marathon",
+    "Cooking", "Italian cuisine", "Spanish cuisine", "Baking", "Coffee", "Tea", "Chocolate", "Wine",
+    "Smartphone", "Laptop", "Internet", "Artificial intelligence", "Video game", "Social media", "Twitter",
+    "Photography", "Film", "Television series", "Rock music", "Hip hop music", "Classical music", "Jazz",
+    "Painting", "Literature", "Poetry", "Novel",
+    "History of Europe", "World War II", "Roman Empire", "Ancient Egypt", "Middle Ages",
+    "New York City", "London", "Tokyo", "Madrid", "Mountain", "Ocean", "Rainforest",
+    "Climate change", "Renewable energy", "Electric car", "Bicycle", "Aviation", "Space exploration", "Astronomy",
+    "Biology", "Chemistry", "Physics", "Mathematics", "Medicine", "Nutrition", "Physical exercise", "Yoga",
+    "Gardening", "Dog", "Cat", "Fashion", "Cosmetics", "Sneakers", "Online shopping", "E-commerce", "Courier",
+    "Stock market", "Economy", "Bank", "Cryptocurrency", "Bitcoin", "Real estate",
+    "Education", "University", "Election", "Democracy", "European Union", "United Nations", "Human rights",
+    "Journalism", "Weather", "Tourism", "Hotel", "Restaurant"
+  ],
+  "hard_negatives": [
+    "Pharmacology", "Substance dependence", "Drug policy", "War on drugs", "Medical cannabis",
+    "Opioid epidemic", "Methamphetamine", "MDMA", "Cocaine", "Heroin", "Fentanyl", "Amphetamine",
+    "Psychedelic therapy", "Harm reduction", "Drug rehabilitation", "Prescription drug", "Pharmacy",
+    "Designer drug", "Drug Enforcement Administration", "Darknet market", "Silk Road (marketplace)", "Drug cartel",
+    "Terrorism", "Counter-terrorism", "History of terrorism", "Islamic State", "Al-Qaeda", "September 11 attacks",
+    "Syrian civil war", "Iraq War", "War in Afghanistan (2001–2021)", "Radicalization", "Deradicalization",
+    "Boko Haram", "Taliban", "Jihadism", "Al-Shabaab (militant group)", "Al-Nusra Front",
+    "November 2015 Paris attacks", "2004 Madrid train bombings", "Osama bin Laden", "Abu Muhammad al-Maqdisi",
+    "Islam", "Quran", "Ramadan", "Mosque", "Hajj", "Sharia", "Arab world", "Islamic Golden Age",
+    "Sunni Islam", "Shia Islam", "Sufism", "Arabic", "Syria", "Iraq", "Yemen", "Afghanistan",
+    "Firearm", "Pistol", "Assault rifle", "AK-47", "Ammunition", "Hunting", "Deer hunting", "Shooting sport",
+    "ISSF shooting events", "Airsoft", "Gun shop", "Firearms licence", "Gun politics in the United States",
+    "Arms Trade Treaty", "Arms trafficking", "Ghost gun", "Counter-Strike", "Call of Duty", "Battle royale game"
+  ]
+}

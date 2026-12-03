@@ -1,0 +1,28 @@
+{
+  "general": [
+    "Fútbol", "Baloncesto", "Tenis", "Juegos Olímpicos", "Maratón", "Real Madrid Club de Fútbol", "Fútbol Club Barcelona",
+    "Gastronomía de España", "Paella", "Tortilla de patatas", "Repostería", "Café", "Chocolate", "Vino de España",
+    "Teléfono inteligente", "Internet", "Inteligencia artificial", "Videojuego", "Red social",
+    "Fotografía", "Cine de España", "Serie de televisión", "Flamenco", "Reguetón", "Música clásica",
+    "Pintura", "Literatura española", "Poesía", "Novela", "Don Quijote de la Mancha",
+    "Historia de España", "Guerra civil española", "Imperio romano", "Al-Ándalus", "Edad Media",
+    "Madrid", "Barcelona", "Sevilla", "Valencia", "Ciudad de México", "Buenos Aires", "Montaña", "Océano",
+    "Cambio climático", "Energía renovable", "Automóvil eléctrico", "Bicicleta", "Exploración espacial",
+    "Biología", "Química", "Física", "Matemáticas", "Medicina", "Nutrición", "Ejercicio físico",
+    "Jardinería", "Perro", "Gato", "Moda", "Comercio electrónico", "Mensajería",
+    "Bolsa de valores", "Economía de España", "Banco", "Criptomoneda", "Bitcoin", "Vivienda",
+    "Educación en España", "Universidad", "Elecciones generales de España", "Democracia", "Unión Europea",
+    "Derechos humanos", "Periodismo", "Meteorología", "Turismo en España", "Hotel", "Restaurante"
+  ],
+  "hard_negatives": [
+    "Farmacología", "Drogodependencia", "Política de drogas", "Guerra contra las drogas", "Cannabis medicinal",
+    "Cocaína", "Heroína", "MDMA", "Fentanilo", "Anfetamina", "Reducción de daños", "Narcotráfico",
+    "Narcotráfico en España", "Cártel de drogas", "Hachís", "Mercado de la darknet",
+    "Terrorismo", "Antiterrorismo", "Estado Islámico", "Al Qaeda", "Atentados del 11 de marzo de 2004",
+    "Atentados de Cataluña de 2017", "Atentados del 11 de septiembre de 2001", "ETA", "Yihadismo",
+    "Radicalización", "Guerra civil siria", "Guerra de Irak", "Talibán",
+    "Islam", "Corán", "Ramadán", "Mezquita", "Peregrinación a La Meca", "Islam en España", "Mundo árabe",
+    "Arma de fuego", "Pistola", "Fusil de asalto", "AK-47", "Munición", "Caza", "Caza en España", "Tiro deportivo",
+    "Airsoft", "Armería", "Licencia de armas", "Guardia Civil", "Tráfico de armas", "Counter-Strike", "Call of Duty"
+  ]
+}
