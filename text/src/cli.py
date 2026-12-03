@@ -98,6 +98,18 @@ def buildDataset(agora: str, tweets: str, annotations: str, wiki: str, wikinews:
                   output_dir, per_class, es_frac, min_words, seed, synthetic_csv=synthetic)
 
 
+@click.command()
+@click.option("--config", "config_path", help="Templates and slang", default=os.path.join(CONFIG_DIR, "synthetic_slang_es.json"))
+@click.option("--out", "output_csv", help="Csv of the texts", default=os.path.join(DATA_DIR, "synthetic_slang_es.csv"))
+@click.option("--n", help="Texts per class and language (drugs, weapons)", default=1000)
+@click.option("--safe_ratio", help="Hard negatives per text of another class", default=2)
+@click.option("--seed", help="Random seed", default=0)
+def buildSynthetic(config_path: str, output_csv: str, n: int, safe_ratio: int, seed: int):
+    """Writes synthetic sale texts with slang and hard negatives, in the languages of the config, for train only"""
+    from .synthetic import build_synthetic
+    build_synthetic(config_path, output_csv, n, safe_ratio, seed)
+
+
 main.add_command(buildWiki)
 main.add_command(downloadReddit)
 main.add_command(exportAnnotation)
@@ -105,6 +117,7 @@ main.add_command(annotationAgreement)
 main.add_command(exportFragments)
 main.add_command(buildTestSet)
 main.add_command(buildDataset)
+main.add_command(buildSynthetic)
 
 if __name__ == "__main__":
     main()
