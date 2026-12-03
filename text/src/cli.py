@@ -4,6 +4,7 @@ from .constants import *
 from .utils import loadJSON
 from .dataset import scrap_wiki, build_dataset, download_reddit
 from .annotation import export_for_annotation, agreement, export_fragments, build_test_set
+from .baseline import run_baseline
 
 
 @click.group()
@@ -110,6 +111,14 @@ def buildSynthetic(config_path: str, output_csv: str, n: int, safe_ratio: int, s
     build_synthetic(config_path, output_csv, n, safe_ratio, seed)
 
 
+@click.command()
+@click.option("--data", "data_dir", help="Folder with train and val csvs", default=DATA_DIR)
+@click.option("--probes", help="Fixed battery of sentences", default=PROBES_PATH)
+def baseline(data_dir: str, probes: str):
+    """TF-IDF + logistic regression to detect shortcuts in the dataset"""
+    run_baseline(data_dir, probes)
+
+
 main.add_command(buildWiki)
 main.add_command(downloadReddit)
 main.add_command(exportAnnotation)
@@ -118,6 +127,7 @@ main.add_command(exportFragments)
 main.add_command(buildTestSet)
 main.add_command(buildDataset)
 main.add_command(buildSynthetic)
+main.add_command(baseline)
 
 if __name__ == "__main__":
     main()

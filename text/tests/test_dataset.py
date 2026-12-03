@@ -2,11 +2,12 @@ import os
 import json
 import numpy as np
 import pandas as pd
-from src.constants import LABELS
+from src.constants import LABELS, PROBES_PATH
 from src.dataset import (clean_text, chunk_article, dedup_key, latin_ratio, agora_label, load_agora, apply_annotations,
                          mix_sources, add_spanish, clean_and_dedup, build_dataset)
 from src.augment import counterfactual, punctuation_noise
 from src.translate import translate_cached
+from src.probes import load_probes
 
 
 def test_clean_text_removes_source_traits():
@@ -115,6 +116,13 @@ def test_translate_cached_only_translates_new_texts(tmp_path):
     assert translate_cached(["a", "b", "a"], cache, fake) == ["es a", "es b", "es a"]
     assert translate_cached(["b", "c"], cache, fake) == ["es b", "es c"]
     assert calls == [["a", "b"], ["c"]]
+
+
+def test_probes_are_well_formed():
+    probes = load_probes(PROBES_PATH)
+    assert set(probes["lang"]) == {"en", "es"}
+    assert probes["text"].is_unique
+    assert set(probes["label"]) >= {LABELS.index("safe"), LABELS.index("drugs"), LABELS.index("weapons")}
 
 
 def test_build_dataset_end_to_end(tmp_path):
