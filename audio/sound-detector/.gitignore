@@ -1,0 +1,12 @@
+# Virtual environment, audio and everything the scripts generate.
+# ESC-50 is CC BY-NC: neither its audio nor the models trained with it go here.
+/.venv/
+/data/
+/examples/
+/models/
+/results/
+__pycache__/
+
+# The root .gitignore ignores *.json and *.txt: keep these
+!/config.json
+!/requirements.txt

@@ -1,0 +1,59 @@
+{
+  "audio": {
+    "sample_rate": 16000,
+    "channels": 1,
+    "window_duration_s": 2.0,
+    "overlap": 0.5,
+    "silence_dbfs": -60.0
+  },
+  "mfcc": {
+    "n_fft": 1024,
+    "hop_length": 512,
+    "n_mels": 64,
+    "n_mfcc": 20,
+    "fmin": 50.0,
+    "fmax": 8000.0,
+    "power_floor": 1e-06
+  },
+  "data": {
+    "folds": {
+      "train": [1, 2, 3],
+      "validation": [4],
+      "test": [5]
+    },
+    "classes": {
+      "dog_bark": "dog",
+      "alarm_clock": "clock_alarm",
+      "siren": "siren",
+      "door_knock": "door_wood_knock",
+      "glass_breaking": "glass_breaking",
+      "car_horn": "car_horn",
+      "baby_cry": "crying_baby"
+    },
+    "other_class": "other",
+    "other_clips_per_class_and_fold": 4,
+    "speech_phrases_per_speaker": 12,
+    "energy_margin_db": 25.0
+  },
+  "training": {
+    "seed": 0,
+    "max_epochs": 80,
+    "patience": 15,
+    "batch_size": 64,
+    "learning_rate": 0.002,
+    "weight_decay": 0.001,
+    "lstm_units": 128,
+    "dropout": 0.3,
+    "augmentation": {
+      "gain_db": [-12.0, 6.0],
+      "noise_dbfs": [-75.0, -40.0],
+      "noise_prob": 0.8,
+      "mix_other_prob": 0.6,
+      "mix_other_db": [-25.0, -8.0]
+    }
+  },
+  "detection": {
+    "overlap": 0.75,
+    "confidence_threshold": 0.9
+  }
+}
