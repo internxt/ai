@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 48px 16px;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background-color: #b9d8d4;
+      color: #17302e;
+    }
+    main {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 28px;
+      border-radius: 12px;
+      background-color: #eef7f5;
+    }
+    h2 {
+      margin: 0 0 20px;
+    }
+    .row {
+      margin-bottom: 20px;
+    }
+    .row:last-child {
+      margin-bottom: 0;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+    }
+    button {
+      min-width: 120px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background-color: #1f6f6b;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #185855;
+    }
+    #record {
+      background-color: #c0392b;
+    }
+    #record:hover {
+      background-color: #a03024;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid #17302e;
+      outline-offset: 2px;
+    }
+    input, audio {
+      width: 100%;
+    }
+    input {
+      font-size: 14px;
+    }
+    input::file-selector-button {
+      margin-right: 10px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background-color: #b9d8d4;
+      color: #17302e;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    input:disabled {
+      opacity: 0.6;
+    }
+    #status, #transcript {
+      overflow-wrap: anywhere;
+    }
+    #transcript {
+      margin: 0 0 20px;
+      padding: 14px;
+      border-radius: 8px;
+      background-color: #fff;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>Audio</h2>
+
+    <div class="row">
+      <button id="record" type="button">Record</button>
+    </div>
+
+    <div class="row">
+      <label for="file">Or upload a file:</label>
+      <input id="file" type="file" accept="audio/*">
+    </div>
+
+    <p id="status" role="status"></p>
+    <div class="row">
+      <audio id="player" controls hidden></audio>
+    </div>
+
+    <div class="row">
+      <button id="transcribe" type="button">Transcribe</button>
+    </div>
+    <p id="transcript" aria-live="polite" hidden></p>
+
+    <div class="row">
+      <button id="analyze" type="button">Analyze</button>
+    </div>
+  </main>
+
+  <script>
+    const recordButton = document.getElementById("record");
+    const fileInput = document.getElementById("file");
+    const statusText = document.getElementById("status");
+    const player = document.getElementById("player");
+    const transcribeButton = document.getElementById("transcribe");
+    const transcriptText = document.getElementById("transcript");
+
+    // Transcriber started by server.sh on this same computer
+    const TRANSCRIBE_URL = "http://127.0.0.1:8040/inference";
+
+    let currentAudio = null;
+    let audioUrl = null;
+    let recorder = null;
+
+    function setAudio(blob, name) {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      currentAudio = blob;
+      audioUrl = URL.createObjectURL(blob);
+      player.src = audioUrl;
+      player.hidden = false;
+      transcriptText.hidden = true;
+      statusText.textContent = name;
+    }
+
+    async function startRecording() {
+      recordButton.disabled = true;
+      fileInput.disabled = true;
+      transcribeButton.disabled = true;
+      player.pause();
+      let stream = null;
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        recorder = new MediaRecorder(stream);
+
+        recorder.addEventListener("dataavailable", (event) => {
+          if (event.data.size > 0) chunks.push(event.data);
+        });
+
+        recorder.addEventListener("stop", () => {
+          stream.getTracks().forEach((track) => track.stop());
+          const type = recorder.mimeType;
+          recorder = null;
+          recordButton.textContent = "Record";
+          fileInput.disabled = false;
+          transcribeButton.disabled = false;
+          fileInput.value = "";
+          if (chunks.length > 0) {
+            setAudio(new Blob(chunks, { type }), "Recording");
+          } else {
+            statusText.textContent = "Nothing was recorded.";
+          }
+        });
+
+        recorder.start();
+        recordButton.textContent = "Stop";
+        statusText.textContent = "Recording...";
+      } catch (error) {
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        recorder = null;
+        fileInput.disabled = false;
+        transcribeButton.disabled = false;
+        statusText.textContent = error.name === "NotAllowedError"
+          ? "Microphone permission denied."
+          : "The microphone cannot be used.";
+      }
+
+      recordButton.disabled = false;
+    }
+
+    recordButton.addEventListener("click", () => {
+      if (recorder && recorder.state === "recording") {
+        recorder.stop();
+      } else if (!recorder) {
+        startRecording();
+      }
+    });
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (file) setAudio(file, file.name);
+    });
+
+    async function transcribe() {
+      if (!currentAudio) {
+        statusText.textContent = "Record or upload an audio first.";
+        return;
+      }
+
+      const controls = [transcribeButton, recordButton, fileInput];
+      controls.forEach((control) => { control.disabled = true; });
+      transcriptText.hidden = true;
+      statusText.textContent = "Transcribing...";
+
+      try {
+        const form = new FormData();
+        form.append("file", currentAudio, "audio");
+        form.append("response_format", "json");
+
+        const start = performance.now();
+        let response;
+        try {
+          response = await fetch(TRANSCRIBE_URL, { method: "POST", body: form });
+        } catch {
+          throw new Error("The transcriber is not running. Run ./server.sh in the terminal.");
+        }
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || typeof result.text !== "string") {
+          throw new Error("This audio could not be transcribed.");
+        }
+
+        const seconds = (performance.now() - start) / 1000;
+        const text = result.text.replace(/\s+/g, " ").trim();
+        transcriptText.textContent = text || "No speech detected.";
+        transcriptText.hidden = false;
+        statusText.textContent = `Transcribed in ${seconds.toLocaleString("en-US", { maximumFractionDigits: 1 })} s.`;
+      } catch (error) {
+        statusText.textContent = error.message;
+      } finally {
+        controls.forEach((control) => { control.disabled = false; });
+      }
+    }
+
+    transcribeButton.addEventListener("click", transcribe);
+
+    player.addEventListener("error", () => {
+      currentAudio = null;
+      player.hidden = true;
+      statusText.textContent = "This file cannot be played.";
+    });
+  </script>
+</body>
+</html>

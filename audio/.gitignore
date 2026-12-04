@@ -9,3 +9,4 @@
 # The root .gitignore ignores every *.sh: keep these
 !/convert.sh
 !/transcribe.sh
+!/server.sh
