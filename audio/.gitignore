@@ -1,0 +1,11 @@
+# whisper.cpp code (its own repository) and its models: too heavy
+/whisper.cpp/
+
+# Audio and transcripts
+/examples/
+/converted/
+/transcripts/
+
+# The root .gitignore ignores every *.sh: keep these
+!/convert.sh
+!/transcribe.sh
