@@ -54,6 +54,19 @@ mkdir -p examples && say -v Mónica -o examples/test_es.m4a --data-format=aac "H
 
 You will see the text on screen, where it was saved and how long it took.
 
+## Try it in the browser
+
+```bash
+./server.sh
+```
+
+It uses the model `base-q5_0`, so download `base` and quantize it to `q5_0` first. It opens the page `app_demo/audio.html`. Record with the microphone or upload a file, and press **Transcribe**. To close it, press Ctrl+C in the terminal.
+
+- To try another model, stop it and start it with the model name: `./server.sh small-q8_0`.
+- The audio does not leave the computer: the page sends it to `whisper-server`, which only listens on `127.0.0.1:8040`.
+- The text is only shown on the page. To save it in a `.txt`, use `transcribe.sh`.
+- The "Analyze" button does not do anything yet.
+
 ## Try it with your own audio in the terminal
 
 Type `./transcribe.sh `, drag the audio from the Finder to the terminal so that its path is written, and add the model at the end:
