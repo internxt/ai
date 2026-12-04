@@ -4,9 +4,9 @@ from xai.src.base import BERT_class
 
 class RollOut(nn.Module):
     
-    def __init__(self, modelo : BERT_class):
+    def __init__(self, model : BERT_class):
         super(RollOut,self).__init__()
-        self.model = modelo
+        self.model = model
         
 
     def attention_rollout(self, attentions: to.Tensor, discard_ratio: float = 0.9)-> to.Tensor:
