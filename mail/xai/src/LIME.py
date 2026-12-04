@@ -37,9 +37,9 @@ class lossLime(nn.Module):
 
 class LIME(nn.Module):
 
-    def __init__(self, modelo: BERT_class, n_samples: int = 100, device = "cuda", lr :float= 5e-5, iterations:int = 1e3, epsilon: float = 1e-7):
+    def __init__(self, model: BERT_class, n_samples: int = 100, device = "cuda", lr :float= 5e-5, iterations:int = 1e3, epsilon: float = 1e-7):
         super(LIME,self).__init__()
-        self.model: BERT_class = modelo
+        self.model: BERT_class = model
         self.nsamples = n_samples
         self.device = device
         self.lr = lr
