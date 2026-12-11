@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Analysis</title>
+<link rel="stylesheet" href="voicedetector.css">
+</head>
+<body>
+<main class="page">
+  <header class="header">
+    <h1>Audio Analysis</h1>
+    <p>Record or upload audio to find where people speak. Nothing leaves this device.</p>
+  </header>
+
+  <section id="dropzone" class="panel" aria-label="Input">
+    <div class="toolbar">
+      <div id="recorder" class="recorder">
+        <button type="button" id="record-btn" class="btn btn-record">
+          <svg class="icon-rec" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>
+          <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+          <span id="rec-label">Record</span>
+        </button>
+        <span id="rec-time" class="rec-time">00:00</span>
+        <canvas id="wave" class="wave" aria-hidden="true"></canvas>
+      </div>
+      <button type="button" id="upload-btn" class="btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        Upload
+      </button>
+      <input type="file" id="file-input" accept="audio/*" multiple hidden>
+    </div>
+    <p id="rec-hint" class="hint">Record from your microphone, or drop audio files here.</p>
+    <p id="input-msg" class="msg" role="alert" hidden></p>
+
+    <div class="actions">
+      <button type="button" id="analyze-btn" class="btn btn-primary" disabled><span id="analyze-label">Analyze</span></button>
+      <p id="analyze-hint" class="hint">Add a recording or a file to enable analysis.</p>
+    </div>
+    <p id="analysis-msg" class="msg" role="alert" hidden></p>
+  </section>
+
+  <ul id="inputs-list" class="inputs" aria-label="Inputs" aria-live="polite" hidden></ul>
+
+  <footer class="foot">Silero VAD finds the speech in your browser. Its model is downloaded the first time; your audio is never uploaded.</footer>
+</main>
+
+<script src="voicedetector.js"></script>
+</body>
+</html>

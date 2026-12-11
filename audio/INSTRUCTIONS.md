@@ -67,6 +67,13 @@ It uses the model `base-q5_0`, so download `base` and quantize it to `q5_0` firs
 - The text is only shown on the page. To save it in a `.txt`, use `transcribe.sh`.
 - The "Analyze" button does not do anything yet.
 
+## Detect human voice in the browser
+
+Open the page `app_demo/voicedetector.html` in the browser. It needs no server and no whisper.cpp. Record with the microphone or upload one or more files, and press **Analyze**. Each clip gets a card that says whether it has a human voice and shows where, on a timeline. Click a stretch of speech to listen to it.
+
+- It uses Silero VAD, a voice activity detection model, run in the browser by ONNX Runtime Web.
+- The first time you press **Analyze** after opening the page, it downloads ONNX Runtime Web and the model from the jsDelivr CDN, so it needs an internet connection. The audio is never uploaded.
+
 ## Try it with your own audio in the terminal
 
 Type `./transcribe.sh `, drag the audio from the Finder to the terminal so that its path is written, and add the model at the end:

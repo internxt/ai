@@ -1,0 +1,208 @@
+/*
+ * Audio Analysis demo: styles for voicedetector.html.
+ *
+ * Tokens come first, then one block per area of the page in the order the
+ * areas appear, then the narrow-screen overrides. Keep the overrides last:
+ * they rely on coming after the rules they change.
+ */
+
+/*
+ * Tokens and base elements.
+ * A monochrome palette: red is only used for recording and errors, green
+ * only for detected speech. [hidden] is forced so that display rules on
+ * components never show an element the script has hidden.
+ */
+:root {
+  --ink: #171717;
+  --muted: #737373;
+  --faint: #a3a3a3;
+  --line: #e5e5e5;
+  --soft: #f5f5f5;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --ok: #15803d;
+  --ok-band: rgba(22, 163, 74, .16);
+  --ok-band-hover: rgba(22, 163, 74, .3);
+  --radius: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+svg { display: block; }
+
+.page { max-width: 680px; margin: 0 auto; padding: 48px 20px 64px; }
+
+/*
+ * Header.
+ */
+.header { margin-bottom: 24px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.25; letter-spacing: -.01em; }
+.header p { margin: 4px 0 0; color: var(--muted); }
+
+/*
+ * Buttons.
+ * .btn is the plain bordered button, .btn-primary the black Analyze button
+ * and .btn-record the record button: a red dot while idle, red with a stop
+ * square while #recorder has .is-recording. The rules are ordered so that
+ * the later states win over :hover.
+ */
+.btn {
+  flex: none; display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 14px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  font-size: 14px; font-weight: 500;
+}
+.btn:hover { background: var(--soft); }
+.btn svg { width: 16px; height: 16px; }
+
+.btn-primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+.btn-primary:hover { border-color: #404040; background: #404040; }
+.btn-primary:disabled { border-color: var(--line); background: var(--soft); color: var(--faint); cursor: not-allowed; }
+
+.btn-record .icon-rec { width: 12px; height: 12px; color: var(--danger); }
+.btn-record .icon-stop { display: none; width: 12px; height: 12px; }
+.btn-record:disabled { cursor: progress; opacity: .6; }
+.is-recording .btn-record { border-color: var(--danger); background: var(--danger); color: #fff; }
+.is-recording .btn-record:hover { border-color: var(--danger-hover); background: var(--danger-hover); }
+.is-recording .btn-record .icon-rec { display: none; }
+.is-recording .btn-record .icon-stop { display: block; }
+
+/*
+ * Input panel.
+ * The whole panel is the drop zone; .is-dragover marks it while files are
+ * dragged over it. The toolbar holds the recorder (button, timer and live
+ * level meter) and the Upload button; the Analyze button and its hint close
+ * the panel. .msg is an error line, under the buttons or under Analyze.
+ */
+.panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.panel.is-dragover { border-color: var(--ink); background: var(--soft); }
+
+.toolbar { display: flex; align-items: center; gap: 12px; }
+.recorder { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.rec-time { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.is-recording .rec-time { color: var(--danger); }
+.wave { flex: 1; min-width: 0; display: block; height: 28px; }
+
+.hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.msg { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
+
+.actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.actions .hint { margin: 0; }
+
+/*
+ * Input cards.
+ * One card per recording or uploaded file, newest first: name, duration and
+ * size and a remove button, the audio player, then the analysis. The
+ * analysis is a grey note until the input is analyzed, a progress bar while
+ * it runs, the error if it failed, or, when it is done, the verdict with
+ * the figures, the timeline and one button per speech segment.
+ */
+.inputs { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.input-item {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.input-row { display: flex; align-items: center; gap: 8px; }
+.input-name {
+  flex: 1; min-width: 0; font-size: 14px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.input-meta { flex: none; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.input-item audio { display: block; width: 100%; height: 32px; }
+.icon-btn {
+  flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+  border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.icon-btn:hover { background: var(--soft); color: var(--ink); }
+.icon-btn svg { width: 14px; height: 14px; }
+
+.input-analysis { display: flex; flex-direction: column; gap: 10px; }
+
+/*
+ * Analysis.
+ * The verdict leads the figures line. The timeline draws the speech
+ * probability (grey) over the speech segments (green bands), with a dashed
+ * line at the detection threshold and the playhead (a black line) at the
+ * player's position. Clicking a band plays that segment; clicking anywhere
+ * else on the timeline plays from there.
+ */
+.verdict {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.verdict svg { width: 14px; height: 14px; }
+.verdict.is-voice { color: var(--ok); font-weight: 500; }
+.verdict.is-error { color: var(--danger); }
+
+.progress { height: 4px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.progress-bar { height: 100%; background: var(--ink); }
+.result-error, .result-note { margin: 0; font-size: 13px; }
+.result-error { color: var(--danger); }
+.result-note { color: var(--muted); }
+
+.result-stats {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
+  font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.result-stats strong { color: var(--ink); font-weight: 600; }
+
+.timeline {
+  position: relative; height: 40px; overflow: hidden; cursor: pointer;
+  border-radius: 6px; background: var(--soft);
+}
+.timeline-curve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.curve-area { fill: rgba(23, 23, 23, .05); }
+.curve-line { fill: none; stroke: rgba(23, 23, 23, .5); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.curve-threshold { stroke: rgba(23, 23, 23, .2); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.segment {
+  position: absolute; top: 0; bottom: 0; min-width: 3px; padding: 0;
+  border: 0; background: var(--ok-band); cursor: pointer;
+}
+.segment:hover { background: var(--ok-band-hover); }
+.playhead {
+  position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px;
+  background: var(--ink); pointer-events: none;
+}
+.timeline-axis {
+  display: flex; justify-content: space-between; margin-top: 4px;
+  font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums;
+}
+
+.segments { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.segment-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff;
+  font-size: 12.5px; font-variant-numeric: tabular-nums;
+}
+.segment-chip:hover { border-color: var(--ok); color: var(--ok); }
+.segment-chip svg { width: 9px; height: 9px; color: var(--ok); }
+
+/*
+ * Footer.
+ */
+.foot { margin-top: 24px; font-size: 12.5px; color: var(--muted); }
+
+/*
+ * Narrow screens.
+ * Up to 560px the padding is tighter, the recorder takes a line of its own
+ * with the Upload button under it, and the Analyze hint can wrap under its
+ * button.
+ */
+@media (max-width: 560px) {
+  .page { padding: 28px 14px 48px; }
+  .panel, .input-item { padding: 14px; }
+  .toolbar { flex-wrap: wrap; }
+  .recorder { flex-basis: 100%; }
+  .actions { flex-wrap: wrap; }
+}
